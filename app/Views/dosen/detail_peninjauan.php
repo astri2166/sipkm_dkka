@@ -1,6 +1,31 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php
+  $anggotaList = $daftar_anggota ?? [];
+  $ketuaData   = null;
+  $memberList  = [];
+  foreach ($anggotaList as $ang) {
+      if (($ang['role'] ?? '') === 'Ketua') {
+          $ketuaData = $ang;
+      } else {
+          $memberList[] = $ang;
+      }
+  }
+
+  $aspekList     = $aspek_administrasi ?? [];
+  $formState     = $admin_form ?? ['bidang_ilmu' => '', 'semua_sesuai' => false, 'checked' => [], 'notes' => [], 'catatan_tambahan' => ''];
+  $oldChecks     = old('admin_check') ?? [];
+  $oldNotes      = old('admin_note') ?? [];
+  $checkedMap    = ! empty($oldChecks) ? $oldChecks : ($formState['checked'] ?? []);
+  $notesMap      = ! empty($oldNotes) ? $oldNotes : ($formState['notes'] ?? []);
+  $bidangIlmuVal = old('bidang_ilmu', $formState['bidang_ilmu'] ?? '');
+  $extraNoteVal  = old('catatan_tambahan', $formState['catatan_tambahan'] ?? '');
+  $semuaSesuai   = old('admin_semua_sesuai') !== null
+      ? (old('admin_semua_sesuai') === '1')
+      : ! empty($formState['semua_sesuai']);
+?>
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
     <h5 class="fw-bold mb-1"><?= esc($tugas['judul_proposal']) ?></h5>
@@ -16,11 +41,11 @@
   </a>
 </div>
 
-<!-- Split-Screen 1 Tab: Kiri 60% Preview Docs | Kanan 40% Card 1 & Card 2 -->
+<!-- Split-Screen 1 Tab: Kiri Preview Drive | Kanan Formulir Administrasi (29 Aspek) & Card 2 Substansi -->
 <div class="row g-4 align-items-start">
-  <!-- Kolom Kiri (~60%): Embed Preview Google Docs /preview -->
-  <div class="col-lg-7">
-    <div class="clean-card p-3">
+  <!-- Kolom Kiri (50%): Embed Preview Google Drive /preview -->
+  <div class="col-lg-6">
+    <div class="clean-card p-3 sticky-lg-top" style="top: 84px;">
       <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
         <span class="fw-bold small text-dark">
           <i class="bi bi-file-earmark-richtext text-primary me-1"></i> Pratinjau Dokumen Proposal (Google Drive)
@@ -45,39 +70,161 @@
     </div>
   </div>
 
-  <!-- Kolom Kanan (~40%): Card 1 Administrasi & Card 2 Substansi -->
-  <div class="col-lg-5">
+  <!-- Kolom Kanan (50%): Card 1 Formulir Penilaian Administrasi & Card 2 Substansi -->
+  <div class="col-lg-6">
     <form
       action="<?= base_url('dosen/peninjauan/kirim-revisi/' . $tugas['id_peninjauan']) ?>"
       method="post"
       class="sipkm-form"
-      data-confirm="Kirim Card 1 & Card 2 sebagai Surat Revisi Digital langsung ke Mahasiswa?"
+      id="formPeninjauanDosen"
+      data-confirm="Kirim hasil Formulir Penilaian Administrasi (Card 1) dan Catatan Substansi (Card 2) sebagai Surat Revisi Digital ke Mahasiswa?"
     >
       <?= csrf_field() ?>
 
-      <div class="clean-card hover-lift p-4 mb-3">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="fw-bold mb-0 text-dark">
-            <span class="badge-pastel badge-pastel-blue me-1">Card 1</span> Catatan Administrasi
-          </h6>
-          <span class="badge-pastel <?= $tugas['status_penugasan'] === 'Selesai' ? 'badge-pastel-green' : 'badge-pastel-yellow' ?>">
-            <?= esc($tugas['status_penugasan']) ?>
-          </span>
+      <!-- CARD 1: FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM -->
+      <div class="clean-card p-4 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h6 class="fw-bold mb-0 text-dark">
+              <span class="badge-pastel badge-pastel-blue me-1">Card 1</span> Formulir Penilaian Administrasi PKM
+            </h6>
+            <small class="text-muted">Universitas Budi Luhur &bull; Tahun <?= esc($tugas['tahun_periode'] ?? date('Y')) ?></small>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-pastel badge-pastel-yellow" id="badgeCountKesalahan">
+              <?= count(array_filter($checkedMap)) ?> Kesalahan
+            </span>
+            <span class="badge-pastel <?= $tugas['status_penugasan'] === 'Selesai' ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
+              <?= esc($tugas['status_penugasan']) ?>
+            </span>
+          </div>
         </div>
-        <p class="small text-muted mb-2">Kesesuaian margin, format huruf, halaman, dan lembar pengesahan.</p>
-        <textarea
-          name="catatan_administrasi"
-          class="form-control"
-          rows="5"
-          placeholder="Tuliskan poin revisi administrasi secara jelas..."
-          data-inline-validate="required"
-          data-feedback-id="fbCatatanAdmin"
-          required
-        ><?= old('catatan_administrasi', $tugas['catatan_administrasi'] ?? '') ?></textarea>
-        <div id="fbCatatanAdmin" class="inline-field-feedback"></div>
+
+        <!-- Identitas Proposal & Tim (Terisi Otomatis + Bidang Ilmu) -->
+        <div class="p-3 bg-light rounded-3 border mb-3 small">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold text-dark"><i class="bi bi-card-list me-1 text-primary"></i> Identitas Formulir Administrasi</span>
+            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none fw-semibold" data-bs-toggle="collapse" data-bs-target="#collapseIdentitasAdmin">
+              Lihat / Sembunyikan Detail Tim
+            </button>
+          </div>
+
+          <div class="row g-2 align-items-center mb-2">
+            <div class="col-sm-4 text-muted">Bidang Kegiatan</div>
+            <div class="col-sm-8 fw-semibold text-dark"><?= esc($tugas['jenis_pkm']) ?> &bull; <?= count($anggotaList) ?> Anggota</div>
+          </div>
+
+          <div class="row g-2 align-items-center">
+            <label for="inputBidangIlmu" class="col-sm-4 col-form-label col-form-label-sm text-muted">Bidang Ilmu</label>
+            <div class="col-sm-8">
+              <input type="text" id="inputBidangIlmu" name="bidang_ilmu" class="form-control form-control-sm" placeholder="Contoh: Teknologi Informasi / Kesehatan" value="<?= esc($bidangIlmuVal) ?>">
+            </div>
+          </div>
+
+          <div class="collapse mt-3 pt-2 border-top" id="collapseIdentitasAdmin">
+            <table class="table table-sm table-borderless mb-0 small">
+              <tbody>
+                <tr><td class="text-muted" style="width: 145px;">Judul Kegiatan</td><td>: <?= esc($tugas['judul_proposal']) ?></td></tr>
+                <tr><td class="text-muted">Perguruan Tinggi</td><td>: Universitas Budi Luhur</td></tr>
+                <tr><td class="text-muted">Fakultas / Prodi</td><td>: <?= esc($tugas['prodi_ketua'] ?? '-') ?></td></tr>
+                <tr><td class="text-muted">Dosen Pendamping</td><td>: <?= esc($tugas['nama_pembimbing'] ?? '-') ?></td></tr>
+                <tr>
+                  <td class="text-muted">NIM / Nama Ketua</td>
+                  <td>: <?= esc(($ketuaData['nim'] ?? $tugas['nim_ketua'] ?? '-') . ' / ' . ($ketuaData['nama_lengkap'] ?? $tugas['nama_ketua'] ?? '-')) ?></td>
+                </tr>
+                <?php for ($i = 0; $i < 4; $i++): ?>
+                  <?php $m = $memberList[$i] ?? null; ?>
+                  <tr>
+                    <td class="text-muted">NIM / Anggota <?= $i + 1 ?></td>
+                    <td>: <?= $m ? esc(($m['nim'] ?? '-') . ' / ' . ($m['nama_lengkap'] ?? '-')) : '-' ?></td>
+                  </tr>
+                <?php endfor; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Toolbar Filter & Opsi Lolos Semua -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="input-group input-group-sm" style="max-width: 260px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="filterAspekInput" class="form-control" placeholder="Cari aspek 1–29...">
+          </div>
+          <div class="form-check form-check-inline mb-0 small">
+            <input class="form-check-input" type="checkbox" id="chkSemuaSesuai" name="admin_semua_sesuai" value="1" <?= $semuaSesuai ? 'checked' : '' ?>>
+            <label class="form-check-label fw-semibold text-success" for="chkSemuaSesuai">
+              Semua 29 Aspek Sesuai (Tidak Ada Kesalahan)
+            </label>
+          </div>
+        </div>
+
+        <!-- Tabel 29 Aspek Penilaian Administrasi -->
+        <div class="table-responsive border rounded-3 mb-3" style="max-height: 390px; overflow-y: auto;">
+          <table class="table table-sm align-middle mb-0 small" id="tabelAspekAdmin">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th class="text-center" style="width: 38px;">No</th>
+                <th class="text-center" style="width: 50px;">Check</th>
+                <th>Jenis Kesalahan &amp; Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($aspekList as $no => $label): ?>
+                <?php
+                  $isChecked = ! empty($checkedMap[$no]);
+                  $rowNote   = (string) ($notesMap[$no] ?? '');
+                ?>
+                <tr class="aspek-row <?= $isChecked ? 'table-warning' : '' ?>" data-search="<?= esc(strtolower($no . ' ' . $label)) ?>">
+                  <td class="text-center fw-semibold text-muted"><?= $no ?></td>
+                  <td class="text-center">
+                    <input
+                      type="checkbox"
+                      class="form-check-input admin-check-item"
+                      id="adminCheck<?= $no ?>"
+                      name="admin_check[<?= $no ?>]"
+                      value="1"
+                      <?= $isChecked ? 'checked' : '' ?>
+                    >
+                  </td>
+                  <td class="py-2">
+                    <label for="adminCheck<?= $no ?>" class="d-block fw-medium text-dark mb-1" style="cursor: pointer;">
+                      <?= esc($label) ?>
+                    </label>
+                    <input
+                      type="text"
+                      name="admin_note[<?= $no ?>]"
+                      id="adminNote<?= $no ?>"
+                      class="form-control form-control-sm"
+                      placeholder="Catatan poin <?= $no ?> (opsional)..."
+                      value="<?= esc($rowNote) ?>"
+                    >
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Catatan Tambahan Administrasi -->
+        <div class="mb-2">
+          <label for="catatanTambahanAdmin" class="form-label small fw-semibold mb-1">Catatan Tambahan Administrasi</label>
+          <textarea
+            id="catatanTambahanAdmin"
+            name="catatan_tambahan"
+            class="form-control form-control-sm"
+            rows="2"
+            placeholder="Tuliskan catatan tambahan administrasi apabila diperlukan..."
+          ><?= esc($extraNoteVal) ?></textarea>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small text-muted pt-1 border-top">
+          <span>Jakarta, <?= esc(date('d F Y')) ?></span>
+          <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+        </div>
       </div>
 
-      <div class="clean-card hover-lift p-4 mb-3">
+      <!-- CARD 2: CATATAN SUBSTANSI -->
+      <div class="clean-card p-4 mb-3">
         <h6 class="fw-bold mb-2 text-dark">
           <span class="badge-pastel badge-pastel-yellow me-1">Card 2</span> Catatan Substansi
         </h6>
@@ -85,9 +232,10 @@
         <textarea
           name="catatan_substansi"
           class="form-control"
-          rows="6"
+          rows="5"
           placeholder="Tuliskan poin revisi substansi untuk mahasiswa..."
           data-inline-validate="required"
+          minlength="5"
           data-feedback-id="fbCatatanSubs"
           required
         ><?= old('catatan_substansi', $tugas['catatan_substansi'] ?? '') ?></textarea>
@@ -100,4 +248,62 @@
     </form>
   </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(() => {
+  const checkboxes  = Array.from(document.querySelectorAll('.admin-check-item'));
+  const badgeCount  = document.getElementById('badgeCountKesalahan');
+  const chkSesuai   = document.getElementById('chkSemuaSesuai');
+  const filterInput = document.getElementById('filterAspekInput');
+
+  function updateAdminCount() {
+    const total = checkboxes.filter((c) => c.checked).length;
+    if (badgeCount) {
+      badgeCount.textContent = `${total} Kesalahan`;
+      badgeCount.className = total > 0
+        ? 'badge-pastel badge-pastel-red'
+        : 'badge-pastel badge-pastel-green';
+    }
+  }
+
+  checkboxes.forEach((chk) => {
+    chk.addEventListener('change', () => {
+      const row = chk.closest('tr');
+      if (row) {
+        row.classList.toggle('table-warning', chk.checked);
+      }
+      if (chk.checked && chkSesuai) {
+        chkSesuai.checked = false;
+      }
+      updateAdminCount();
+    });
+  });
+
+  if (chkSesuai) {
+    chkSesuai.addEventListener('change', () => {
+      if (chkSesuai.checked) {
+        checkboxes.forEach((chk) => {
+          chk.checked = false;
+          chk.closest('tr')?.classList.remove('table-warning');
+        });
+      }
+      updateAdminCount();
+    });
+  }
+
+  if (filterInput) {
+    filterInput.addEventListener('input', () => {
+      const q = filterInput.value.trim().toLowerCase();
+      document.querySelectorAll('.aspek-row').forEach((row) => {
+        const hay = row.getAttribute('data-search') || '';
+        row.style.display = (q === '' || hay.includes(q)) ? '' : 'none';
+      });
+    });
+  }
+
+  updateAdminCount();
+})();
+</script>
 <?= $this->endSection() ?>

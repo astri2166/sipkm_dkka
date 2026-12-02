@@ -40,6 +40,144 @@ class PeninjauanProposalModel extends Model
     ];
 
     /**
+     * Daftar 29 Aspek Penilaian Administrasi Proposal PKM Universitas Budi Luhur.
+     */
+    public const ASPEK_ADMINISTRASI = [
+        1  => 'Kesalahan Ketidaksesuaian Isi Proposal Dengan Bidang Yang Diusulkan',
+        2  => 'Kesalahan Judul (Akronim, Singkatan Tidak Baku, Atau Lebih Dari 20 Kata Pada Proposal)',
+        3  => 'Kesalahan Sampul (Terdapat Halaman Sampul/Cover)',
+        4  => 'Kesalahan Pengesahan (Terdapat Halaman Pengesahan)',
+        5  => 'Kesalahan Ukuran Kertas (Bukan A4)',
+        6  => 'Kesalahan Format Paragraph (Tidak Satu Kolom)',
+        7  => 'Kesalahan Font (Tidak Times New Roman, Ukuran 12)',
+        8  => 'Kesalahan Margin (Kiri Tidak 4 Cm, Atas, Kanan, Bawah Tidak 3 Cm)',
+        9  => 'Kesalahan Perataan Teks (Teks Paragraph Tidak Rata Kanan-Kiri)',
+        10 => 'Kesalahan Spasi (Spasi Teks Paragraph Tidak Multiple 1,15)',
+        11 => 'Kesalahan Abstrak',
+        12 => 'Terdapat Ringkasan',
+        13 => 'Kesalahan Sistematika Penulisan PKM',
+        14 => 'Kesalahan Nomor Halaman',
+        15 => 'Kesalahan Letak Nomor Halaman',
+        16 => 'Kesalahan Ketidaksesuaian Luaran Wajib (Tidak Harus Urut) Di Profil Atau Di Proposal',
+        17 => 'Kesalahan Format Rekapitulasi Rencana Anggaran Biaya',
+        18 => 'Kesalahan Nominal Pengajuan Anggaran Ke BELMAWA (Tidak 6-10 Juta)',
+        19 => 'Kesalahan Nominal Dana Pendamping Perguruan Tinggi (Tidak Ada Atau Lebih Dari 2 Juta)',
+        20 => 'Kesalahan Nominal Dana Pendamping Institusi Lain (Lebih Dari 1 Juta)',
+        21 => 'Kesalahan Format Jadwal Kegiatan (Tidak Sesuai Lampiran 1 Buku Panduan)',
+        22 => 'Kesalahan Waktu Pelaksanaan (Tidak 3-4 Bulan)',
+        23 => 'Kesalahan Jumlah Halaman Inti (Bab 1. Pendahuluan Sd Daftar Pustaka) (Lebih Dari 10 Halaman)',
+        24 => 'Kesalahan Daftar Pustaka (Tidak Harvard Style, Urut Abjad, Dan Menguraikan Nama Penulis)',
+        25 => 'Kesalahan Ketidaksesuaian Dokumen Dan Lampiran',
+        26 => 'Kesalahan Ketidaksesuaian Kriteria Keilmuan Bidang PKM Atau Jumlah Anggota Tidak Sesuai',
+        27 => 'Kesalahan Tanggal, Bulan, Tahun (Tidak Di Dalam Tanggal Masa Pengajuan Proposal PKM)',
+        28 => 'Kesalahan Tanda Tangan (Pengusul/Pendamping/Mitra) Cropping Lokal',
+        29 => 'Kesalahan Surat Pernyataan Ketua Tim Pengusul',
+    ];
+
+    /**
+     * Format hasil checklist 29 aspek administrasi menjadi teks terstruktur untuk disimpan & dicetak.
+     */
+    public static function formatCatatanAdministrasi(
+        array $meta,
+        array $checks,
+        array $notes,
+        string $catatanTambahan,
+        bool $semuaSesuai = false
+    ): string {
+        $bidangIlmu = trim((string) ($meta['bidang_ilmu'] ?? '-'));
+        $reviewer   = trim((string) ($meta['reviewer'] ?? '-'));
+        $tanggal    = trim((string) ($meta['tanggal'] ?? date('d M Y')));
+
+        $lines = [
+            'FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM — UNIVERSITAS BUDI LUHUR',
+            'Bidang Ilmu: ' . ($bidangIlmu !== '' ? $bidangIlmu : '-') . ' | Reviewer: ' . $reviewer . ' | Tanggal: ' . $tanggal,
+            '',
+        ];
+
+        $checkedItems = [];
+        foreach (self::ASPEK_ADMINISTRASI as $no => $label) {
+            if (! empty($checks[$no])) {
+                $noteText = trim((string) ($notes[$no] ?? ''));
+                $line     = "[✓] {$no}. {$label}";
+                if ($noteText !== '') {
+                    $line .= " | Catatan: {$noteText}";
+                }
+                $checkedItems[] = $line;
+            }
+        }
+
+        if (! empty($checkedItems) && ! $semuaSesuai) {
+            $lines[] = 'Temuan Kesalahan Administrasi (' . count($checkedItems) . ' aspek):';
+            foreach ($checkedItems as $ci) {
+                $lines[] = $ci;
+            }
+        } else {
+            $lines[] = 'Temuan Kesalahan Administrasi: Tidak ada kesalahan administrasi (29 aspek sesuai).';
+        }
+
+        $extra = trim($catatanTambahan);
+        if ($extra !== '') {
+            $lines[] = '';
+            $lines[] = 'Catatan Tambahan:';
+            $lines[] = $extra;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Parse teks catatan_administrasi terstruktur kembali menjadi state checklist 29 aspek.
+     *
+     * @return array{bidang_ilmu: string, semua_sesuai: bool, checked: array<int, bool>, notes: array<int, string>, catatan_tambahan: string, is_structured: bool}
+     */
+    public static function parseCatatanAdministrasi(?string $raw): array
+    {
+        $result = [
+            'bidang_ilmu'      => '',
+            'semua_sesuai'     => false,
+            'checked'          => [],
+            'notes'            => [],
+            'catatan_tambahan' => '',
+            'is_structured'    => false,
+        ];
+
+        $text = trim((string) $raw);
+        if ($text === '') {
+            return $result;
+        }
+
+        if (! str_contains($text, 'FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM')) {
+            $result['catatan_tambahan'] = $text;
+            return $result;
+        }
+
+        $result['is_structured'] = true;
+
+        if (preg_match('/^Bidang Ilmu:\s*(.*?)\s*\|\s*Reviewer:/m', $text, $m)) {
+            $bi = trim($m[1]);
+            $result['bidang_ilmu'] = ($bi === '-') ? '' : $bi;
+        }
+
+        if (str_contains($text, 'Tidak ada kesalahan administrasi (29 aspek sesuai).')) {
+            $result['semua_sesuai'] = true;
+        }
+
+        if (preg_match_all('/^\[✓\]\s*(\d+)\.\s*[^\r\n|]+(?:\s*\|\s*Catatan:\s*(.*))?$/mu', $text, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                $no = (int) $m[1];
+                $result['checked'][$no] = true;
+                $result['notes'][$no]   = isset($m[2]) ? trim($m[2]) : '';
+            }
+        }
+
+        if (preg_match('/Catatan Tambahan:\R([\s\S]+)$/u', $text, $tm)) {
+            $result['catatan_tambahan'] = trim($tm[1]);
+        }
+
+        return $result;
+    }
+
+    /**
      * Cari data peninjauan berdasarkan id_proposal
      */
     public function findByProposalId(int $idProposal): ?array

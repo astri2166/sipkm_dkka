@@ -112,17 +112,22 @@ class DosenController extends BaseController
             return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Proposal ini tidak di-plotting kepada Anda.');
         }
 
-        $previewDocs = $this->tampilPreviewDocs($tugas['tautan_google_docs']);
+        $previewDocs   = $this->tampilPreviewDocs($tugas['tautan_google_docs']);
+        $daftarAnggota = $this->userModel->getAnggotaByKelompok((int) $tugas['id_kelompok']);
+        $adminForm     = PeninjauanProposalModel::parseCatatanAdministrasi($tugas['catatan_administrasi'] ?? '');
 
         return view('dosen/detail_peninjauan', [
-            'title'        => 'Evaluasi Proposal #' . $tugas['id_proposal'] . ' | SIPKM-DKKA',
-            'pageHeader'   => 'Peninjauan Proposal PKM (Split-Screen)',
-            'role'         => 'Dosen',
-            'activeMenu'   => 'peninjauan',
-            'userName'     => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'dosen'        => $dosen,
-            'tugas'        => $tugas,
-            'preview_docs' => $previewDocs,
+            'title'              => 'Evaluasi Proposal #' . $tugas['id_proposal'] . ' | SIPKM-DKKA',
+            'pageHeader'         => 'Peninjauan Proposal PKM (Split-Screen)',
+            'role'               => 'Dosen',
+            'activeMenu'         => 'peninjauan',
+            'userName'           => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'dosen'              => $dosen,
+            'tugas'              => $tugas,
+            'preview_docs'       => $previewDocs,
+            'daftar_anggota'     => $daftarAnggota,
+            'aspek_administrasi' => PeninjauanProposalModel::ASPEK_ADMINISTRASI,
+            'admin_form'         => $adminForm,
         ]);
     }
 
@@ -143,20 +148,52 @@ class DosenController extends BaseController
             return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Anda tidak berwenang menilai proposal ini.');
         }
 
-        $catatanAdmin = trim((string) ($this->request->getPost('catatan_administrasi') ?? $this->request->getPost('catatanAdministrasi') ?? ''));
+        $dosen        = $this->getCurrentUser($this->userModel);
+        $bidangIlmu   = trim((string) $this->request->getPost('bidang_ilmu'));
+        $adminChecks  = (array) ($this->request->getPost('admin_check') ?? []);
+        $adminNotes   = (array) ($this->request->getPost('admin_note') ?? []);
+        $semuaSesuai  = (string) ($this->request->getPost('admin_semua_sesuai') ?? '') === '1';
+        $catatanExtra = trim((string) ($this->request->getPost('catatan_tambahan') ?? ''));
         $catatanSubs  = trim((string) ($this->request->getPost('catatan_substansi') ?? $this->request->getPost('catatanSubstansi') ?? ''));
+
+        $checkedCount = 0;
+        foreach ($adminChecks as $no => $val) {
+            if ($val) {
+                $checkedCount++;
+            }
+        }
+
+        // Fallback jika ada pengiriman legacy langsung ke field catatan_administrasi
+        $legacyAdmin = trim((string) ($this->request->getPost('catatan_administrasi') ?? $this->request->getPost('catatanAdministrasi') ?? ''));
+
+        if ($checkedCount === 0 && ! $semuaSesuai && strlen($catatanExtra) < 5 && strlen($legacyAdmin) < 5) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Pada Card 1 (Administrasi), centang minimal 1 aspek kesalahan, atau centang "Semua 29 Aspek Sesuai", atau isi Catatan Tambahan minimal 5 karakter.');
+        }
+
+        if ($checkedCount > 0 || $semuaSesuai || $catatanExtra !== '') {
+            $catatanAdmin = PeninjauanProposalModel::formatCatatanAdministrasi(
+                [
+                    'bidang_ilmu' => $bidangIlmu,
+                    'reviewer'    => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap') ?? 'Reviewer',
+                    'tanggal'     => date('d M Y'),
+                ],
+                $adminChecks,
+                $adminNotes,
+                $catatanExtra,
+                $semuaSesuai && $checkedCount === 0
+            );
+        } else {
+            $catatanAdmin = $legacyAdmin;
+        }
 
         $validation = \Config\Services::validation();
         $validation->setRules([
-            'catatan_administrasi' => 'required|min_length[5]',
-            'catatan_substansi'    => 'required|min_length[5]',
+            'catatan_substansi' => 'required|min_length[5]',
         ]);
 
-        if (! $validation->run([
-            'catatan_administrasi' => $catatanAdmin,
-            'catatan_substansi'    => $catatanSubs,
-        ])) {
-            return redirect()->back()->withInput()->with('error', 'Catatan Card 1 (Administrasi) dan Card 2 (Substansi) wajib diisi minimal 5 karakter.');
+        if (! $validation->run(['catatan_substansi' => $catatanSubs])) {
+            return redirect()->back()->withInput()->with('error', 'Catatan Card 2 (Substansi) wajib diisi minimal 5 karakter.');
         }
 
         $db = \Config\Database::connect();
