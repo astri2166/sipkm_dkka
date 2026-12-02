@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php $prefix = $routePrefix ?? 'admin'; ?>
 <?php $tab = $active_tab ?? 'awal'; ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -46,7 +47,7 @@
   <div class="tab-pane fade <?= $tab === 'awal' ? 'show active' : '' ?>" id="tabAwal">
     <div class="clean-card p-3">
       <!-- Bulk Plotting Bar -->
-      <form action="<?= base_url('admin/proposal/bulk-plotting') ?>" method="post" class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" id="formBulkPlotting">
+      <form action="<?= base_url($prefix . '/proposal/bulk-plotting') ?>" method="post" class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" id="formBulkPlotting">
         <?= csrf_field() ?>
         <input type="hidden" name="selectedProposals" id="bulkProposalIds" value="">
         <div class="small text-muted">
@@ -94,7 +95,7 @@
                   </td>
                   <td class="small"><?= esc($p['nama_peninjau'] ?? 'Belum di-plotting') ?></td>
                   <td class="text-end">
-                    <form action="<?= base_url('admin/proposal/plotting') ?>" method="post" class="d-inline-flex gap-1">
+                    <form action="<?= base_url($prefix . '/proposal/plotting') ?>" method="post" class="d-inline-flex gap-1">
                       <?= csrf_field() ?>
                       <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
                       <select name="id_user" class="form-select form-select-sm" style="width: 180px;" required>
@@ -210,7 +211,7 @@
                   <td><span class="badge-pastel <?= $badgeCls ?>"><?= esc($p['status_proposal']) ?></span></td>
                   <td class="text-end">
                     <div class="d-inline-flex gap-1">
-                      <form action="<?= base_url('admin/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai LAYAK?">
+                      <form action="<?= base_url($prefix . '/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai LAYAK?">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
                         <input type="hidden" name="status_proposal" value="Layak">
@@ -218,7 +219,7 @@
                           <i class="bi bi-check2-circle me-1"></i> Tetapkan Layak
                         </button>
                       </form>
-                      <form action="<?= base_url('admin/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai TIDAK LAYAK?">
+                      <form action="<?= base_url($prefix . '/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai TIDAK LAYAK?">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
                         <input type="hidden" name="status_proposal" value="Tidak Layak">

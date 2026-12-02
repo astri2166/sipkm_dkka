@@ -1,12 +1,13 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php $prefix = $routePrefix ?? 'admin'; ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <h5 class="fw-bold mb-1">Kelola Kelompok PKM</h5>
     <p class="text-muted small mb-0">Kelola susunan kelompok, Dosen Pembimbing, dan reset password akun mahasiswa.</p>
   </div>
-  <form method="get" action="<?= base_url('admin/kelompok') ?>" class="d-flex flex-wrap gap-2" data-skeleton-target="adminKelompokTable" data-skeleton-box="adminKelompokSkeleton">
+  <form method="get" action="<?= base_url($prefix . '/kelompok') ?>" class="d-flex flex-wrap gap-2" data-skeleton-target="adminKelompokTable" data-skeleton-box="adminKelompokSkeleton">
     <input type="text" name="periode" class="form-control form-control-sm" placeholder="Periode (cth: 2026)" value="<?= esc($filter_periode ?? '') ?>" style="width: 140px;">
     <select name="skema" class="form-select form-select-sm" style="width: 150px;">
       <option value="">Semua Skema</option>
@@ -82,7 +83,7 @@
                     data-pembimbing="<?= esc($k['id_user']) ?>"
                     title="Edit Kelompok & Pembimbing"
                   ><i class="bi bi-pencil"></i></button>
-                  <a href="<?= base_url('admin/kelompok/hapus/' . $k['id_kelompok']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Bubarkan kelompok ini? Seluruh anggota akan dikembalikan menjadi Member bebas." title="Bubarkan">
+                  <a href="<?= base_url($prefix . '/kelompok/hapus/' . $k['id_kelompok']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Bubarkan kelompok ini? Seluruh anggota akan dikembalikan menjadi Member bebas." title="Bubarkan">
                     <i class="bi bi-trash"></i>
                   </a>
                 </div>
@@ -171,7 +172,7 @@ const csrfHash = '<?= csrf_hash() ?>';
 
 document.querySelectorAll('.btn-edit-kelompok').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.getElementById('formEditKelompok').action = '<?= base_url('admin/kelompok/update') ?>/' + btn.dataset.id;
+    document.getElementById('formEditKelompok').action = '<?= base_url($prefix . '/kelompok/update') ?>/' + btn.dataset.id;
     document.getElementById('editKelNama').value       = btn.dataset.nama || '';
     document.getElementById('editKelPeriode').value    = btn.dataset.periode || '';
     document.getElementById('editKelPembimbing').value = btn.dataset.pembimbing || '';
@@ -211,7 +212,7 @@ document.querySelectorAll('.btn-lihat-anggota').forEach((btn) => {
       const tdReset = document.createElement('td');
       tdReset.className = 'text-end';
       const form = document.createElement('form');
-      form.action = '<?= base_url('admin/kelompok/reset-password-mahasiswa') ?>';
+      form.action = '<?= base_url($prefix . '/kelompok/reset-password-mahasiswa') ?>';
       form.method = 'post';
       form.className = 'd-inline-flex gap-1 align-items-center';
 

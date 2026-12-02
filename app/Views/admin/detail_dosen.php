@@ -1,12 +1,13 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php $prefix = $routePrefix ?? 'admin'; ?>
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h5 class="fw-bold mb-1"><?= esc($dosen['nama_lengkap']) ?></h5>
     <p class="text-muted small mb-0">NIP: <?= esc($dosen['nip'] ?? '-') ?> • <?= esc($dosen['email']) ?></p>
   </div>
-  <a href="<?= base_url('admin/dosen') ?>" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+  <a href="<?= base_url($prefix . '/dosen') ?>" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
     <i class="bi bi-arrow-left me-1"></i> Kembali
   </a>
 </div>

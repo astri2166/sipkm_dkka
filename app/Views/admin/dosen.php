@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php $prefix = $routePrefix ?? 'admin'; ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <h5 class="fw-bold mb-1">Kelola Dosen Peninjau</h5>
@@ -41,7 +42,7 @@
             </td>
             <td class="text-end">
               <div class="d-inline-flex gap-1">
-                <a href="<?= base_url('admin/dosen/detail/' . $d['id_user']) ?>" class="btn btn-sm btn-light border" title="Histori Tugas">
+                <a href="<?= base_url($prefix . '/dosen/detail/' . $d['id_user']) ?>" class="btn btn-sm btn-light border" title="Histori Tugas">
                   <i class="bi bi-clock-history"></i>
                 </a>
                 <button
@@ -55,10 +56,10 @@
                   data-username="<?= esc($d['username']) ?>"
                   data-email="<?= esc($d['email']) ?>"
                 ><i class="bi bi-pencil"></i></button>
-                <a href="<?= base_url('admin/dosen/toggle-status/' . $d['id_user']) ?>" class="btn btn-sm btn-light border" title="Toggle Status">
+                <a href="<?= base_url($prefix . '/dosen/toggle-status/' . $d['id_user']) ?>" class="btn btn-sm btn-light border" title="Toggle Status">
                   <i class="bi bi-power"></i>
                 </a>
-                <a href="<?= base_url('admin/dosen/hapus/' . $d['id_user']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus akun Dosen Peninjau ini?">
+                <a href="<?= base_url($prefix . '/dosen/hapus/' . $d['id_user']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus akun Dosen Peninjau ini?">
                   <i class="bi bi-trash"></i>
                 </a>
               </div>
@@ -78,7 +79,7 @@
         <h6 class="modal-title fw-bold">Tambah Dosen Peninjau</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="<?= base_url('admin/dosen/tambah') ?>" method="post" class="sipkm-form">
+      <form action="<?= base_url($prefix . '/dosen/tambah') ?>" method="post" class="sipkm-form">
         <?= csrf_field() ?>
         <div class="modal-body p-4">
           <div class="row g-3">
@@ -161,7 +162,7 @@
 <script>
 document.querySelectorAll('.btn-edit-dosen').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.getElementById('formEditDosen').action = '<?= base_url('admin/dosen/edit') ?>/' + btn.dataset.id;
+    document.getElementById('formEditDosen').action = '<?= base_url($prefix . '/dosen/edit') ?>/' + btn.dataset.id;
     document.getElementById('editDosenNip').value   = btn.dataset.nip || '';
     document.getElementById('editDosenNama').value  = btn.dataset.nama || '';
     document.getElementById('editDosenUser').value  = btn.dataset.username || '';

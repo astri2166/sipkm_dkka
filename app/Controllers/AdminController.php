@@ -26,6 +26,19 @@ class AdminController extends BaseController
     }
 
     /**
+     * Prefix rute dinamis agar Controller & View dapat dipakai Admin maupun SuperAdmin
+     */
+    private function getModulePrefix(): string
+    {
+        return session()->get('role') === 'SuperAdmin' ? 'superadmin' : 'admin';
+    }
+
+    private function getViewRole(): string
+    {
+        return session()->get('role') === 'SuperAdmin' ? 'SuperAdmin' : 'Admin';
+    }
+
+    /**
      * Dashboard Utama Admin DKKA
      */
     public function dashboard()
@@ -109,7 +122,8 @@ class AdminController extends BaseController
         return view('admin/dosen', [
             'title'        => 'Kelola Dosen Peninjau | SIPKM-DKKA',
             'pageHeader'   => 'Manajemen Dosen Peninjau PKM',
-            'role'         => 'Admin',
+            'role'         => $this->getViewRole(),
+            'routePrefix'  => $this->getModulePrefix(),
             'activeMenu'   => 'dosen',
             'userName'     => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'daftar_dosen' => $this->userModel->getDosenWithStats(),
@@ -158,7 +172,7 @@ class AdminController extends BaseController
             'status_akun'     => 'Aktif',
         ]);
 
-        return redirect()->to(base_url('admin/dosen'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))
                          ->with('success', "Dosen Peninjau {$namaLengkap} berhasil ditambahkan.");
     }
 
@@ -212,7 +226,7 @@ class AdminController extends BaseController
 
         $this->userModel->update($idDosen, $updateData);
 
-        return redirect()->to(base_url('admin/dosen'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))
                          ->with('success', "Data Dosen Peninjau {$namaLengkap} berhasil diperbarui.");
     }
 
@@ -226,7 +240,7 @@ class AdminController extends BaseController
         $newStatus = ($dosen['status_akun'] === 'Aktif') ? 'Nonaktif' : 'Aktif';
         $this->userModel->update($idDosen, ['status_akun' => $newStatus]);
 
-        return redirect()->to(base_url('admin/dosen'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))
                          ->with('success', "Status akun {$dosen['nama_lengkap']} diubah menjadi {$newStatus}.");
     }
 
@@ -235,7 +249,7 @@ class AdminController extends BaseController
         $admin = $this->getCurrentUser($this->userModel);
         $dosen = $this->userModel->findByUserId($idDosen);
         if (! $dosen || $dosen['role'] !== 'Dosen') {
-            return redirect()->to(base_url('admin/dosen'))->with('error', 'Data Dosen Peninjau tidak ditemukan.');
+            return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))->with('error', 'Data Dosen Peninjau tidak ditemukan.');
         }
 
         $semuaTugas   = $this->peninjauanModel->getTugasByDosenPeninjau($idDosen);
@@ -244,7 +258,8 @@ class AdminController extends BaseController
         return view('admin/detail_dosen', [
             'title'               => 'Histori Peninjau: ' . $dosen['nama_lengkap'] . ' | SIPKM-DKKA',
             'pageHeader'          => 'Detail & Histori Dosen Peninjau',
-            'role'                => 'Admin',
+            'role'                => $this->getViewRole(),
+            'routePrefix'         => $this->getModulePrefix(),
             'activeMenu'          => 'dosen',
             'userName'            => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'dosen'               => $dosen,
@@ -267,7 +282,7 @@ class AdminController extends BaseController
 
         $this->userModel->delete($idDosen);
 
-        return redirect()->to(base_url('admin/dosen'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))
                          ->with('success', "Akun Dosen Peninjau {$dosen['nama_lengkap']} berhasil dihapus.");
     }
 
@@ -335,7 +350,8 @@ class AdminController extends BaseController
         return view('admin/kelompok', [
             'title'             => 'Kelola Kelompok PKM | SIPKM-DKKA',
             'pageHeader'        => 'Pengelolaan Kelompok PKM Mahasiswa',
-            'role'              => 'Admin',
+            'role'              => $this->getViewRole(),
+            'routePrefix'       => $this->getModulePrefix(),
             'activeMenu'        => 'kelompok',
             'userName'          => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'daftar_kelompok'   => $daftarKelompok,
@@ -378,7 +394,7 @@ class AdminController extends BaseController
             'tahun_periode' => $tahunPeriode,
         ]);
 
-        return redirect()->to(base_url('admin/kelompok'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/kelompok'))
                          ->with('success', "Data kelompok {$namaKelompok} dan Dosen Pembimbing berhasil diperbarui.");
     }
 
@@ -411,7 +427,7 @@ class AdminController extends BaseController
             return redirect()->back()->with('error', 'Terjadi kesalahan saat membubarkan kelompok.');
         }
 
-        return redirect()->to(base_url('admin/kelompok'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/kelompok'))
                          ->with('success', "Kelompok {$kelompok['nama_kelompok']} berhasil dibubarkan dan seluruh anggota dikembalikan ke status bebas.");
     }
 
@@ -435,7 +451,7 @@ class AdminController extends BaseController
 
         $this->userModel->resetUserPassword($idUser, $passwordBaru);
 
-        return redirect()->to(base_url('admin/kelompok'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/kelompok'))
                          ->with('success', "Password mahasiswa {$user['nama_lengkap']} (NIM: {$user['nim']}) berhasil direset menjadi: \"{$passwordBaru}\"");
     }
 
@@ -451,7 +467,8 @@ class AdminController extends BaseController
         return view('admin/kelola_proposal', [
             'title'                   => 'Kelola Proposal PKM (3 Tahap) | SIPKM-DKKA',
             'pageHeader'              => 'Pengelolaan Proposal PKM & Penetapan Kelayakan',
-            'role'                    => 'Admin',
+            'role'                    => $this->getViewRole(),
+            'routePrefix'             => $this->getModulePrefix(),
             'activeMenu'              => 'proposal',
             'userName'                => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'active_tab'              => $activeTab,
@@ -505,7 +522,7 @@ class AdminController extends BaseController
         }
 
         $redirectTo = trim((string) $this->request->getPost('redirect_to'));
-        $targetUrl  = $redirectTo !== '' ? $redirectTo : base_url('admin/proposal?tab=awal');
+        $targetUrl  = $redirectTo !== '' ? $redirectTo : base_url($this->getModulePrefix() . '/proposal?tab=awal');
 
         return redirect()->to($targetUrl)
                          ->with('success', "Proposal #{$idProposal} berhasil di-plotting ke Dosen Peninjau {$dosen['nama_lengkap']}.");
@@ -565,7 +582,7 @@ class AdminController extends BaseController
 
         $db->transComplete();
 
-        return redirect()->to(base_url('admin/proposal?tab=awal'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/proposal?tab=awal'))
                          ->with('success', count($proposals) . " proposal berhasil di-plotting ke {$dosen['nama_lengkap']}.");
     }
 
@@ -594,7 +611,7 @@ class AdminController extends BaseController
             'status_proposal' => $statusProposal,
         ]);
 
-        return redirect()->to(base_url('admin/proposal?tab=kelayakan'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/proposal?tab=kelayakan'))
                          ->with('success', "Penetapan Kelayakan: Proposal #{$idProposal} resmi ditetapkan sebagai {$statusProposal}.");
     }
 
@@ -609,7 +626,8 @@ class AdminController extends BaseController
         return view('admin/lomba', [
             'title'        => 'Kelola Papan Informasi Lomba | SIPKM-DKKA',
             'pageHeader'   => 'Manajemen Papan Informasi Lomba',
-            'role'         => 'Admin',
+            'role'         => $this->getViewRole(),
+            'routePrefix'  => $this->getModulePrefix(),
             'activeMenu'   => 'lomba',
             'userName'     => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'daftar_lomba' => $this->lombaModel->getActiveLomba(),
@@ -662,7 +680,7 @@ class AdminController extends BaseController
             'poster_banner' => $posterName,
         ]));
 
-        return redirect()->to(base_url('admin/lomba'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/lomba'))
                          ->with('success', 'Informasi lomba baru berhasil dipublikasikan.');
     }
 
@@ -719,7 +737,7 @@ class AdminController extends BaseController
             'poster_banner' => $posterName,
         ]));
 
-        return redirect()->to(base_url('admin/lomba'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/lomba'))
                          ->with('success', 'Informasi lomba berhasil diperbarui.');
     }
 
@@ -739,7 +757,7 @@ class AdminController extends BaseController
 
         $this->lombaModel->delete($idLomba);
 
-        return redirect()->to(base_url('admin/lomba'))
+        return redirect()->to(base_url($this->getModulePrefix() . '/lomba'))
                          ->with('success', "Informasi lomba {$lomba['judul_lomba']} berhasil dihapus.");
     }
 }

@@ -4,52 +4,91 @@
 <div class="greeting-banner mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
   <div>
     <h4 class="fw-bold text-dark mb-1">Halo, <?= esc($userName ?? 'Super Admin') ?>!</h4>
-    <p class="text-muted mb-0 small">Kelola akun Administrator DKKA dan Dosen Pembimbing PKM Universitas Budi Luhur.</p>
+    <p class="text-muted mb-0 small">Kelola akun Admin, Dosen Peninjau, Dosen Pembimbing, Kelompok PKM, Proposal PKM, dan Informasi Lomba.</p>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <a href="<?= base_url('superadmin/kelola-admin') ?>" class="btn btn-navy btn-sm px-3">
       <i class="bi bi-shield-check me-1"></i> Kelola Admin
     </a>
-    <a href="<?= base_url('superadmin/kelola-pembimbing') ?>" class="btn btn-gold btn-sm px-3">
-      <i class="bi bi-person-workspace me-1"></i> Kelola Pembimbing
+    <a href="<?= base_url('superadmin/dosen') ?>" class="btn btn-outline-navy btn-sm px-3">
+      <i class="bi bi-person-badge me-1"></i> Peninjau
+    </a>
+    <a href="<?= base_url('superadmin/kelola-pembimbing') ?>" class="btn btn-outline-navy btn-sm px-3">
+      <i class="bi bi-person-workspace me-1"></i> Pembimbing
+    </a>
+    <a href="<?= base_url('superadmin/proposal') ?>" class="btn btn-gold btn-sm px-3">
+      <i class="bi bi-file-earmark-text me-1"></i> Proposal PKM
     </a>
   </div>
 </div>
 
-<!-- KPI Stat Cards -->
+<!-- KPI Stat Cards (6 Modul Super Admin) -->
 <div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary">
-        <i class="bi bi-shield-lock"></i>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/kelola-admin') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-shield-lock"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_total_admin ?? 0) ?></div>
+          <small class="text-muted">Admin</small>
+        </div>
       </div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_total_admin ?? 0) ?></div>
-        <small class="text-muted">Total Akun Admin</small>
-      </div>
-    </div>
+    </a>
   </div>
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box bg-success bg-opacity-10 text-success">
-        <i class="bi bi-person-check"></i>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/dosen') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-info bg-opacity-10 text-info"><i class="bi bi-person-badge"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_dosen ?? 0) ?></div>
+          <small class="text-muted">Peninjau</small>
+        </div>
       </div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_aktif_admin ?? 0) ?></div>
-        <small class="text-muted">Admin Aktif</small>
-      </div>
-    </div>
+    </a>
   </div>
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning">
-        <i class="bi bi-person-workspace"></i>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/kelola-pembimbing') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-person-workspace"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_pembimbing ?? 0) ?></div>
+          <small class="text-muted">Pembimbing</small>
+        </div>
       </div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_pembimbing ?? 0) ?></div>
-        <small class="text-muted">Dosen Pembimbing</small>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/kelompok') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-people"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_kelompok ?? 0) ?></div>
+          <small class="text-muted">Kelompok</small>
+        </div>
       </div>
-    </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/proposal') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-file-earmark-text"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_proposal ?? 0) ?></div>
+          <small class="text-muted">Proposal</small>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="<?= base_url('superadmin/lomba') ?>" class="text-decoration-none text-dark">
+      <div class="kpi-card">
+        <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-trophy"></i></div>
+        <div>
+          <div class="fs-4 fw-bold lh-1"><?= esc($count_lomba ?? 0) ?></div>
+          <small class="text-muted">Lomba</small>
+        </div>
+      </div>
+    </a>
   </div>
 </div>
 

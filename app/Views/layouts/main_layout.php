@@ -60,8 +60,28 @@
             </a>
           </li>
           <li class="nav-item">
+            <a class="nav-link <?= $activeMenu === 'dosen' ? 'active' : '' ?>" href="<?= base_url('superadmin/dosen') ?>">
+              <i class="bi bi-person-badge"></i> Dosen Peninjau
+            </a>
+          </li>
+          <li class="nav-item">
             <a class="nav-link <?= $activeMenu === 'pembimbing' ? 'active' : '' ?>" href="<?= base_url('superadmin/kelola-pembimbing') ?>">
               <i class="bi bi-person-workspace"></i> Dosen Pembimbing
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link <?= $activeMenu === 'kelompok' ? 'active' : '' ?>" href="<?= base_url('superadmin/kelompok') ?>">
+              <i class="bi bi-people"></i> Kelompok PKM
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link <?= $activeMenu === 'proposal' ? 'active' : '' ?>" href="<?= base_url('superadmin/proposal') ?>">
+              <i class="bi bi-file-earmark-text"></i> Proposal PKM
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link <?= $activeMenu === 'lomba' ? 'active' : '' ?>" href="<?= base_url('superadmin/lomba') ?>">
+              <i class="bi bi-trophy"></i> Informasi Lomba
             </a>
           </li>
 

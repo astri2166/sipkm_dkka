@@ -28,12 +28,12 @@ $routes->get('logout', 'AuthController::logout');
 
 // ============================================================================
 // 2. RUTE SUPER ADMIN (ROLE: SuperAdmin)
-//    Eksklusif Kelola Admin & Kelola Dosen Pembimbing
+//    Kelola Admin + Dosen Peninjau + Dosen Pembimbing + Kelompok + Proposal + Lomba
 // ============================================================================
 $routes->group('superadmin', ['filter' => 'role:SuperAdmin'], static function ($routes) {
     $routes->get('dashboard', 'SuperAdminController::dashboard');
 
-    // Kelola Admin (role = Admin)
+    // Kelola Admin (role = Admin — eksklusif SuperAdmin)
     $routes->get('kelola-admin', 'SuperAdminController::kelolaAdmin');
     $routes->post('admin/tambah', 'SuperAdminController::tambahAdmin');
     $routes->post('admin/edit/(:num)', 'SuperAdminController::editAdmin/$1');
@@ -50,6 +50,33 @@ $routes->group('superadmin', ['filter' => 'role:SuperAdmin'], static function ($
     $routes->post('pembimbing/toggle-status/(:num)', 'SuperAdminController::toggleStatusPembimbing/$1');
     $routes->get('pembimbing/hapus/(:num)', 'SuperAdminController::hapusPembimbing/$1');
     $routes->post('pembimbing/hapus/(:num)', 'SuperAdminController::hapusPembimbing/$1');
+
+    // Kelola Dosen Peninjau (role = Dosen)
+    $routes->get('dosen', 'AdminController::dosen');
+    $routes->post('dosen/tambah', 'AdminController::tambahDosen');
+    $routes->post('dosen/edit/(:num)', 'AdminController::editDosen/$1');
+    $routes->get('dosen/toggle-status/(:num)', 'AdminController::toggleStatusDosen/$1');
+    $routes->get('dosen/detail/(:num)', 'AdminController::detailDosen/$1');
+    $routes->get('dosen/hapus/(:num)', 'AdminController::hapusDosen/$1');
+
+    // Kelola Kelompok PKM
+    $routes->get('kelompok', 'AdminController::kelompok');
+    $routes->post('kelompok/update/(:num)', 'AdminController::updateKelompok/$1');
+    $routes->get('kelompok/hapus/(:num)', 'AdminController::hapusKelompok/$1');
+    $routes->post('kelompok/reset-password-mahasiswa', 'AdminController::resetPasswordMahasiswa');
+
+    // Kelola Proposal PKM (3 Tab)
+    $routes->get('proposal', 'AdminController::proposal');
+    $routes->post('proposal/plotting', 'AdminController::plottingDosenPeninjau');
+    $routes->post('proposal/bulk-plotting', 'AdminController::bulkPlottingDosen');
+    $routes->post('proposal/kelayakan', 'AdminController::updateStatusProposal');
+    $routes->post('proposal/tetapkan-kelayakan', 'AdminController::updateStatusProposal');
+
+    // Kelola Informasi Lomba
+    $routes->get('lomba', 'AdminController::lomba');
+    $routes->post('lomba/tambah', 'AdminController::tambahLomba');
+    $routes->post('lomba/edit/(:num)', 'AdminController::editLomba/$1');
+    $routes->get('lomba/hapus/(:num)', 'AdminController::hapusLomba/$1');
 });
 
 // ============================================================================

@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
+<?php $prefix = $routePrefix ?? 'admin'; ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <h5 class="fw-bold mb-1">Kelola Papan Informasi Lomba</h5>
@@ -48,7 +49,7 @@
                     data-selesai="<?= esc($l['timeline_selesai']) ?>"
                     data-deskripsi="<?= esc($l['deskripsi_lomba']) ?>"
                   ><i class="bi bi-pencil"></i></button>
-                  <a href="<?= base_url('admin/lomba/hapus/' . $l['id_lomba']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus informasi lomba ini?">
+                  <a href="<?= base_url($prefix . '/lomba/hapus/' . $l['id_lomba']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus informasi lomba ini?">
                     <i class="bi bi-trash"></i>
                   </a>
                 </div>
@@ -71,7 +72,7 @@
         <h6 class="modal-title fw-bold">Publikasikan Lomba Baru</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="<?= base_url('admin/lomba/tambah') ?>" method="post" enctype="multipart/form-data" class="sipkm-form">
+      <form action="<?= base_url($prefix . '/lomba/tambah') ?>" method="post" enctype="multipart/form-data" class="sipkm-form">
         <?= csrf_field() ?>
         <div class="modal-body p-4">
           <div class="row g-3">
@@ -162,7 +163,7 @@
 <script>
 document.querySelectorAll('.btn-edit-lomba').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.getElementById('formEditLomba').action    = '<?= base_url('admin/lomba/edit') ?>/' + btn.dataset.id;
+    document.getElementById('formEditLomba').action    = '<?= base_url($prefix . '/lomba/edit') ?>/' + btn.dataset.id;
     document.getElementById('editLombaJudul').value    = btn.dataset.judul || '';
     document.getElementById('editLombaKat').value      = btn.dataset.kategori || '';
     document.getElementById('editLombaMulai').value    = btn.dataset.mulai || '';

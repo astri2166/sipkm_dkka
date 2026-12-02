@@ -2,15 +2,24 @@
 
 namespace App\Controllers;
 
+use App\Models\InformasiLombaModel;
+use App\Models\KelompokPkmModel;
+use App\Models\ProposalPkmModel;
 use App\Models\UserModel;
 
 class SuperAdminController extends BaseController
 {
     protected UserModel $userModel;
+    protected KelompokPkmModel $kelompokModel;
+    protected ProposalPkmModel $proposalModel;
+    protected InformasiLombaModel $lombaModel;
 
     public function __construct()
     {
-        $this->userModel = new UserModel();
+        $this->userModel     = new UserModel();
+        $this->kelompokModel = new KelompokPkmModel();
+        $this->proposalModel = new ProposalPkmModel();
+        $this->lombaModel    = new InformasiLombaModel();
     }
 
     /**
@@ -18,9 +27,9 @@ class SuperAdminController extends BaseController
      */
     public function dashboard()
     {
-        $superAdmin        = $this->getCurrentUser($this->userModel);
-        $daftarAdmin       = $this->userModel->getByRole(['SuperAdmin', 'Admin']);
-        $daftarPembimbing  = $this->userModel->getPembimbingWithSisaKuota('', false);
+        $superAdmin       = $this->getCurrentUser($this->userModel);
+        $daftarAdmin      = $this->userModel->getByRole(['SuperAdmin', 'Admin']);
+        $daftarPembimbing = $this->userModel->getPembimbingWithSisaKuota('', false);
 
         $countAdminAktif    = count(array_filter($daftarAdmin, fn($u) => $u['status_akun'] === 'Aktif'));
         $countAdminNonaktif = count($daftarAdmin) - $countAdminAktif;
@@ -37,7 +46,11 @@ class SuperAdminController extends BaseController
             'count_total_admin'    => count($daftarAdmin),
             'count_aktif_admin'    => $countAdminAktif,
             'count_nonaktif_admin' => $countAdminNonaktif,
+            'count_dosen'          => $this->userModel->where('role', 'Dosen')->countAllResults(),
             'count_pembimbing'     => count($daftarPembimbing),
+            'count_kelompok'       => $this->kelompokModel->countAllResults(),
+            'count_proposal'       => $this->proposalModel->countAllResults(),
+            'count_lomba'          => $this->lombaModel->countAllResults(),
         ]);
     }
 
