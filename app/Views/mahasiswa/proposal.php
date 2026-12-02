@@ -123,14 +123,15 @@
           </div>
 
         <?php else: ?>
-          <!-- Ringkasan Card 1 & 2 dari Peninjau -->
-          <div class="p-3 bg-light rounded-3 border mb-3">
-            <div class="fw-bold small text-primary mb-1">Card 1 — Administrasi</div>
-            <div class="small text-dark" style="white-space: pre-line;"><?= esc($proposal['catatan_administrasi'] ?? '-') ?></div>
-          </div>
-          <div class="p-3 bg-light rounded-3 border mb-3">
-            <div class="fw-bold small text-warning-emphasis mb-1">Card 2 — Substansi</div>
-            <div class="small text-dark" style="white-space: pre-line;"><?= esc($proposal['catatan_substansi'] ?? '-') ?></div>
+          <!-- Ringkasan Visual Terstruktur Card 1 (Administrasi) & Card 2 (Substansi) -->
+          <div class="mb-3">
+            <?= view('partials/hasil_peninjauan_cards', [
+                'prefixId'        => 'mhsProp',
+                'tabMode'         => true,
+                'jenisPkm'        => $proposal['jenis_pkm'] ?? 'PKM-RE',
+                'catatanAdminRaw' => $proposal['catatan_administrasi'] ?? '',
+                'catatanSubsRaw'  => $proposal['catatan_substansi'] ?? '',
+            ]) ?>
           </div>
 
           <!-- Tombol Aksi Bertahap Sesuai status_surat_revisi -->

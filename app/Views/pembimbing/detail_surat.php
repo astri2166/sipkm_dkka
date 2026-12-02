@@ -34,14 +34,14 @@
         <div class="small fw-semibold"><?= esc($detail['nama_peninjau'] ?? '-') ?></div>
       </div>
 
-      <div class="p-3 bg-light rounded-3 border mb-3">
-        <div class="fw-bold small text-primary mb-1">Card 1 — Catatan Administrasi</div>
-        <div class="small text-dark" style="white-space: pre-line;"><?= esc($detail['catatan_administrasi'] ?? '-') ?></div>
-      </div>
-
-      <div class="p-3 bg-light rounded-3 border mb-3">
-        <div class="fw-bold small text-warning-emphasis mb-1">Card 2 — Catatan Substansi</div>
-        <div class="small text-dark" style="white-space: pre-line;"><?= esc($detail['catatan_substansi'] ?? '-') ?></div>
+      <div class="mb-3">
+        <?= view('partials/hasil_peninjauan_cards', [
+            'prefixId'        => 'pbDetail',
+            'tabMode'         => true,
+            'jenisPkm'        => $detail['jenis_pkm'] ?? 'PKM-RE',
+            'catatanAdminRaw' => $detail['catatan_administrasi'] ?? '',
+            'catatanSubsRaw'  => $detail['catatan_substansi'] ?? '',
+        ]) ?>
       </div>
 
       <div class="d-flex flex-wrap gap-2">

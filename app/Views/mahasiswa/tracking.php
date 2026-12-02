@@ -360,21 +360,13 @@
           </span>
         </div>
 
-        <div class="p-3 bg-light rounded-3 border border-start border-4 border-primary mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="fw-bold small text-primary">Card 1 — Catatan Administrasi</span>
-            <span class="badge-pastel badge-pastel-blue">Format &amp; Syarat</span>
-          </div>
-          <div class="small text-dark" style="white-space: pre-line;"><?= esc($tracking['catatan_administrasi'] ?? 'Belum ada catatan administrasi. Catatan akan muncul setelah Dosen Peninjau mengirimkan hasil evaluasi.') ?></div>
-        </div>
-
-        <div class="p-3 bg-light rounded-3 border border-start border-4 border-warning">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="fw-bold small text-warning-emphasis">Card 2 — Catatan Substansi</span>
-            <span class="badge-pastel badge-pastel-yellow">Gagasan &amp; Metode</span>
-          </div>
-          <div class="small text-dark" style="white-space: pre-line;"><?= esc($tracking['catatan_substansi'] ?? 'Belum ada catatan substansi. Catatan akan muncul setelah Dosen Peninjau mengirimkan hasil evaluasi.') ?></div>
-        </div>
+        <?= view('partials/hasil_peninjauan_cards', [
+            'prefixId'        => 'mhsTrack',
+            'tabMode'         => true,
+            'jenisPkm'        => $tracking['jenis_pkm'] ?? 'PKM-RE',
+            'catatanAdminRaw' => $tracking['catatan_administrasi'] ?? '',
+            'catatanSubsRaw'  => $tracking['catatan_substansi'] ?? '',
+        ]) ?>
       </div>
     </div>
   </div>

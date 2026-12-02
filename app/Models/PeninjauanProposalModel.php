@@ -134,6 +134,8 @@ class PeninjauanProposalModel extends Model
     {
         $result = [
             'bidang_ilmu'      => '',
+            'reviewer'         => '',
+            'tanggal'          => '',
             'semua_sesuai'     => false,
             'checked'          => [],
             'notes'            => [],
@@ -153,9 +155,11 @@ class PeninjauanProposalModel extends Model
 
         $result['is_structured'] = true;
 
-        if (preg_match('/^Bidang Ilmu:\s*(.*?)\s*\|\s*Reviewer:/m', $text, $m)) {
+        if (preg_match('/^Bidang Ilmu:\s*(.*?)\s*\|\s*Reviewer:\s*(.*?)\s*\|\s*Tanggal:\s*(.*)$/mu', $text, $m)) {
             $bi = trim($m[1]);
             $result['bidang_ilmu'] = ($bi === '-') ? '' : $bi;
+            $result['reviewer']    = trim($m[2]);
+            $result['tanggal']     = trim($m[3]);
         }
 
         if (str_contains($text, 'Tidak ada kesalahan administrasi (29 aspek sesuai).')) {
@@ -358,6 +362,9 @@ class PeninjauanProposalModel extends Model
     public static function parseCatatanSubstansi(?string $raw, string $jenisPkm): array
     {
         $result = [
+            'reviewer'      => '',
+            'tanggal'       => '',
+            'total_nilai'   => 0,
             'scores'        => [],
             'notes'         => [],
             'komentar'      => '',
@@ -375,6 +382,12 @@ class PeninjauanProposalModel extends Model
         }
 
         $result['is_structured'] = true;
+
+        if (preg_match('/^Reviewer:\s*(.*?)\s*\|\s*Tanggal:\s*(.*?)\s*\|\s*Total Nilai:\s*(\d+)/mu', $text, $hm)) {
+            $result['reviewer']    = trim($hm[1]);
+            $result['tanggal']     = trim($hm[2]);
+            $result['total_nilai'] = (int) $hm[3];
+        }
 
         if (preg_match_all('/^\[([a-z0-9]+)\]\s*.*?\|\s*Bobot:\s*\d+\s*\|\s*Skor:\s*(\d+)\s*\([^)]*\)\s*\|\s*Nilai:\s*\d+(?:\s*\|\s*Catatan:\s*(.*))?$/imu', $text, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
