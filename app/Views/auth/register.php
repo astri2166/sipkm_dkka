@@ -114,7 +114,33 @@
             <label for="regProdi" class="form-label fw-semibold small text-dark">Program Studi</label>
             <div class="sipkm-input-wrap">
               <i class="bi bi-mortarboard input-icon-left"></i>
-              <input type="text" id="regProdi" name="program_studi" class="form-control" placeholder="Contoh: Teknik Informatika" value="<?= old('program_studi') ?>" data-inline-validate="required" data-feedback-id="fbRegProdi" required>
+              <?php
+                $daftarProdi = [
+                    'Teknik Informatika',
+                    'Sistem Komputer',
+                    'Sistem Informasi',
+                    'Ilmu Komunikasi',
+                    'Design Komunikasi Visual',
+                    'Hubungan Internasional',
+                    'Kriminologi',
+                    'Manajemen',
+                    'Akuntansi',
+                    'International Program',
+                    'Manajemen Bencana',
+                    'Arsitektur',
+                    'Teknik Elektro',
+                    'Pariwisata',
+                    'Sekretari',
+                ];
+              ?>
+              <select id="regProdi" name="program_studi" class="form-select" data-inline-validate="required" data-msg-required="Silakan pilih Program Studi Anda." data-feedback-id="fbRegProdi" required>
+                <option value="">-- Pilih Program Studi --</option>
+                <?php foreach ($daftarProdi as $prodi): ?>
+                  <option value="<?= esc($prodi) ?>" <?= old('program_studi') === $prodi ? 'selected' : '' ?>>
+                    <?= esc($prodi) ?>
+                  </option>
+                <?php endforeach; ?>
+              </select>
             </div>
             <div id="fbRegProdi" class="inline-field-feedback"></div>
           </div>

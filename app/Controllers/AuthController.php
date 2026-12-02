@@ -97,7 +97,7 @@ class AuthController extends BaseController
             'role'          => 'required|in_list[Ketua,Member]',
             'nim'           => 'required|max_length[20]|is_unique[users.nim]',
             'nama_lengkap'  => 'required|min_length[3]|max_length[100]',
-            'program_studi' => 'required|max_length[100]',
+            'program_studi' => 'required|in_list[Teknik Informatika,Sistem Komputer,Sistem Informasi,Ilmu Komunikasi,Design Komunikasi Visual,Hubungan Internasional,Kriminologi,Manajemen,Akuntansi,International Program,Manajemen Bencana,Arsitektur,Teknik Elektro,Pariwisata,Sekretari]',
             'email'         => 'required|valid_email|max_length[100]|is_unique[users.email]',
             'username'      => 'required|min_length[3]|max_length[50]|is_unique[users.username]',
             'password'      => 'required|min_length[6]',

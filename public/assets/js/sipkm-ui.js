@@ -87,7 +87,7 @@ function initPasswordToggles() {
  * 3. Real-Time Inline Validation (tanpa pop-up mengganggu)
  * -------------------------------------------------------------------------- */
 function initInlineValidation() {
-  document.querySelectorAll('input[data-inline-validate], textarea[data-inline-validate]').forEach((field) => {
+  document.querySelectorAll('input[data-inline-validate], textarea[data-inline-validate], select[data-inline-validate]').forEach((field) => {
     const validateField = () => {
       const rules = (field.getAttribute('data-inline-validate') || '').split('|');
       const val   = field.value.trim();
@@ -159,6 +159,7 @@ function initInlineValidation() {
     };
 
     field.addEventListener('blur', validateField);
+    field.addEventListener('change', validateField);
     field.addEventListener('input', () => {
       if (field.classList.contains('is-invalid') || field.value.trim().length > 0) {
         validateField();
