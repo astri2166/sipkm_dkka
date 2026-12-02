@@ -269,7 +269,20 @@ body {
   padding: 48px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 28px;
+}
+
+.auth-side-brand > div {
+  max-width: 440px;
+}
+
+.auth-side-brand .d-flex.flex-column.gap-3 {
+  display: inline-flex !important;
+  text-align: left;
+  margin: 0 auto;
 }
 
 .auth-side-form {
