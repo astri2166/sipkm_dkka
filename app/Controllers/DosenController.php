@@ -115,6 +115,9 @@ class DosenController extends BaseController
         $previewDocs   = $this->tampilPreviewDocs($tugas['tautan_google_docs']);
         $daftarAnggota = $this->userModel->getAnggotaByKelompok((int) $tugas['id_kelompok']);
         $adminForm     = PeninjauanProposalModel::parseCatatanAdministrasi($tugas['catatan_administrasi'] ?? '');
+        $jenisPkm      = (string) ($tugas['jenis_pkm'] ?? 'PKM-RE');
+        $rubrikSubs    = PeninjauanProposalModel::getSubstansiRubrikBySkema($jenisPkm);
+        $subsForm      = PeninjauanProposalModel::parseCatatanSubstansi($tugas['catatan_substansi'] ?? '', $jenisPkm);
 
         return view('dosen/detail_peninjauan', [
             'title'              => 'Evaluasi Proposal #' . $tugas['id_proposal'] . ' | SIPKM-DKKA',
@@ -128,6 +131,9 @@ class DosenController extends BaseController
             'daftar_anggota'     => $daftarAnggota,
             'aspek_administrasi' => PeninjauanProposalModel::ASPEK_ADMINISTRASI,
             'admin_form'         => $adminForm,
+            'rubrik_substansi'   => $rubrikSubs,
+            'skor_substansi'     => PeninjauanProposalModel::SKOR_SUBSTANSI,
+            'substansi_form'     => $subsForm,
         ]);
     }
 
@@ -187,13 +193,52 @@ class DosenController extends BaseController
             $catatanAdmin = $legacyAdmin;
         }
 
-        $validation = \Config\Services::validation();
-        $validation->setRules([
-            'catatan_substansi' => 'required|min_length[5]',
-        ]);
+        $proposal = $this->proposalModel->find($tugas['id_proposal']);
+        $jenisPkm = (string) ($proposal['jenis_pkm'] ?? 'PKM-RE');
+        $rubrik   = PeninjauanProposalModel::getSubstansiRubrikBySkema($jenisPkm);
 
-        if (! $validation->run(['catatan_substansi' => $catatanSubs])) {
-            return redirect()->back()->withInput()->with('error', 'Catatan Card 2 (Substansi) wajib diisi minimal 5 karakter.');
+        $subsScores   = (array) ($this->request->getPost('subs_skor') ?? []);
+        $subsNotes    = (array) ($this->request->getPost('subs_note') ?? []);
+        $subsKomentar = trim((string) ($this->request->getPost('subs_komentar') ?? ''));
+        $legacySubs   = trim((string) ($this->request->getPost('catatan_substansi') ?? $this->request->getPost('catatanSubstansi') ?? ''));
+
+        if (! empty($subsScores)) {
+            $validSkorKeys = array_keys(PeninjauanProposalModel::SKOR_SUBSTANSI);
+            foreach ($rubrik as $item) {
+                $k    = $item['key'];
+                $skor = (int) ($subsScores[$k] ?? 0);
+                if (! in_array($skor, $validSkorKeys, true)) {
+                    return redirect()->back()->withInput()
+                                     ->with('error', "Mohon pilih Skor (1, 2, 3, 5, 6, atau 7) untuk kriteria substansi: {$item['kriteria']}.");
+                }
+            }
+
+            if (strlen($subsKomentar) < 5) {
+                return redirect()->back()->withInput()
+                                 ->with('error', 'Komentar Substansi pada Card 2 wajib diisi minimal 5 karakter.');
+            }
+
+            $catatanSubs = PeninjauanProposalModel::formatCatatanSubstansi(
+                $jenisPkm,
+                [
+                    'reviewer' => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap') ?? 'Reviewer',
+                    'tanggal'  => date('d M Y'),
+                ],
+                $subsScores,
+                $subsNotes,
+                $subsKomentar
+            );
+        } else {
+            $validation = \Config\Services::validation();
+            $validation->setRules([
+                'catatan_substansi' => 'required|min_length[5]',
+            ]);
+
+            if (! $validation->run(['catatan_substansi' => $legacySubs])) {
+                return redirect()->back()->withInput()->with('error', 'Skor & Komentar Card 2 (Substansi) wajib diisi lengkap.');
+            }
+
+            $catatanSubs = $legacySubs;
         }
 
         $db = \Config\Database::connect();
@@ -213,7 +258,6 @@ class DosenController extends BaseController
 
         $this->peninjauanModel->update($idPeninjauan, $updatePeninjauan);
 
-        $proposal = $this->proposalModel->find($tugas['id_proposal']);
         if ($proposal && in_array($proposal['status_proposal'], ['Diunggah', 'Sedang Ditinjau', 'Perlu Revisi'], true)) {
             $this->proposalModel->update($proposal['id_proposal'], [
                 'status_proposal' => 'Perlu Revisi',

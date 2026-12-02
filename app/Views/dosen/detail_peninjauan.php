@@ -24,6 +24,16 @@
   $semuaSesuai   = old('admin_semua_sesuai') !== null
       ? (old('admin_semua_sesuai') === '1')
       : ! empty($formState['semua_sesuai']);
+
+  // State Formulir Substansi Dinamis sesuai Skema PKM
+  $rubrikList     = $rubrik_substansi ?? [];
+  $skorOptions    = $skor_substansi ?? [1 => 'Buruk', 2 => 'Sangat Kurang', 3 => 'Kurang', 5 => 'Cukup', 6 => 'Baik', 7 => 'Sangat Baik'];
+  $subsState      = $substansi_form ?? ['scores' => [], 'notes' => [], 'komentar' => ''];
+  $oldSubsScores  = old('subs_skor') ?? [];
+  $oldSubsNotes   = old('subs_note') ?? [];
+  $subsScoresMap  = ! empty($oldSubsScores) ? $oldSubsScores : ($subsState['scores'] ?? []);
+  $subsNotesMap   = ! empty($oldSubsNotes) ? $oldSubsNotes : ($subsState['notes'] ?? []);
+  $subsKomentar   = old('subs_komentar', $subsState['komentar'] ?? '');
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -223,23 +233,124 @@
         </div>
       </div>
 
-      <!-- CARD 2: CATATAN SUBSTANSI -->
+      <!-- CARD 2: FORMULIR PENILAIAN SUBSTANSI SESUAI SKEMA PKM -->
       <div class="clean-card p-4 mb-3">
-        <h6 class="fw-bold mb-2 text-dark">
-          <span class="badge-pastel badge-pastel-yellow me-1">Card 2</span> Catatan Substansi
-        </h6>
-        <p class="small text-muted mb-2">Kualitas gagasan, metode pelaksanaan, kebaruan, dan luaran PKM.</p>
-        <textarea
-          name="catatan_substansi"
-          class="form-control"
-          rows="5"
-          placeholder="Tuliskan poin revisi substansi untuk mahasiswa..."
-          data-inline-validate="required"
-          minlength="5"
-          data-feedback-id="fbCatatanSubs"
-          required
-        ><?= old('catatan_substansi', $tugas['catatan_substansi'] ?? '') ?></textarea>
-        <div id="fbCatatanSubs" class="inline-field-feedback"></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h6 class="fw-bold mb-0 text-dark">
+              <span class="badge-pastel badge-pastel-yellow me-1">Card 2</span> Formulir Penilaian Substansi <?= esc($tugas['jenis_pkm']) ?>
+            </h6>
+            <small class="text-muted">Aspek penilaian otomatis menyesuaikan skema yang dipilih mahasiswa</small>
+          </div>
+          <span class="badge-pastel badge-pastel-blue" id="badgeTotalNilaiSubs">
+            Total Nilai: 0 / 700
+          </span>
+        </div>
+
+        <div class="table-responsive border rounded-3 mb-3">
+          <table class="table table-sm align-middle mb-0 small" id="tabelAspekSubstansi">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 36px;">No</th>
+                <th>Kriteria Penilaian</th>
+                <th class="text-center" style="width: 56px;">Bobot</th>
+                <th style="width: 145px;">Skor</th>
+                <th class="text-center" style="width: 60px;">Nilai</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php
+                $lastGroup = null;
+                $totalBobot = 0;
+              ?>
+              <?php foreach ($rubrikList as $item): ?>
+                <?php
+                  $k       = $item['key'];
+                  $bobot   = (int) $item['bobot'];
+                  $totalBobot += $bobot;
+                  $curSkor = (int) ($subsScoresMap[$k] ?? 0);
+                  $curNilai = $curSkor > 0 ? ($bobot * $curSkor) : 0;
+                  $curNote  = (string) ($subsNotesMap[$k] ?? '');
+                ?>
+                <?php if (! empty($item['group']) && $item['group'] !== $lastGroup): ?>
+                  <?php $lastGroup = $item['group']; ?>
+                  <tr class="table-secondary">
+                    <td colspan="5" class="fw-bold text-dark py-1 px-2"><?= esc($item['group']) ?></td>
+                  </tr>
+                <?php elseif (empty($item['group'])): ?>
+                  <?php $lastGroup = null; ?>
+                <?php endif; ?>
+
+                <tr>
+                  <td class="text-center fw-semibold text-muted"><?= empty($item['group']) ? esc($item['no']) : '&bull;' ?></td>
+                  <td class="py-2">
+                    <div class="fw-medium text-dark mb-1"><?= esc($item['kriteria']) ?></div>
+                    <input
+                      type="text"
+                      name="subs_note[<?= esc($k) ?>]"
+                      class="form-control form-control-sm"
+                      placeholder="Catatan kriteria (opsional)..."
+                      value="<?= esc($curNote) ?>"
+                    >
+                  </td>
+                  <td class="text-center fw-bold text-dark"><?= $bobot ?></td>
+                  <td>
+                    <select
+                      name="subs_skor[<?= esc($k) ?>]"
+                      class="form-select form-select-sm subs-skor-select"
+                      data-bobot="<?= $bobot ?>"
+                      data-key="<?= esc($k) ?>"
+                      required
+                    >
+                      <option value="">-- Skor --</option>
+                      <?php foreach ($skorOptions as $sVal => $sLabel): ?>
+                        <option value="<?= $sVal ?>" <?= $curSkor === $sVal ? 'selected' : '' ?>>
+                          <?= $sVal ?> - <?= esc($sLabel) ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </td>
+                  <td class="text-center fw-bold text-primary subs-nilai-cell" id="subsNilai_<?= esc($k) ?>">
+                    <?= $curNilai ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+            <tfoot class="table-light">
+              <tr>
+                <td colspan="2" class="fw-bold text-end">Total</td>
+                <td class="text-center fw-bold"><?= $totalBobot ?></td>
+                <td class="text-muted text-end small">Total Nilai:</td>
+                <td class="text-center fw-bold text-primary" id="subsTotalNilaiCell">0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="p-2 rounded-3 bg-light border small text-muted mb-3">
+          <strong>Keterangan:</strong> Nilai = Bobot &times; Skor (1=Buruk; 2=Sangat Kurang; 3=Kurang; 5=Cukup; 6=Baik; 7=Sangat Baik)
+        </div>
+
+        <div class="mb-2">
+          <label for="subsKomentarInput" class="form-label small fw-semibold mb-1">Komentar Reviewer Substansi</label>
+          <textarea
+            id="subsKomentarInput"
+            name="subs_komentar"
+            class="form-control"
+            rows="3"
+            placeholder="Tuliskan komentar dan arahan perbaikan substansi untuk mahasiswa..."
+            data-inline-validate="required"
+            minlength="5"
+            data-feedback-id="fbCatatanSubs"
+            required
+          ><?= esc($subsKomentar) ?></textarea>
+          <div id="fbCatatanSubs" class="inline-field-feedback"></div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small text-muted pt-1 border-top">
+          <span>Jakarta, <?= esc(date('d F Y')) ?></span>
+          <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+        </div>
       </div>
 
       <button type="submit" class="btn btn-gold w-100 py-2" data-loading-text="Mengirim Revisi...">
@@ -304,6 +415,36 @@
   }
 
   updateAdminCount();
+
+  // Live kalkulator Nilai = Bobot x Skor pada Card 2 (Substansi)
+  const skorSelects     = Array.from(document.querySelectorAll('.subs-skor-select'));
+  const totalCell       = document.getElementById('subsTotalNilaiCell');
+  const badgeTotalNilai = document.getElementById('badgeTotalNilaiSubs');
+
+  function updateSubstansiScores() {
+    let totalNilai = 0;
+    skorSelects.forEach((sel) => {
+      const bobot = parseInt(sel.getAttribute('data-bobot') || '0', 10);
+      const key   = sel.getAttribute('data-key') || '';
+      const skor  = parseInt(sel.value || '0', 10);
+      const nilai = bobot * skor;
+      totalNilai += nilai;
+
+      const cell = document.getElementById('subsNilai_' + key);
+      if (cell) {
+        cell.textContent = nilai;
+      }
+    });
+
+    if (totalCell) totalCell.textContent = totalNilai;
+    if (badgeTotalNilai) badgeTotalNilai.textContent = `Total Nilai: ${totalNilai} / 700`;
+  }
+
+  skorSelects.forEach((sel) => {
+    sel.addEventListener('change', updateSubstansiScores);
+  });
+
+  updateSubstansiScores();
 })();
 </script>
 <?= $this->endSection() ?>

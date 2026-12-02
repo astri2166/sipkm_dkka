@@ -178,6 +178,220 @@ class PeninjauanProposalModel extends Model
     }
 
     /**
+     * Pilihan skor resmi penilaian substansi PKM (1, 2, 3, 5, 6, 7).
+     */
+    public const SKOR_SUBSTANSI = [
+        1 => 'Buruk',
+        2 => 'Sangat Kurang',
+        3 => 'Kurang',
+        5 => 'Cukup',
+        6 => 'Baik',
+        7 => 'Sangat Baik',
+    ];
+
+    /**
+     * Mengembalikan rubrik penilaian substansi sesuai jenis/skema PKM mahasiswa (Total Bobot = 100).
+     *
+     * @return array<int, array{key: string, no: string, group: ?string, kriteria: string, bobot: int}>
+     */
+    public static function getSubstansiRubrikBySkema(string $jenisPkm): array
+    {
+        $skema = strtoupper(trim($jenisPkm));
+
+        $rubrics = [
+            'PKM-AI' => [
+                ['key' => '1', 'no' => '1', 'group' => null, 'kriteria' => 'JUDUL: Kesesuaian isi dan judul artikel', 'bobot' => 5],
+                ['key' => '2', 'no' => '2', 'group' => null, 'kriteria' => 'ABSTRAK/ABSTRACT: Latar belakang, Tujuan, Metode, Hasil, Kesimpulan, Kata Kunci', 'bobot' => 10],
+                ['key' => '3', 'no' => '3', 'group' => null, 'kriteria' => 'PENDAHULUAN: Persoalan yang mendasari pelaksanaan dan uraian dasar keilmuan yang mendukung kemutakhiran substansi kajian', 'bobot' => 15],
+                ['key' => '4', 'no' => '4', 'group' => null, 'kriteria' => 'METODE: Kesesuaian dengan persoalan yang telah diselesaikan, Pengembangan metode baru, Penggunaan metode yang sudah ada', 'bobot' => 25],
+                ['key' => '5', 'no' => '5', 'group' => null, 'kriteria' => 'HASIL DAN PEMBAHASAN: Kumpulan dan kejelasan penampilan data, Proses/teknik pengolahan data, Ketajaman analisis dan sintesis data, perbandingan hasil dengan hipotesis atau hasil sejenis sebelumnya', 'bobot' => 30],
+                ['key' => '6', 'no' => '6', 'group' => null, 'kriteria' => 'KESIMPULAN: Tingkat ketercapaian hasil dengan tujuan', 'bobot' => 10],
+                ['key' => '7', 'no' => '7', 'group' => null, 'kriteria' => 'DAFTAR PUSTAKA: Ditulis dengan sistem Harvard (nama, tahun), sesuai dengan uraian sitasi, kemutakhiran pustaka', 'bobot' => 5],
+            ],
+            'PKM-K' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan Usaha (analisis peluang pasar, dukungan sumber data yang berkualitas)', 'bobot' => 15],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Keunggulan Produk (berbasis iptek, unik, dan bermanfaat)', 'bobot' => 20],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Rancangan Usaha', 'bobot' => 20],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Pelaksanaan dan Perolehan Profit', 'bobot' => 20],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Usaha', 'bobot' => 15],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-GFT' => [
+                ['key' => '1', 'no' => '1', 'group' => null, 'kriteria' => 'Format Makalah: Tata tulis (ukuran kertas, tipografi, kerapihan ketik, tata letak, jumlah halaman); Penggunaan Bahasa Indonesia yang baik dan benar; Kesesuaian dengan format penulisan yang tercantum di Panduan', 'bobot' => 10],
+                ['key' => '2', 'no' => '2', 'group' => null, 'kriteria' => 'Gagasan: Kreativitas gagasan (visioner/futuristik, unik, manfaat dan dampak sistemik); Kelayakan realisasi; Ruang lingkup/skala permasalahan yang ditangani', 'bobot' => 35],
+                ['key' => '3', 'no' => '3', 'group' => null, 'kriteria' => 'Tahapan solusi yang ditawarkan dan prediksi keberhasilan (Ketepatan solusi, Pemanfaatan iptek, Keterlibatan pihak terkait, Jangka waktu realisasi gagasan)', 'bobot' => 30],
+                ['key' => '4', 'no' => '4', 'group' => null, 'kriteria' => 'Sumber informasi: Kesesuaian sumber informasi dengan gagasan yang ditawarkan; Akurasi dan kemutakhiran sumber informasi', 'bobot' => 15],
+                ['key' => '5', 'no' => '5', 'group' => null, 'kriteria' => 'Kesimpulan: Prediksi dampak terealisasikannya gagasan data, perbandingan hasil dengan hipotesis atau hasil sejenis sebelumnya', 'bobot' => 10],
+            ],
+            'PKM-KC' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan manfaat masa depan)', 'bobot' => 20],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kemutakhiran ipteks yang diadopsi', 'bobot' => 20],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Produk Luaran Terhadap Perkembangan IPTEKS', 'bobot' => 25],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Publikasi Artikel Ilmiah/KI', 'bobot' => 10],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-KI' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Urgensi Permasalahan, Cakupan Pengguna', 'bobot' => 15],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Gagasan Solusi (orisinalitas, problem based, specific, measurable)', 'bobot' => 25],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi & Ketepatan Iptek', 'kriteria' => 'Potensi Produk (dampak ekonomi nasional)', 'bobot' => 10],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi & Ketepatan Iptek', 'kriteria' => 'Ketepatan Iptek, Standar, Regulasi dan Metode yang Digunakan', 'bobot' => 25],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-PI' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Identifikasi Permasalahan atau Kebutuhan Mitra', 'bobot' => 10],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Ketepatan Solusi yang Ditawarkan', 'bobot' => 20],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Ketepatan Mitra Program', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Nilai Tambah untuk Mitra Program', 'bobot' => 25],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Program', 'bobot' => 20],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-PM' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah', 'bobot' => 10],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Ketepatan Solusi (fokus dan atraktif)', 'bobot' => 20],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Ketepatan Masyarakat Mitra dan Kondisi Existing Mitra', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Nilai Tambah untuk Mitra Program', 'bobot' => 25],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Program', 'bobot' => 20],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-RE' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan bermanfaat)', 'bobot' => 15],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah (fokus dan atraktif)', 'bobot' => 10],
+                ['key' => '1c', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Tinjauan Pustaka (state of the art)', 'bobot' => 10],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian dan Kemutakhiran Metode Riset', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Perkembangan Ilmu dan Teknologi', 'bobot' => 10],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Sintesis Telaah Literatur, Potensi dan Prediksi Hasil Riset', 'bobot' => 20],
+                ['key' => '3c', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kemanfaatan', 'bobot' => 10],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-RSH' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan bermanfaat)', 'bobot' => 15],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah (fokus dan atraktif)', 'bobot' => 10],
+                ['key' => '1c', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Tinjauan Pustaka (state of the art)', 'bobot' => 10],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian dan Kemutakhiran Metode Riset', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Perkembangan Ilmu dan Teknologi', 'bobot' => 10],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Sintesis Telaah Literatur, Potensi dan Prediksi Hasil Riset', 'bobot' => 20],
+                ['key' => '3c', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kemanfaatan', 'bobot' => 10],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+            'PKM-VGK' => [
+                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Gagasan (ketepatan solusi, komprehensif, unik, originalitas, dan konstruktif)', 'bobot' => 20],
+                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Komunikasi pada Skenario Konten Video (informatif, kejelasan alur, unik, objektif, & originalitas)', 'bobot' => 20],
+                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
+                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Gagasan Terhadap Keprihatinan Bangsa/SDGs', 'bobot' => 15],
+                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Efektivitas Informasi Pada Skenario Video', 'bobot' => 15],
+                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Sumber Informasi', 'bobot' => 5],
+                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
+                ['key' => '6',  'no' => '6', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
+            ],
+        ];
+
+        return $rubrics[$skema] ?? $rubrics['PKM-RE'];
+    }
+
+    /**
+     * Format hasil penilaian substansi sesuai skema PKM menjadi teks terstruktur untuk disimpan & dicetak.
+     */
+    public static function formatCatatanSubstansi(
+        string $jenisPkm,
+        array $meta,
+        array $scores,
+        array $notes,
+        string $komentar
+    ): string {
+        $skema    = strtoupper(trim($jenisPkm));
+        $rubrik   = self::getSubstansiRubrikBySkema($skema);
+        $reviewer = trim((string) ($meta['reviewer'] ?? '-'));
+        $tanggal  = trim((string) ($meta['tanggal'] ?? date('d M Y')));
+
+        $totalNilai = 0;
+        $detailLines = [];
+        foreach ($rubrik as $item) {
+            $k     = $item['key'];
+            $bobot = (int) $item['bobot'];
+            $skor  = (int) ($scores[$k] ?? 0);
+            $nilai = $bobot * $skor;
+            $totalNilai += $nilai;
+
+            $skorLabel = self::SKOR_SUBSTANSI[$skor] ?? '-';
+            $line = "[{$k}] {$item['kriteria']} | Bobot: {$bobot} | Skor: {$skor} ({$skorLabel}) | Nilai: {$nilai}";
+            $noteText = trim((string) ($notes[$k] ?? ''));
+            if ($noteText !== '') {
+                $line .= " | Catatan: {$noteText}";
+            }
+            $detailLines[] = $line;
+        }
+
+        $lines = [
+            "FORMULIR PENILAIAN SUBSTANSI PROPOSAL {$skema} — UNIVERSITAS BUDI LUHUR",
+            "Reviewer: {$reviewer} | Tanggal: {$tanggal} | Total Nilai: {$totalNilai} / 700",
+            '',
+            'Aspek Penilaian Substansi (Nilai = Bobot x Skor):',
+        ];
+        foreach ($detailLines as $dl) {
+            $lines[] = $dl;
+        }
+
+        $extra = trim($komentar);
+        if ($extra !== '') {
+            $lines[] = '';
+            $lines[] = 'Komentar Substansi:';
+            $lines[] = $extra;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Parse teks catatan_substansi terstruktur kembali menjadi state skor & catatan per kriteria.
+     *
+     * @return array{scores: array<string, int>, notes: array<string, string>, komentar: string, is_structured: bool}
+     */
+    public static function parseCatatanSubstansi(?string $raw, string $jenisPkm): array
+    {
+        $result = [
+            'scores'        => [],
+            'notes'         => [],
+            'komentar'      => '',
+            'is_structured' => false,
+        ];
+
+        $text = trim((string) $raw);
+        if ($text === '') {
+            return $result;
+        }
+
+        if (! str_contains($text, 'FORMULIR PENILAIAN SUBSTANSI PROPOSAL')) {
+            $result['komentar'] = $text;
+            return $result;
+        }
+
+        $result['is_structured'] = true;
+
+        if (preg_match_all('/^\[([a-z0-9]+)\]\s*.*?\|\s*Bobot:\s*\d+\s*\|\s*Skor:\s*(\d+)\s*\([^)]*\)\s*\|\s*Nilai:\s*\d+(?:\s*\|\s*Catatan:\s*(.*))?$/imu', $text, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                $k = strtolower(trim($m[1]));
+                $result['scores'][$k] = (int) $m[2];
+                $result['notes'][$k]  = isset($m[3]) ? trim($m[3]) : '';
+            }
+        }
+
+        if (preg_match('/Komentar Substansi:\R([\s\S]+)$/u', $text, $km)) {
+            $result['komentar'] = trim($km[1]);
+        }
+
+        return $result;
+    }
+
+    /**
      * Cari data peninjauan berdasarkan id_proposal
      */
     public function findByProposalId(int $idProposal): ?array
