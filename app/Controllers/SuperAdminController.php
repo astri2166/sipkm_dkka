@@ -34,6 +34,21 @@ class SuperAdminController extends BaseController
         $countAdminAktif    = count(array_filter($daftarAdmin, fn($u) => $u['status_akun'] === 'Aktif'));
         $countAdminNonaktif = count($daftarAdmin) - $countAdminAktif;
 
+        $statusCounts = [
+            'Diunggah'              => $this->proposalModel->where('status_proposal', 'Diunggah')->countAllResults(),
+            'Sedang Ditinjau'       => $this->proposalModel->where('status_proposal', 'Sedang Ditinjau')->countAllResults(),
+            'Perlu Revisi'          => $this->proposalModel->where('status_proposal', 'Perlu Revisi')->countAllResults(),
+            'Revisi Final Diunggah' => $this->proposalModel->where('status_proposal', 'Revisi Final Diunggah')->countAllResults(),
+            'Layak'                 => $this->proposalModel->where('status_proposal', 'Layak')->countAllResults(),
+            'Tidak Layak'           => $this->proposalModel->where('status_proposal', 'Tidak Layak')->countAllResults(),
+        ];
+
+        $countDosen      = $this->userModel->where('role', 'Dosen')->countAllResults();
+        $countMahasiswa  = $this->userModel->whereIn('role', ['Ketua', 'Member'])->countAllResults();
+        $countKelompok   = $this->kelompokModel->countAllResults();
+        $countProposal   = $this->proposalModel->countAllResults();
+        $countLomba      = $this->lombaModel->countAllResults();
+
         return view('superadmin/dashboard', [
             'title'                => 'Dashboard Super Admin | SIPKM-DKKA',
             'pageHeader'           => 'Dashboard Super Administrator',
@@ -46,11 +61,13 @@ class SuperAdminController extends BaseController
             'count_total_admin'    => count($daftarAdmin),
             'count_aktif_admin'    => $countAdminAktif,
             'count_nonaktif_admin' => $countAdminNonaktif,
-            'count_dosen'          => $this->userModel->where('role', 'Dosen')->countAllResults(),
+            'count_dosen'          => $countDosen,
             'count_pembimbing'     => count($daftarPembimbing),
-            'count_kelompok'       => $this->kelompokModel->countAllResults(),
-            'count_proposal'       => $this->proposalModel->countAllResults(),
-            'count_lomba'          => $this->lombaModel->countAllResults(),
+            'count_mahasiswa'      => $countMahasiswa,
+            'count_kelompok'       => $countKelompok,
+            'count_proposal'       => $countProposal,
+            'count_lomba'          => $countLomba,
+            'status_counts'        => $statusCounts,
         ]);
     }
 

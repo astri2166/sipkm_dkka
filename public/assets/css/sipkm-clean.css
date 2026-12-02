@@ -452,10 +452,22 @@ body {
 }
 
 .greeting-banner {
-  background: linear-gradient(120deg, #EFF6FF 0%, #DBEAFE 55%, #FEF3C7 100%);
-  border: 1px solid #BFDBFE;
-  border-radius: 14px;
-  padding: 20px 24px;
+  background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 58%, var(--navy-800) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 22px 26px;
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(13, 36, 72, 0.14);
+}
+
+.greeting-banner h4,
+.greeting-banner .greeting-title {
+  color: #FFFFFF !important;
+}
+
+.greeting-banner p,
+.greeting-banner .greeting-sub {
+  color: #CBD5E1 !important;
 }
 
 .kpi-card {
@@ -478,6 +490,35 @@ body {
   justify-content: center;
   font-size: 21px;
   flex-shrink: 0;
+}
+
+.kpi-icon-blue  { background: #DBEAFE; color: #1D4ED8; }
+.kpi-icon-amber { background: #FEF3C7; color: #D97706; }
+.kpi-icon-green { background: #DCFCE7; color: #15803D; }
+.kpi-icon-teal  { background: #CCFBF1; color: #0F766E; }
+.kpi-icon-navy  { background: #E2E8F0; color: #0D2448; }
+
+.chart-wrap {
+  position: relative;
+  height: 230px;
+  width: 100%;
+}
+
+.chart-donut-wrap {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  margin: 0 auto;
+}
+
+.chart-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .sidebar-backdrop {

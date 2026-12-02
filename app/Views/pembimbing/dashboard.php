@@ -3,13 +3,14 @@
 <?= $this->section('content') ?>
 <div class="greeting-banner mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
   <div>
-    <h4 class="fw-bold text-dark mb-1">Halo, <?= esc($userName ?? 'Dosen Pembimbing') ?>!</h4>
-    <p class="text-muted small mb-0">
-      Anda membimbing <strong><?= esc($jumlah_bimbingan ?? 0) ?> / <?= esc($kuota_maks ?? 2) ?></strong> kelompok PKM dan terdapat
+    <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-2">Dosen Pembimbing PKM</span>
+    <h4 class="fw-bold mb-1">Halo, <?= esc($userName ?? 'Dosen Pembimbing') ?>!</h4>
+    <p class="small mb-0">
+      Membimbing <strong><?= esc($jumlah_bimbingan ?? 0) ?> / <?= esc($kuota_maks ?? 2) ?></strong> kelompok PKM &bull;
       <strong><?= esc($menunggu_ttd ?? 0) ?></strong> pengajuan TTD surat revisi.
     </p>
   </div>
-  <a href="<?= base_url('pembimbing/bimbingan') ?>" class="btn btn-navy btn-sm px-4">
+  <a href="<?= base_url('pembimbing/bimbingan') ?>" class="btn btn-gold btn-sm rounded-pill px-4">
     <i class="bi bi-vector-pen me-1"></i> Kelola Bimbingan &amp; TTD
   </a>
 </div>
@@ -17,7 +18,7 @@
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
     <div class="kpi-card">
-      <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
+      <div class="kpi-icon-box kpi-icon-blue"><i class="bi bi-people"></i></div>
       <div>
         <div class="fs-3 fw-bold lh-1"><?= esc($jumlah_bimbingan ?? 0) ?></div>
         <small class="text-muted">Kelompok Bimbingan</small>
@@ -26,7 +27,7 @@
   </div>
   <div class="col-6 col-xl-3">
     <div class="kpi-card">
-      <div class="kpi-icon-box bg-info bg-opacity-10 text-info"><i class="bi bi-pie-chart"></i></div>
+      <div class="kpi-icon-box kpi-icon-teal"><i class="bi bi-pie-chart"></i></div>
       <div>
         <div class="fs-3 fw-bold lh-1"><?= esc($sisa_kuota ?? 0) ?> / <?= esc($kuota_maks ?? 2) ?></div>
         <small class="text-muted">Sisa Kuota</small>
@@ -35,7 +36,7 @@
   </div>
   <div class="col-6 col-xl-3">
     <div class="kpi-card">
-      <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-pen"></i></div>
+      <div class="kpi-icon-box kpi-icon-amber"><i class="bi bi-pen"></i></div>
       <div>
         <div class="fs-3 fw-bold lh-1"><?= esc($menunggu_ttd ?? 0) ?></div>
         <small class="text-muted">Menunggu TTD</small>
@@ -44,10 +45,49 @@
   </div>
   <div class="col-6 col-xl-3">
     <div class="kpi-card">
-      <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-patch-check"></i></div>
+      <div class="kpi-icon-box kpi-icon-green"><i class="bi bi-patch-check"></i></div>
       <div>
         <div class="fs-3 fw-bold lh-1"><?= esc($sudah_ttd ?? 0) ?></div>
         <small class="text-muted">Sudah Ber-TTD</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row Grafik Kuota & Status Surat Revisi -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="clean-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Grafik Kapasitas Kuota Bimbingan</h6>
+      <div class="row align-items-center g-3">
+        <div class="col-sm-6">
+          <div class="chart-donut-wrap">
+            <canvas id="pbKuotaDonut"></canvas>
+            <div class="chart-donut-center">
+              <div class="fs-4 fw-bold lh-1 text-dark"><?= esc($jumlah_bimbingan ?? 0) ?> / <?= esc($kuota_maks ?? 2) ?></div>
+              <small class="text-muted">Terpakai</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 small">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted"><span class="rounded-circle d-inline-block me-1" style="width:9px;height:9px;background:#0D2448;"></span>Kelompok Aktif</span>
+            <strong><?= esc($jumlah_bimbingan ?? 0) ?></strong>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted"><span class="rounded-circle d-inline-block me-1" style="width:9px;height:9px;background:#E2E8F0;"></span>Sisa Kuota</span>
+            <strong><?= esc($sisa_kuota ?? 0) ?></strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="clean-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Grafik Status Surat Revisi Tim</h6>
+      <div class="chart-wrap">
+        <canvas id="pbSuratBar"></canvas>
       </div>
     </div>
   </div>
@@ -112,4 +152,66 @@
     </table>
   </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(() => {
+  const terpakai = <?= (int) ($jumlah_bimbingan ?? 0) ?>;
+  const sisa     = <?= (int) ($sisa_kuota ?? 0) ?>;
+
+  const kuotaCtx = document.getElementById('pbKuotaDonut');
+  if (kuotaCtx && typeof Chart !== 'undefined') {
+    new Chart(kuotaCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Terpakai', 'Sisa Kuota'],
+        datasets: [{
+          data: (terpakai + sisa) > 0 ? [terpakai, sisa] : [1],
+          backgroundColor: ['#0D2448', '#E2E8F0'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  const barCtx = document.getElementById('pbSuratBar');
+  if (barCtx && typeof Chart !== 'undefined') {
+    const bimbingan = <?= json_encode($daftar_bimbingan ?? []) ?>;
+    const map = { 'Belum Ada': 0, 'Tersedia': 0, 'Menunggu TTD Pembimbing': 0, 'Disetujui & Ber-TTD': 0 };
+    bimbingan.forEach((b) => {
+      const s = b.status_surat_revisi || 'Belum Ada';
+      map[s] = (map[s] || 0) + 1;
+    });
+
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Belum Ada', 'Tersedia', 'Menunggu TTD', 'Ber-TTD'],
+        datasets: [{
+          data: [map['Belum Ada'], map['Tersedia'], map['Menunggu TTD Pembimbing'], map['Disetujui & Ber-TTD']],
+          backgroundColor: ['#94A3B8', '#3B82F6', '#F4B41A', '#16A34A'],
+          borderRadius: 8,
+          barThickness: 32
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+})();
+</script>
 <?= $this->endSection() ?>

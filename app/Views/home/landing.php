@@ -136,7 +136,7 @@
     <div class="row g-3 text-white">
       <div class="col-6 col-lg-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-file-earmark-check"></i></div>
+          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-file-earmark-check"></i></div>
           <div>
             <div class="fw-bold small">Pengajuan Terpadu</div>
             <small class="text-white-50">Proposal Google Docs</small>
@@ -145,7 +145,7 @@
       </div>
       <div class="col-6 col-lg-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-window-sidebar"></i></div>
+          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-window-sidebar"></i></div>
           <div>
             <div class="fw-bold small">Review 1-Tab</div>
             <small class="text-white-50">Embed Preview Otomatis</small>
@@ -154,7 +154,7 @@
       </div>
       <div class="col-6 col-lg-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-vector-pen"></i></div>
+          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-vector-pen"></i></div>
           <div>
             <div class="fw-bold small">TTD Digital Pembimbing</div>
             <small class="text-white-50">Surat Revisi PDF Sah</small>
@@ -163,7 +163,7 @@
       </div>
       <div class="col-6 col-lg-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-15 text-warning"><i class="bi bi-trophy"></i></div>
+          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-trophy"></i></div>
           <div>
             <div class="fw-bold small">Portal Lomba Kampus</div>
             <small class="text-white-50">Informasi Terkurasi DKKA</small>
