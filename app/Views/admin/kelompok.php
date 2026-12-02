@@ -153,7 +153,7 @@
                 <th>NIM</th>
                 <th>Nama &amp; Prodi</th>
                 <th>Peran</th>
-                <th class="text-end">Reset Password</th>
+                <th class="text-end">Reset Password &amp; Keluarkan</th>
               </tr>
             </thead>
             <tbody id="tbodyAnggotaKelompok"></tbody>
@@ -242,7 +242,26 @@ document.querySelectorAll('.btn-lihat-anggota').forEach((btn) => {
       form.appendChild(inpId);
       form.appendChild(inpPass);
       form.appendChild(btnReset);
-      tdReset.appendChild(form);
+
+      const actionWrap = document.createElement('div');
+      actionWrap.className = 'd-inline-flex gap-1 align-items-center justify-content-end';
+      actionWrap.appendChild(form);
+
+      if (a.role !== 'Ketua') {
+        const delLink = document.createElement('a');
+        delLink.href = `<?= base_url($prefix . '/kelompok/hapus-anggota') ?>/${a.id_kelompok}/${a.id_user}`;
+        delLink.className = 'btn btn-sm btn-outline-danger';
+        delLink.textContent = 'Hapus';
+        delLink.title = 'Keluarkan dari keanggotaan';
+        delLink.addEventListener('click', (ev) => {
+          if (!window.confirm(`Keluarkan ${a.nama_lengkap} dari keanggotaan kelompok?`)) {
+            ev.preventDefault();
+          }
+        });
+        actionWrap.appendChild(delLink);
+      }
+
+      tdReset.appendChild(actionWrap);
 
       tr.appendChild(tdNim);
       tr.appendChild(tdNama);

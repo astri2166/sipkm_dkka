@@ -26,7 +26,7 @@
       'Dosen'      => 'Dosen Peninjau',
       'Pembimbing' => 'Dosen Pembimbing',
       'Ketua'      => 'Ketua Kelompok',
-      'Member'     => 'Anggota Kelompok',
+      'Member'     => ! empty(session()->get('id_kelompok')) ? 'Anggota Kelompok' : 'Mahasiswa',
   ];
   $roleDisplay = $roleLabelMap[$activeRole] ?? $activeRole;
 ?>
@@ -163,15 +163,16 @@
             </a>
           </li>
 
-        <?php else: /* Member / Anggota Kelompok */ ?>
+        <?php else: /* Member (Mahasiswa Belum Berkelompok atau Anggota Kelompok) */ ?>
+          <?php $hasKelompokSession = ! empty(session()->get('id_kelompok')); ?>
           <li class="nav-item">
             <a class="nav-link <?= $activeMenu === 'dashboard' ? 'active' : '' ?>" href="<?= base_url('mahasiswa/dashboard') ?>">
-              <i class="bi bi-grid-1x2"></i> Dashboard Anggota
+              <i class="bi bi-grid-1x2"></i> <?= $hasKelompokSession ? 'Dashboard Anggota' : 'Dashboard Mahasiswa' ?>
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link <?= $activeMenu === 'kelompok' ? 'active' : '' ?>" href="<?= base_url('mahasiswa/kelompok') ?>">
-              <i class="bi bi-people"></i> Informasi Kelompok
+              <i class="bi bi-people"></i> <?= $hasKelompokSession ? 'Informasi Kelompok' : 'Daftar Kelompok PKM' ?>
             </a>
           </li>
           <li class="nav-item">

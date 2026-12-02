@@ -63,6 +63,7 @@ $routes->group('superadmin', ['filter' => 'role:SuperAdmin'], static function ($
     $routes->get('kelompok', 'AdminController::kelompok');
     $routes->post('kelompok/update/(:num)', 'AdminController::updateKelompok/$1');
     $routes->get('kelompok/hapus/(:num)', 'AdminController::hapusKelompok/$1');
+    $routes->get('kelompok/hapus-anggota/(:num)/(:num)', 'AdminController::hapusAnggotaKelompok/$1/$2');
     $routes->post('kelompok/reset-password-mahasiswa', 'AdminController::resetPasswordMahasiswa');
 
     // Kelola Proposal PKM (3 Tab)
@@ -105,6 +106,7 @@ $routes->group('admin', ['filter' => 'role:Admin'], static function ($routes) {
     $routes->get('kelompok', 'AdminController::kelompok');
     $routes->post('kelompok/update/(:num)', 'AdminController::updateKelompok/$1');
     $routes->get('kelompok/hapus/(:num)', 'AdminController::hapusKelompok/$1');
+    $routes->get('kelompok/hapus-anggota/(:num)/(:num)', 'AdminController::hapusAnggotaKelompok/$1/$2');
     $routes->post('kelompok/reset-password-mahasiswa', 'AdminController::resetPasswordMahasiswa');
 
     // Kelola Proposal PKM (3 Tab: Proposal Awal & Plotting, Revisi Final, Penetapan Kelayakan)

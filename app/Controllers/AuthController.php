@@ -89,12 +89,11 @@ class AuthController extends BaseController
 
     /**
      * Proses Registrasi Mahasiswa Baru (POST)
-     * 1x INSERT ke tabel users sesuai peran pilihan (Ketua atau Member), id_kelompok = NULL, tanpa no_whatsapp
+     * Seluruh mahasiswa terdaftar sebagai role = 'Member', id_kelompok = NULL, tanpa no_whatsapp
      */
     public function prosesRegister()
     {
         $rules = [
-            'role'          => 'required|in_list[Ketua,Member]',
             'nim'           => 'required|max_length[20]|is_unique[users.nim]',
             'nama_lengkap'  => 'required|min_length[3]|max_length[100]',
             'program_studi' => 'required|in_list[Teknik Informatika,Sistem Komputer,Sistem Informasi,Ilmu Komunikasi,Design Komunikasi Visual,Hubungan Internasional,Kriminologi,Manajemen,Akuntansi,International Program,Manajemen Bencana,Arsitektur,Teknik Elektro,Pariwisata,Sekretari]',
@@ -104,10 +103,6 @@ class AuthController extends BaseController
         ];
 
         $messages = [
-            'role'     => [
-                'required' => 'Silakan pilih peran pendaftaran (Ketua Kelompok atau Anggota Kelompok).',
-                'in_list'  => 'Pilihan peran tidak valid.',
-            ],
             'nim'      => ['is_unique' => 'NIM tersebut sudah terdaftar di sistem.'],
             'email'    => ['is_unique' => 'Email tersebut sudah terdaftar di sistem.'],
             'username' => ['is_unique' => 'Username ini sudah dipakai oleh pengguna lain.'],
@@ -117,15 +112,13 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $roleDipilih = trim((string) $this->request->getPost('role'));
-
         $inserted = $this->userModel->insert([
             'id_kelompok'     => null,
             'username'        => trim((string) $this->request->getPost('username')),
             'email'           => trim((string) $this->request->getPost('email')),
             'password'        => password_hash((string) $this->request->getPost('password'), PASSWORD_BCRYPT),
             'nama_lengkap'    => trim((string) $this->request->getPost('nama_lengkap')),
-            'role'            => $roleDipilih,
+            'role'            => 'Member',
             'nim'             => trim((string) $this->request->getPost('nim')),
             'nip'             => null,
             'program_studi'   => trim((string) $this->request->getPost('program_studi')),
@@ -138,13 +131,8 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Gagal mendaftarkan akun mahasiswa. Silakan coba lagi.');
         }
 
-        $labelPeran = $roleDipilih === 'Ketua' ? 'Ketua Kelompok' : 'Anggota Kelompok';
-        $lanjutan   = $roleDipilih === 'Ketua'
-            ? 'Silakan masuk untuk membentuk kelompok PKM dan memilih Dosen Pembimbing.'
-            : 'Silakan masuk dan tunggu Ketua Kelompok mengundang NIM Anda ke dalam tim.';
-
         return redirect()->to(base_url('login'))
-                         ->with('success', "Registrasi sebagai {$labelPeran} berhasil! {$lanjutan}");
+                         ->with('success', 'Registrasi berhasil! Silakan masuk untuk mendaftarkan kelompok PKM atau bergabung dalam tim.');
     }
 
     /**

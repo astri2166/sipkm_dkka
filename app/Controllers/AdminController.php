@@ -431,6 +431,41 @@ class AdminController extends BaseController
                          ->with('success', "Kelompok {$kelompok['nama_kelompok']} berhasil dibubarkan dan seluruh anggota dikembalikan ke status bebas.");
     }
 
+    /**
+     * Hapus 1 Anggota dari Kelompok PKM (atas permintaan mahasiswa ke Admin/SuperAdmin)
+     */
+    public function hapusAnggotaKelompok(int $idKelompok, int $idUser)
+    {
+        $kelompok = $this->kelompokModel->find($idKelompok);
+        $user     = $this->userModel->findByUserId($idUser);
+
+        if (! $kelompok || ! $user || (int) $user['id_kelompok'] !== $idKelompok) {
+            return redirect()->back()->with('error', 'Data anggota atau kelompok tidak valid.');
+        }
+
+        if ($user['role'] === 'Ketua') {
+            return redirect()->back()->with('error', 'Ketua kelompok tidak dapat dihapus satuan. Gunakan tombol Bubarkan Kelompok jika tim dibatalkan.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $this->userModel->update($idUser, [
+            'id_kelompok' => null,
+            'role'        => 'Member',
+        ]);
+
+        $sisaAnggota = count($this->userModel->getAnggotaByKelompok($idKelompok));
+        $this->kelompokModel->update($idKelompok, [
+            'jumlah_anggota' => max(1, $sisaAnggota),
+        ]);
+
+        $db->transComplete();
+
+        return redirect()->to(base_url($this->getModulePrefix() . '/kelompok'))
+                         ->with('success', "Mahasiswa {$user['nama_lengkap']} (NIM: {$user['nim']}) berhasil dihapus dari keanggotaan kelompok {$kelompok['nama_kelompok']}.");
+    }
+
     public function resetPasswordMahasiswa()
     {
         $idUser = (int) $this->request->getPost('id_user');

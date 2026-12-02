@@ -128,14 +128,9 @@ class MahasiswaController extends BaseController
             return redirect()->to(base_url('login'));
         }
 
-        if ($mhs['role'] !== 'Ketua') {
-            return redirect()->to(base_url('mahasiswa/kelompok'))
-                             ->with('error', 'Hanya akun yang terdaftar sebagai Ketua Kelompok yang dapat membentuk kelompok PKM baru.');
-        }
-
         if (! empty($mhs['id_kelompok'])) {
             return redirect()->to(base_url('mahasiswa/kelompok'))
-                             ->with('error', 'Anda sudah tergabung dalam suatu kelompok PKM.');
+                             ->with('error', 'Anda sudah terdaftar dalam suatu kelompok PKM dan tidak dapat mendaftarkan kelompok baru.');
         }
 
         $namaKelompok = trim((string) ($this->request->getPost('nama_kelompok') ?? $this->request->getPost('namaKelompok') ?? ''));
@@ -204,12 +199,17 @@ class MahasiswaController extends BaseController
             $anggotaValid[] = $calon;
         }
 
+        if (count($anggotaValid) < 2) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Minimal wajib memilih 2 teman anggota kelompok (Nama & NIM), sehingga total tim minimal 3 mahasiswa termasuk Ketua.');
+        }
+
         $totalAnggota = 1 + count($anggotaValid);
         if ($totalAnggota > 5) {
             return redirect()->back()->withInput()->with('error', 'Jumlah anggota kelompok maksimal 5 mahasiswa (1 Ketua + 4 Anggota).');
         }
 
-        // 3. Database Transaction
+        // 3. Database Transaction (Atomik — siapa cepat dia dapat)
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -222,18 +222,35 @@ class MahasiswaController extends BaseController
         ]);
         $newIdKelompok = (int) $this->kelompokModel->getInsertID();
 
-        // Pembuat kelompok otomatis menjadi Ketua
-        $this->userModel->update((int) $mhs['id_user'], [
-            'id_kelompok' => $newIdKelompok,
-            'role'        => 'Ketua',
-        ]);
+        // Pembuat kelompok otomatis naik role menjadi Ketua (2)
+        $db->table('users')
+           ->where('id_user', (int) $mhs['id_user'])
+           ->where('id_kelompok IS NULL', null, false)
+           ->update([
+               'id_kelompok' => $newIdKelompok,
+               'role'        => 'Ketua',
+           ]);
 
-        // Kunci id_kelompok seluruh anggota terpilih
+        if ($db->affectedRows() !== 1) {
+            $db->transRollback();
+            return redirect()->back()->withInput()->with('error', 'Akun Anda baru saja terdaftar di kelompok lain.');
+        }
+
+        // Kunci id_kelompok seluruh anggota terpilih (hanya jika belum diambil kelompok lain)
         foreach ($anggotaValid as $calon) {
-            $this->userModel->update((int) $calon['id_user'], [
-                'id_kelompok' => $newIdKelompok,
-                'role'        => 'Member',
-            ]);
+            $db->table('users')
+               ->where('id_user', (int) $calon['id_user'])
+               ->where('id_kelompok IS NULL', null, false)
+               ->update([
+                   'id_kelompok' => $newIdKelompok,
+                   'role'        => 'Member',
+               ]);
+
+            if ($db->affectedRows() !== 1) {
+                $db->transRollback();
+                return redirect()->back()->withInput()
+                                 ->with('error', "Mahasiswa {$calon['nama_lengkap']} baru saja didaftarkan di kelompok lain.");
+            }
         }
 
         $db->transComplete();

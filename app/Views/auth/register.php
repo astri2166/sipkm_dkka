@@ -37,11 +37,11 @@
         </div>
         <div class="d-flex align-items-center gap-3">
           <i class="bi bi-check-circle-fill text-warning fs-5"></i>
-          <span>Akun aktif langsung siap bergabung atau membentuk kelompok</span>
+          <span>Registrasi 1 akun mahasiswa untuk dapat masuk ke portal PKM</span>
         </div>
         <div class="d-flex align-items-center gap-3">
           <i class="bi bi-check-circle-fill text-warning fs-5"></i>
-          <span>Pembuat kelompok otomatis menjadi Ketua Tim PKM</span>
+          <span>Daftarkan kelompok bersama pembimbing untuk otomatis menjadi Ketua</span>
         </div>
       </div>
     </div>
@@ -57,10 +57,10 @@
       </div>
 
       <h4 class="fw-bold text-dark mb-1">Registrasi Akun Mahasiswa</h4>
-      <p class="text-muted small mb-3">Pilih peran Anda di tim PKM dan lengkapi data akademik.</p>
+      <p class="text-muted small mb-3">Lengkapi data akademik Anda untuk membuat akun mahasiswa SIPKM-DKKA.</p>
       <div class="p-2 px-3 bg-light border rounded-3 small text-muted mb-3">
         <i class="bi bi-info-circle text-primary me-1"></i>
-        Akun <strong>Dosen Pembimbing</strong> &amp; <strong>Dosen Peninjau</strong> didaftarkan oleh Admin / Super Admin.
+        Penentuan <strong>Ketua &amp; Anggota</strong> dilakukan setelah login saat mendaftarkan kelompok PKM. Akun Dosen didaftarkan oleh Admin / Super Admin.
       </div>
 
       <?php if (session()->getFlashdata('error')): ?>
@@ -80,26 +80,6 @@
         <?= csrf_field() ?>
 
         <div class="row g-3">
-          <!-- Pilihan Peran: Ketua Kelompok atau Anggota Kelompok -->
-          <div class="col-12">
-            <label class="form-label fw-semibold small text-dark">Daftar Sebagai <span class="text-danger">*</span></label>
-            <div class="row g-2">
-              <div class="col-6">
-                <input type="radio" class="btn-check" name="role" id="roleKetua" value="Ketua" <?= old('role', 'Ketua') === 'Ketua' ? 'checked' : '' ?> required>
-                <label class="btn btn-outline-navy w-100 text-start p-3 rounded-3 h-100" for="roleKetua">
-                  <div class="fw-bold small"><i class="bi bi-person-badge me-1"></i> Ketua Kelompok</div>
-                  <div class="opacity-75 mt-1" style="font-size: 11.5px; line-height: 1.3;">Membentuk kelompok, pilih pembimbing &amp; ajukan proposal</div>
-                </label>
-              </div>
-              <div class="col-6">
-                <input type="radio" class="btn-check" name="role" id="roleMember" value="Member" <?= old('role') === 'Member' ? 'checked' : '' ?> required>
-                <label class="btn btn-outline-navy w-100 text-start p-3 rounded-3 h-100" for="roleMember">
-                  <div class="fw-bold small"><i class="bi bi-people me-1"></i> Anggota Kelompok</div>
-                  <div class="opacity-75 mt-1" style="font-size: 11.5px; line-height: 1.3;">Bergabung ke kelompok Ketua &amp; pantau status proposal</div>
-                </label>
-              </div>
-            </div>
-          </div>
           <!-- Baris 1: NIM | Program Studi -->
           <div class="col-md-6">
             <label for="regNim" class="form-label fw-semibold small text-dark">NIM</label>

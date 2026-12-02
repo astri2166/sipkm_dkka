@@ -5,25 +5,27 @@
   <div>
     <h4 class="fw-bold text-dark mb-1">Halo, <?= esc($userName ?? 'Mahasiswa') ?>!</h4>
     <p class="text-muted small mb-0">
-      <?php if ($has_kelompok): ?>
-        Kelompok <strong><?= esc($kelompok['nama_kelompok']) ?></strong> &bull; Pembimbing: <strong><?= esc($kelompok['nama_pembimbing'] ?? '-') ?></strong>
-      <?php elseif ($is_ketua): ?>
-        Anda terdaftar sebagai <strong>Ketua Kelompok</strong>. Silakan bentuk kelompok PKM baru dan pilih Dosen Pembimbing.
+      <?php if ($has_kelompok && $is_ketua): ?>
+        Anda adalah <strong>Ketua</strong> dari kelompok <strong><?= esc($kelompok['nama_kelompok']) ?></strong> &bull; Pembimbing: <strong><?= esc($kelompok['nama_pembimbing'] ?? '-') ?></strong>
+      <?php elseif ($has_kelompok && ! $is_ketua): ?>
+        Anda terdaftar sebagai <strong>Anggota</strong> di kelompok <strong><?= esc($kelompok['nama_kelompok']) ?></strong>. Hubungi Admin DKKA jika ingin menghapus keanggotaan.
       <?php else: ?>
-        Anda terdaftar sebagai <strong>Anggota Kelompok</strong>. Berikan NIM Anda (<strong><?= esc($mahasiswa['nim'] ?? '-') ?></strong>) kepada Ketua untuk diundang ke kelompok.
+        Anda belum tergabung dalam kelompok PKM. Daftarkan kelompok Anda bersama minimal 2 teman anggota untuk menjadi Ketua.
       <?php endif; ?>
     </p>
   </div>
   <div class="d-flex gap-2">
-    <?php if ($is_ketua): ?>
-      <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-navy btn-sm px-3">
-        <i class="bi bi-people me-1"></i> <?= $has_kelompok ? 'Kelola Kelompok' : 'Bentuk Kelompok' ?>
+    <?php if (! $has_kelompok): ?>
+      <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-gold btn-sm px-3">
+        <i class="bi bi-people me-1"></i> Daftarkan Kelompok PKM
       </a>
-      <?php if ($has_kelompok): ?>
-        <a href="<?= base_url('mahasiswa/proposal') ?>" class="btn btn-gold btn-sm px-3">
-          <i class="bi bi-file-earmark-arrow-up me-1"></i> Pengajuan &amp; Revisi
-        </a>
-      <?php endif; ?>
+    <?php elseif ($is_ketua): ?>
+      <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-navy btn-sm px-3">
+        <i class="bi bi-people me-1"></i> Kelompok PKM
+      </a>
+      <a href="<?= base_url('mahasiswa/proposal') ?>" class="btn btn-gold btn-sm px-3">
+        <i class="bi bi-file-earmark-arrow-up me-1"></i> Pengajuan &amp; Revisi
+      </a>
     <?php else: ?>
       <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-navy btn-sm px-3">
         <i class="bi bi-people me-1"></i> Informasi Kelompok
@@ -41,7 +43,7 @@
     <div class="kpi-card">
       <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-person-badge"></i></div>
       <div>
-        <div class="fw-bold fs-6 lh-sm"><?= esc(($role ?? 'Member') === 'Ketua' ? 'Ketua Tim' : 'Anggota') ?></div>
+        <div class="fw-bold fs-6 lh-sm"><?= $is_ketua ? 'Ketua Kelompok' : ($has_kelompok ? 'Anggota Kelompok' : 'Mahasiswa') ?></div>
         <small class="text-muted">Peran Anda</small>
       </div>
     </div>
@@ -108,15 +110,8 @@
           </table>
         </div>
       <?php else: ?>
-        <?php if ($is_ketua): ?>
-          <p class="small text-muted mb-3">Anda belum membentuk kelompok PKM. Segera bentuk tim dan pilih Dosen Pembimbing.</p>
-          <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-navy btn-sm rounded-pill px-3">Bentuk Kelompok Sekarang</a>
-        <?php else: ?>
-          <p class="small text-muted mb-2">Menunggu undangan dari Ketua Kelompok PKM.</p>
-          <div class="p-3 bg-light rounded-3 border small">
-            NIM Anda: <strong class="font-monospace"><?= esc($mahasiswa['nim'] ?? '-') ?></strong> &bull; Prodi: <strong><?= esc($mahasiswa['program_studi'] ?? '-') ?></strong>
-          </div>
-        <?php endif; ?>
+        <p class="small text-muted mb-3">Belum terdaftar di kelompok PKM mana pun. Daftarkan kelompok sekarang agar otomatis menjadi Ketua Tim.</p>
+        <a href="<?= base_url('mahasiswa/kelompok') ?>" class="btn btn-navy btn-sm rounded-pill px-3">Daftarkan Kelompok PKM</a>
       <?php endif; ?>
     </div>
   </div>
