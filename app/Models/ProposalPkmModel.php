@@ -17,6 +17,7 @@ class ProposalPkmModel extends Model
         'judul_proposal',
         'jenis_pkm',
         'tautan_google_docs',
+        'tautan_proposal_revisi',
         'tautan_revisi_final',
         'status_proposal',
         'tgl_unggah',
@@ -28,11 +29,12 @@ class ProposalPkmModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'id_kelompok'         => 'required|is_natural_no_zero|is_unique[proposal_pkm.id_kelompok,id_proposal,{id_proposal}]',
-        'judul_proposal'      => 'required|max_length[255]',
-        'jenis_pkm'           => 'required|max_length[50]',
-        'tautan_google_docs'  => 'required|valid_url',
-        'tautan_revisi_final' => 'permit_empty|valid_url',
+        'id_kelompok'            => 'required|is_natural_no_zero|is_unique[proposal_pkm.id_kelompok,id_proposal,{id_proposal}]',
+        'judul_proposal'         => 'required|max_length[255]',
+        'jenis_pkm'              => 'required|max_length[50]',
+        'tautan_google_docs'     => 'required|valid_url',
+        'tautan_proposal_revisi' => 'permit_empty|valid_url',
+        'tautan_revisi_final'    => 'permit_empty|valid_url',
         'status_proposal'     => 'required|in_list[Diunggah,Sedang Ditinjau,Perlu Revisi,Revisi Final Diunggah,Layak,Tidak Layak]',
         'tgl_unggah'          => 'required|valid_date[Y-m-d]',
         'tgl_unggah_revisi'   => 'permit_empty|valid_date[Y-m-d]',

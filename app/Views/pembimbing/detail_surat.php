@@ -44,16 +44,31 @@
         ]) ?>
       </div>
 
+      <?php
+        $linkRevisiMhs = trim((string) ($detail['tautan_proposal_revisi'] ?? ''));
+        $linkAwalMhs   = trim((string) ($detail['tautan_google_docs'] ?? ''));
+      ?>
       <div class="d-flex flex-wrap gap-2">
-        <a href="<?= esc($detail['tautan_google_docs']) ?>" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm rounded-pill px-3">
-          <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Revisi Mahasiswa
-        </a>
+        <?php if ($linkRevisiMhs !== ''): ?>
+          <a href="<?= esc($linkRevisiMhs) ?>" target="_blank" rel="noopener" class="btn btn-navy btn-sm rounded-pill px-3">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Hasil Revisi
+          </a>
+          <a href="<?= esc($linkAwalMhs) ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-clock-history me-1"></i> Proposal Awal
+          </a>
+        <?php else: ?>
+          <a href="<?= esc($linkAwalMhs) ?>" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm rounded-pill px-3">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Proposal
+          </a>
+        <?php endif; ?>
       </div>
     </div>
 
     <?php if (! empty($preview_docs['embed_url'])): ?>
       <div class="clean-card p-3">
-        <div class="small fw-bold mb-2">Pratinjau Dokumen Google Drive</div>
+        <div class="small fw-bold mb-2">
+          <?= $linkRevisiMhs !== '' ? 'Pratinjau Dokumen Hasil Revisi Mahasiswa (Google Drive)' : 'Pratinjau Dokumen Proposal Awal (Belum ada unggahan revisi terpisah)' ?>
+        </div>
         <iframe src="<?= esc($preview_docs['embed_url']) ?>" class="w-100 rounded-3 border" style="height: 360px;" title="Preview Google Drive Mahasiswa"></iframe>
       </div>
     <?php endif; ?>

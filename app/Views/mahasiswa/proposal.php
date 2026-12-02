@@ -14,6 +14,7 @@
     $statusProp  = $proposal['status_proposal'] ?? null;
     $statusSurat = $proposal['status_surat_revisi'] ?? 'Belum Ada';
     $locked      = $has_proposal;
+    $canEditAwal = $is_ketua && (! $has_proposal || $statusProp === 'Diunggah');
   ?>
 
   <div class="row g-4">
@@ -25,12 +26,23 @@
             <span class="badge-pastel badge-pastel-blue mb-1">Bagian 1</span>
             <h6 class="fw-bold mb-0">Proposal Awal (Google Drive)</h6>
           </div>
-          <?php if ($has_proposal && $is_ketua): ?>
+          <?php if ($has_proposal && $canEditAwal): ?>
             <button type="button" id="btnEditProposal" class="btn btn-sm btn-outline-navy rounded-pill px-3" onclick="bukaEditProposal()">
               <i class="bi bi-pencil me-1"></i> Edit Proposal
             </button>
+          <?php elseif ($has_proposal): ?>
+            <span class="badge-pastel badge-pastel-slate">
+              <i class="bi bi-lock-fill"></i> Proposal Awal Terkunci
+            </span>
           <?php endif; ?>
         </div>
+
+        <?php if ($has_proposal && ! $canEditAwal): ?>
+          <div class="alert alert-light border small text-muted mb-3">
+            <i class="bi bi-info-circle-fill text-primary me-1"></i>
+            Proposal Awal sudah dikunci karena telah masuk tahap peninjauan. Silakan unggah link proposal hasil revisi di <strong>Bagian 2</strong>.
+          </div>
+        <?php endif; ?>
 
         <form action="<?= base_url('mahasiswa/proposal/simpan') ?>" method="post" class="sipkm-form" id="formProposalAwal">
           <?= csrf_field() ?>
@@ -89,7 +101,7 @@
             </div>
           </div>
 
-          <?php if ($is_ketua): ?>
+          <?php if ($canEditAwal): ?>
             <div id="wrapSaveProposal" class="<?= $locked ? 'd-none' : '' ?> d-flex justify-content-end gap-2 pt-2">
               <?php if ($locked): ?>
                 <button type="button" class="btn btn-light rounded-pill px-3" onclick="tutupEditProposal()">Batal</button>
@@ -98,7 +110,7 @@
                 <i class="bi bi-check2-circle me-1"></i> Simpan Proposal Awal
               </button>
             </div>
-          <?php else: ?>
+          <?php elseif (! $is_ketua): ?>
             <div class="small text-muted pt-2"><i class="bi bi-info-circle me-1"></i> Hanya Ketua Kelompok yang dapat mengisi atau mengubah proposal.</div>
           <?php endif; ?>
         </form>
@@ -134,25 +146,68 @@
             ]) ?>
           </div>
 
-          <!-- Tombol Aksi Bertahap Sesuai status_surat_revisi -->
+          <!-- Tombol Aksi & Upload Revisi Bertahap Sesuai status_surat_revisi -->
           <?php if ($statusSurat === 'Tersedia'): ?>
             <?php if ($is_ketua): ?>
-              <form action="<?= base_url('mahasiswa/proposal/ajukan-ttd') ?>" method="post" class="sipkm-form" data-confirm="Sudah selesai memperbaiki file proposal di Google Drive dan siap mengajukan TTD ke Dosen Pembimbing?">
+              <form action="<?= base_url('mahasiswa/proposal/ajukan-ttd') ?>" method="post" class="sipkm-form border-top pt-3" data-confirm="Sudah selesai memperbaiki proposal dan memastikan link Google Drive Hasil Revisi dapat dilihat (Viewer)?">
                 <?= csrf_field() ?>
+                <label for="tautanProposalRevisi" class="form-label small fw-semibold">
+                  <i class="bi bi-cloud-arrow-up text-primary me-1"></i> Unggah Link Google Drive Proposal Hasil Revisi
+                </label>
+                <div class="input-group mb-2">
+                  <input type="url" id="tautanProposalRevisi" name="tautan_proposal_revisi" class="form-control" placeholder="https://drive.google.com/file/d/..." value="<?= esc(old('tautan_proposal_revisi', $proposal['tautan_proposal_revisi'] ?? '')) ?>" data-inline-validate="required|drive" data-feedback-id="fbPropRevisi" required>
+                  <button type="button" class="btn btn-outline-navy px-3" onclick="cekAksesDrive('tautanProposalRevisi', 'driveAccessResultRevisi')">Cek Akses</button>
+                </div>
+                <div id="fbPropRevisi" class="inline-field-feedback"></div>
+                <div id="driveAccessResultRevisi" class="small mt-1 mb-2 d-none"></div>
+                <div class="small text-muted mb-3">
+                  Unggah file hasil perbaikan Anda di sini (bukan di Bagian 1) dengan akses <strong>Pelihat (Viewer)</strong> agar dapat diperiksa Dosen Pembimbing.
+                </div>
                 <button type="submit" class="btn btn-gold w-100 py-2" data-loading-text="Mengajukan...">
-                  <i class="bi bi-send me-1"></i> Ajukan TTD ke Pembimbing
+                  <i class="bi bi-send me-1"></i> Simpan Link Revisi &amp; Ajukan TTD ke Pembimbing
                 </button>
               </form>
             <?php else: ?>
-              <div class="small text-muted">Menunggu Ketua Kelompok mengajukan TTD ke Dosen Pembimbing.</div>
+              <div class="small text-muted">Menunggu Ketua Kelompok mengunggah proposal hasil revisi dan mengajukan TTD ke Dosen Pembimbing.</div>
             <?php endif; ?>
 
           <?php elseif ($statusSurat === 'Menunggu TTD Pembimbing'): ?>
-            <div class="alert alert-warning border-0 small mb-0">
+            <div class="alert alert-warning border-0 small mb-3">
               <i class="bi bi-clock-history me-1"></i> Surat Revisi sedang diperiksa oleh Dosen Pembimbing (<strong><?= esc($kelompok['nama_pembimbing'] ?? '-') ?></strong>) untuk dibubuhi TTD Digital.
             </div>
 
+            <?php if (! empty($proposal['tautan_proposal_revisi'])): ?>
+              <div class="p-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 rounded-3 small mb-3">
+                <div class="fw-bold text-primary mb-1"><i class="bi bi-file-earmark-check me-1"></i> Link Google Drive Proposal Hasil Revisi Tersimpan</div>
+                <a href="<?= esc($proposal['tautan_proposal_revisi']) ?>" target="_blank" rel="noopener" class="text-break"><?= esc($proposal['tautan_proposal_revisi']) ?></a>
+              </div>
+            <?php endif; ?>
+
+            <?php if ($is_ketua): ?>
+              <form action="<?= base_url('mahasiswa/proposal/simpan-revisi-tahap2') ?>" method="post" class="sipkm-form border-top pt-3">
+                <?= csrf_field() ?>
+                <label for="tautanProposalRevisiWait" class="form-label small fw-semibold">
+                  <i class="bi bi-cloud-arrow-up text-primary me-1"></i>
+                  <?= empty($proposal['tautan_proposal_revisi']) ? 'Unggah Link Google Drive Proposal Hasil Revisi (Wajib di Bagian 2)' : 'Perbarui Link Google Drive Proposal Hasil Revisi' ?>
+                </label>
+                <div class="input-group mb-2">
+                  <input type="url" id="tautanProposalRevisiWait" name="tautan_proposal_revisi" class="form-control" placeholder="https://drive.google.com/file/d/..." value="<?= esc(old('tautan_proposal_revisi', $proposal['tautan_proposal_revisi'] ?? '')) ?>" data-inline-validate="required|drive" data-feedback-id="fbPropRevisiWait" required>
+                  <button type="button" class="btn btn-outline-navy px-3" onclick="cekAksesDrive('tautanProposalRevisiWait', 'driveAccessResultRevisiWait')">Cek Akses</button>
+                  <button type="submit" class="btn btn-navy px-3" data-loading-text="Menyimpan...">Simpan Revisi</button>
+                </div>
+                <div id="fbPropRevisiWait" class="inline-field-feedback"></div>
+                <div id="driveAccessResultRevisiWait" class="small mt-2 d-none"></div>
+              </form>
+            <?php endif; ?>
+
           <?php elseif ($statusSurat === 'Disetujui & Ber-TTD'): ?>
+            <?php if (! empty($proposal['tautan_proposal_revisi'])): ?>
+              <div class="p-3 bg-light border rounded-3 small mb-3">
+                <div class="fw-semibold text-dark mb-1"><i class="bi bi-file-earmark-check text-primary me-1"></i> Link Proposal Hasil Revisi</div>
+                <a href="<?= esc($proposal['tautan_proposal_revisi']) ?>" target="_blank" rel="noopener" class="text-break"><?= esc($proposal['tautan_proposal_revisi']) ?></a>
+              </div>
+            <?php endif; ?>
+
             <div class="d-grid gap-2 mb-4">
               <a href="<?= base_url('mahasiswa/proposal/cetak-surat-revisi') ?>" target="_blank" class="btn btn-success rounded-pill py-2 fw-semibold">
                 <i class="bi bi-file-earmark-pdf-fill me-1"></i> Download PDF Surat Revisi (Ber-TTD)

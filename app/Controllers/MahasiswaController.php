@@ -384,15 +384,18 @@ class MahasiswaController extends BaseController
 
         $existing = $this->proposalModel->findByKelompokId($idKelompok);
         if ($existing) {
+            if ($existing['status_proposal'] !== 'Diunggah') {
+                return redirect()->to(base_url('mahasiswa/proposal'))
+                                 ->with('error', 'Proposal Awal sudah masuk tahap peninjauan/revisi dan tidak dapat diubah di Bagian 1. Silakan unggah berkas hasil revisi di Bagian 2.');
+            }
+
             $updateData = [
                 'judul_proposal'     => $judulProposal,
                 'jenis_pkm'          => $jenisPkm,
                 'tautan_google_docs' => $tautanGoogleDocs,
+                'tgl_unggah'         => date('Y-m-d'),
             ];
-            if ($existing['status_proposal'] === 'Diunggah') {
-                $updateData['tgl_unggah'] = date('Y-m-d');
-            }
-            $this->proposalModel->update((int) $existing['id_proposal'], $updateData);
+            $this->proposalModel->skipValidation(true)->update((int) $existing['id_proposal'], $updateData);
             $msg = 'Data tautan Proposal Awal berhasil diperbarui.';
         } else {
             $this->proposalModel->insert([
@@ -410,7 +413,46 @@ class MahasiswaController extends BaseController
     }
 
     /**
-     * Bagian 2A: Ajukan Pengesahan TTD Surat Revisi Digital ke Dosen Pembimbing (Khusus Ketua)
+     * Bagian 2A-Pre: Simpan / Perbarui Link Google Drive Hasil Revisi (terpisah dari Proposal Awal)
+     */
+    public function simpanProposalRevisiTahap2()
+    {
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua' || empty($mhs['id_kelompok'])) {
+            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengunggah berkas hasil revisi.');
+        }
+
+        $proposal = $this->proposalModel->findByKelompokId((int) $mhs['id_kelompok']);
+        if (! $proposal) {
+            return redirect()->back()->with('error', 'Kelompok belum memiliki proposal.');
+        }
+
+        $peninjauan = $this->peninjauanModel->findByProposalId((int) $proposal['id_proposal']);
+        if (! $peninjauan || ! in_array($peninjauan['status_surat_revisi'], ['Tersedia', 'Menunggu TTD Pembimbing'], true)) {
+            return redirect()->back()->with('error', 'Unggah hasil revisi hanya tersedia setelah Dosen Peninjau mengirim catatan revisi dan sebelum TTD Pembimbing disahkan.');
+        }
+
+        $tautanRevisi = trim((string) ($this->request->getPost('tautan_proposal_revisi') ?? ''));
+        if ($tautanRevisi === '' || ! filter_var($tautanRevisi, FILTER_VALIDATE_URL) || ! $this->isValidGoogleUrl($tautanRevisi, true)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Tautan proposal hasil revisi wajib menggunakan link Google Drive resmi (https://drive.google.com/...).');
+        }
+
+        $accessCheck = $this->checkGoogleDrivePublicAccess($tautanRevisi);
+        if ($accessCheck['status'] === 'locked') {
+            return redirect()->back()->withInput()->with('error', $accessCheck['message']);
+        }
+
+        $this->proposalModel->skipValidation(true)->update((int) $proposal['id_proposal'], [
+            'tautan_proposal_revisi' => $tautanRevisi,
+        ]);
+
+        return redirect()->to(base_url('mahasiswa/proposal'))
+                         ->with('success', 'Tautan Google Drive Proposal Hasil Revisi berhasil disimpan di Bagian 2.');
+    }
+
+    /**
+     * Bagian 2A: Simpan Link Google Drive Hasil Revisi & Ajukan Pengesahan TTD ke Dosen Pembimbing (Khusus Ketua)
      */
     public function ajukanTtdPembimbing()
     {
@@ -429,12 +471,27 @@ class MahasiswaController extends BaseController
             return redirect()->back()->with('error', 'Surat Revisi Digital hanya dapat diajukan ke Pembimbing apabila Dosen Peninjau sudah mengirim hasil review (status: Tersedia).');
         }
 
+        $tautanRevisi = trim((string) ($this->request->getPost('tautan_proposal_revisi') ?? $proposal['tautan_proposal_revisi'] ?? ''));
+        if ($tautanRevisi === '' || ! filter_var($tautanRevisi, FILTER_VALIDATE_URL) || ! $this->isValidGoogleUrl($tautanRevisi, true)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Wajib memasukkan tautan Google Drive Proposal Hasil Revisi yang valid (https://drive.google.com/...) di Bagian 2 sebelum mengajukan TTD.');
+        }
+
+        $accessCheck = $this->checkGoogleDrivePublicAccess($tautanRevisi);
+        if ($accessCheck['status'] === 'locked') {
+            return redirect()->back()->withInput()->with('error', $accessCheck['message']);
+        }
+
+        $this->proposalModel->skipValidation(true)->update((int) $proposal['id_proposal'], [
+            'tautan_proposal_revisi' => $tautanRevisi,
+        ]);
+
         $this->peninjauanModel->update((int) $peninjauan['id_peninjauan'], [
             'status_surat_revisi' => 'Menunggu TTD Pembimbing',
         ]);
 
         return redirect()->to(base_url('mahasiswa/proposal'))
-                         ->with('success', 'Pengajuan pengesahan Surat Revisi Digital berhasil dikirim ke Dosen Pembimbing.');
+                         ->with('success', 'Link Google Drive Hasil Revisi tersimpan dan pengajuan pengesahan TTD berhasil dikirim ke Dosen Pembimbing.');
     }
 
     /**

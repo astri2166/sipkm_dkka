@@ -91,6 +91,7 @@ CREATE TABLE `proposal_pkm` (
   `judul_proposal` VARCHAR(255) NOT NULL,
   `jenis_pkm` VARCHAR(50) NOT NULL,
   `tautan_google_docs` TEXT NOT NULL,
+  `tautan_proposal_revisi` TEXT DEFAULT NULL COMMENT 'Link Google Drive Proposal Hasil Revisi sebelum pengesahan TTD Pembimbing',
   `tautan_revisi_final` TEXT DEFAULT NULL COMMENT 'Link Folder Drive Revisi Final (Proposal Revisi + PDF Surat Revisi ber-TTD)',
   `status_proposal` ENUM('Diunggah','Sedang Ditinjau','Perlu Revisi','Revisi Final Diunggah','Layak','Tidak Layak') NOT NULL DEFAULT 'Diunggah',
   `tgl_unggah` DATE NOT NULL,

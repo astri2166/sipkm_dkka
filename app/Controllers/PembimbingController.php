@@ -96,8 +96,11 @@ class PembimbingController extends BaseController
                              ->with('error', 'Data surat revisi tidak ditemukan atau kelompok bukan bimbingan Anda.');
         }
 
-        $anggota     = $this->userModel->getAnggotaByKelompok((int) $detail['id_kelompok']);
-        $previewDocs = $this->convertGoogleDocsPreviewUrl($detail['tautan_google_docs']);
+        $anggota            = $this->userModel->getAnggotaByKelompok((int) $detail['id_kelompok']);
+        $linkDiperiksa      = ! empty($detail['tautan_proposal_revisi'])
+            ? $detail['tautan_proposal_revisi']
+            : ($detail['tautan_google_docs'] ?? '');
+        $previewDocs        = $this->convertGoogleDocsPreviewUrl($linkDiperiksa);
 
         return view('pembimbing/detail_surat', [
             'title'        => 'Pengesahan Surat Revisi #' . $detail['id_proposal'] . ' | SIPKM-DKKA',

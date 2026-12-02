@@ -304,6 +304,21 @@
             </div>
           </div>
 
+          <?php if (! empty($tracking['tautan_proposal_revisi'])): ?>
+            <div class="d-flex align-items-start gap-3">
+              <div class="kpi-icon-box kpi-icon-navy" style="width:38px;height:38px;font-size:16px;">
+                <i class="bi bi-file-earmark-check"></i>
+              </div>
+              <div class="min-w-0 flex-grow-1">
+                <div class="fw-semibold text-dark">Proposal Hasil Revisi (Bagian 2)</div>
+                <div class="text-muted">Diunggah setelah evaluasi peninjau</div>
+                <a href="<?= esc($tracking['tautan_proposal_revisi']) ?>" target="_blank" rel="noopener" class="text-decoration-none fw-semibold d-inline-block mt-1">
+                  Buka File Hasil Revisi &rarr;
+                </a>
+              </div>
+            </div>
+          <?php endif; ?>
+
           <div class="d-flex align-items-start gap-3">
             <div class="kpi-icon-box kpi-icon-teal" style="width:38px;height:38px;font-size:16px;">
               <i class="bi bi-vector-pen"></i>

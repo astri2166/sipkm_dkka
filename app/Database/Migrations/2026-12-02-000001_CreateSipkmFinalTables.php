@@ -164,6 +164,10 @@ class CreateSipkmFinalTables extends Migration
             'tautan_google_docs' => [
                 'type' => 'TEXT',
             ],
+            'tautan_proposal_revisi' => [
+                'type' => 'TEXT',
+                'null' => true,
+            ],
             'tautan_revisi_final' => [
                 'type' => 'TEXT',
                 'null' => true,
