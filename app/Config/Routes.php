@@ -130,6 +130,9 @@ $routes->group('dosen', ['filter' => 'role:Dosen'], static function ($routes) {
     $routes->get('dashboard', 'DosenController::dashboard');
     $routes->get('peninjauan', 'DosenController::peninjauan');
     $routes->get('peninjauan/detail/(:num)', 'DosenController::detailPeninjauan/$1');
+    $routes->post('peninjauan/simpan-administrasi/(:num)', 'DosenController::simpanAdministrasi/$1');
+    $routes->post('peninjauan/simpan-substansi/(:num)', 'DosenController::simpanSubstansi/$1');
+    $routes->post('peninjauan/kirim-ke-mahasiswa/(:num)', 'DosenController::kirimKeMahasiswa/$1');
     $routes->post('peninjauan/kirim-revisi/(:num)', 'DosenController::simpanDanKirimRevisi/$1');
     $routes->post('peninjauan/simpan-catatan/(:num)', 'DosenController::simpanDanKirimRevisi/$1');
 });

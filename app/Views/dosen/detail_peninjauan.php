@@ -34,6 +34,11 @@
   $subsScoresMap  = ! empty($oldSubsScores) ? $oldSubsScores : ($subsState['scores'] ?? []);
   $subsNotesMap   = ! empty($oldSubsNotes) ? $oldSubsNotes : ($subsState['notes'] ?? []);
   $subsKomentar   = old('subs_komentar', $subsState['komentar'] ?? '');
+
+  $hasSavedAdmin  = trim((string) ($tugas['catatan_administrasi'] ?? '')) !== '';
+  $hasSavedSubs   = trim((string) ($tugas['catatan_substansi'] ?? '')) !== '';
+  $siapKirim      = $hasSavedAdmin && $hasSavedSubs;
+  $sudahTerkirim  = ($tugas['status_penugasan'] ?? '') === 'Selesai';
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -80,19 +85,18 @@
     </div>
   </div>
 
-  <!-- Kolom Kanan (50%): Card 1 Formulir Penilaian Administrasi & Card 2 Substansi -->
+  <!-- Kolom Kanan (50%): Card 1 (Simpan Administrasi), Card 2 (Simpan Substansi), lalu Kirim ke Mahasiswa -->
   <div class="col-lg-6">
+    <!-- FORM 1: CARD 1 FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM -->
     <form
-      action="<?= base_url('dosen/peninjauan/kirim-revisi/' . $tugas['id_peninjauan']) ?>"
+      action="<?= base_url('dosen/peninjauan/simpan-administrasi/' . $tugas['id_peninjauan']) ?>"
       method="post"
       class="sipkm-form"
-      id="formPeninjauanDosen"
-      data-confirm="Kirim hasil Formulir Penilaian Administrasi (Card 1) dan Catatan Substansi (Card 2) sebagai Surat Revisi Digital ke Mahasiswa?"
+      id="formPeninjauanAdmin"
     >
       <?= csrf_field() ?>
 
-      <!-- CARD 1: FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM -->
-      <div class="clean-card p-4 mb-3">
+      <div class="clean-card p-4 mb-3" id="card-administrasi">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div>
             <h6 class="fw-bold mb-0 text-dark">
@@ -104,8 +108,8 @@
             <span class="badge-pastel badge-pastel-yellow" id="badgeCountKesalahan">
               <?= count(array_filter($checkedMap)) ?> Kesalahan
             </span>
-            <span class="badge-pastel <?= $tugas['status_penugasan'] === 'Selesai' ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
-              <?= esc($tugas['status_penugasan']) ?>
+            <span class="badge-pastel <?= $hasSavedAdmin ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
+              <?= $hasSavedAdmin ? 'Tersimpan' : 'Belum Disimpan' ?>
             </span>
           </div>
         </div>
@@ -227,14 +231,28 @@
           ><?= esc($extraNoteVal) ?></textarea>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center small text-muted pt-1 border-top">
-          <span>Jakarta, <?= esc(date('d F Y')) ?></span>
-          <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 border-top">
+          <div>
+            <span>Jakarta, <?= esc(date('d F Y')) ?></span> &bull;
+            <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm rounded-pill px-4" data-loading-text="Menyimpan Administrasi...">
+            <i class="bi bi-save me-1"></i> Simpan Administrasi
+          </button>
         </div>
       </div>
+    </form>
 
-      <!-- CARD 2: FORMULIR PENILAIAN SUBSTANSI SESUAI SKEMA PKM -->
-      <div class="clean-card p-4 mb-3">
+    <!-- FORM 2: CARD 2 FORMULIR PENILAIAN SUBSTANSI SESUAI SKEMA PKM -->
+    <form
+      action="<?= base_url('dosen/peninjauan/simpan-substansi/' . $tugas['id_peninjauan']) ?>"
+      method="post"
+      class="sipkm-form"
+      id="formPeninjauanSubstansi"
+    >
+      <?= csrf_field() ?>
+
+      <div class="clean-card p-4 mb-3" id="card-substansi">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div>
             <h6 class="fw-bold mb-0 text-dark">
@@ -242,9 +260,14 @@
             </h6>
             <small class="text-muted">Aspek penilaian otomatis menyesuaikan skema yang dipilih mahasiswa</small>
           </div>
-          <span class="badge-pastel badge-pastel-blue" id="badgeTotalNilaiSubs">
-            Total Nilai: 0 / 700
-          </span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-pastel badge-pastel-blue" id="badgeTotalNilaiSubs">
+              Total Nilai: 0 / 700
+            </span>
+            <span class="badge-pastel <?= $hasSavedSubs ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
+              <?= $hasSavedSubs ? 'Tersimpan' : 'Belum Disimpan' ?>
+            </span>
+          </div>
         </div>
 
         <div class="table-responsive border rounded-3 mb-3">
@@ -347,16 +370,77 @@
           <div id="fbCatatanSubs" class="inline-field-feedback"></div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center small text-muted pt-1 border-top">
-          <span>Jakarta, <?= esc(date('d F Y')) ?></span>
-          <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 border-top">
+          <div>
+            <span>Jakarta, <?= esc(date('d F Y')) ?></span> &bull;
+            <span>Reviewer: <strong><?= esc($userName ?? 'Dosen Peninjau') ?></strong></span>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm rounded-pill px-4" data-loading-text="Menyimpan Substansi...">
+            <i class="bi bi-save me-1"></i> Simpan Substansi
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- FORM 3: KONFIRMASI FINAL & KIRIM KE MAHASISWA -->
+    <div class="clean-card p-4 border-2 <?= $siapKirim ? 'border-warning' : '' ?>" id="card-kirim">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-send-check text-primary me-1"></i> Konfirmasi &amp; Kirim Hasil Review
+          </h6>
+          <small class="text-muted">Pastikan Card 1 (Administrasi) dan Card 2 (Substansi) sudah disimpan sebelum dikirim ke mahasiswa.</small>
+        </div>
+        <span class="badge-pastel <?= $sudahTerkirim ? 'badge-pastel-green' : ($siapKirim ? 'badge-pastel-blue' : 'badge-pastel-slate') ?>">
+          <?= $sudahTerkirim ? 'Sudah Terkirim' : ($siapKirim ? 'Siap Dikirim' : 'Menunggu Simpan') ?>
+        </span>
+      </div>
+
+      <div class="row g-2 mb-3 small">
+        <div class="col-sm-6">
+          <div class="p-2 rounded-3 border d-flex align-items-center justify-content-between <?= $hasSavedAdmin ? 'bg-success bg-opacity-10 border-success border-opacity-25' : 'bg-light' ?>">
+            <span class="fw-semibold text-dark">1. Review Administrasi</span>
+            <span class="badge-pastel <?= $hasSavedAdmin ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
+              <?= $hasSavedAdmin ? '✓ Tersimpan' : 'Belum' ?>
+            </span>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-2 rounded-3 border d-flex align-items-center justify-content-between <?= $hasSavedSubs ? 'bg-success bg-opacity-10 border-success border-opacity-25' : 'bg-light' ?>">
+            <span class="fw-semibold text-dark">2. Review Substansi</span>
+            <span class="badge-pastel <?= $hasSavedSubs ? 'badge-pastel-green' : 'badge-pastel-slate' ?>">
+              <?= $hasSavedSubs ? '✓ Tersimpan' : 'Belum' ?>
+            </span>
+          </div>
         </div>
       </div>
 
-      <button type="submit" class="btn btn-gold w-100 py-2" data-loading-text="Mengirim Revisi...">
-        <i class="bi bi-send-check-fill me-1"></i> Simpan &amp; Kirim Revisi ke Mahasiswa
-      </button>
-    </form>
+      <form
+        action="<?= base_url('dosen/peninjauan/kirim-ke-mahasiswa/' . $tugas['id_peninjauan']) ?>"
+        method="post"
+        class="sipkm-form"
+        data-confirm="Yakin ingin mengirim seluruh hasil penilaian Administrasi dan Substansi ini ke Mahasiswa sekarang?"
+      >
+        <?= csrf_field() ?>
+
+        <div class="form-check small mb-3">
+          <input class="form-check-input" type="checkbox" id="chkYakinKirim" required <?= $siapKirim ? '' : 'disabled' ?>>
+          <label class="form-check-label fw-semibold text-dark" for="chkYakinKirim">
+            Yakin, hasil penilaian Administrasi &amp; Substansi sudah selesai dan siap dikirim ke mahasiswa.
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-gold w-100 py-2"
+          data-loading-text="Mengirim ke Mahasiswa..."
+          <?= $siapKirim ? '' : 'disabled' ?>
+        >
+          <i class="bi bi-send-check-fill me-1"></i>
+          <?= $sudahTerkirim ? 'Kirim Ulang Pembaruan Review ke Mahasiswa' : 'Yakin &amp; Kirim ke Mahasiswa' ?>
+        </button>
+      </form>
+    </div>
   </div>
 </div>
 <?= $this->endSection() ?>

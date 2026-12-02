@@ -138,47 +138,51 @@ class DosenController extends BaseController
     }
 
     /**
-     * Simpan Card 1 (Administrasi) & Card 2 (Substansi) lalu langsung kirim Surat Revisi Digital ke Mahasiswa
-     * (Tanpa kirim rekap Drive kembali ke Admin DKKA)
+     * Validasi kepemilikan penugasan oleh Dosen Peninjau yang sedang login.
      */
-    public function simpanDanKirimRevisi(int $idPeninjauan)
+    private function findOwnedPeninjauan(int $idPeninjauan): ?array
     {
         $idDosen = (int) session()->get('id_user');
         $tugas   = $this->peninjauanModel->find($idPeninjauan);
 
-        if (! $tugas) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan.');
+        if (! $tugas || (int) $tugas['id_user'] !== $idDosen) {
+            return null;
         }
 
-        if ((int) $tugas['id_user'] !== $idDosen) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Anda tidak berwenang menilai proposal ini.');
-        }
+        return $tugas;
+    }
 
-        $dosen        = $this->getCurrentUser($this->userModel);
+    /**
+     * Bangun teks penilaian administrasi (Card 1) dari input formulir 29 aspek.
+     *
+     * @return array{ok: bool, value: string, error: string}
+     */
+    private function buildCatatanAdministrasiFromRequest(array $dosen): array
+    {
         $bidangIlmu   = trim((string) $this->request->getPost('bidang_ilmu'));
         $adminChecks  = (array) ($this->request->getPost('admin_check') ?? []);
         $adminNotes   = (array) ($this->request->getPost('admin_note') ?? []);
         $semuaSesuai  = (string) ($this->request->getPost('admin_semua_sesuai') ?? '') === '1';
         $catatanExtra = trim((string) ($this->request->getPost('catatan_tambahan') ?? ''));
-        $catatanSubs  = trim((string) ($this->request->getPost('catatan_substansi') ?? $this->request->getPost('catatanSubstansi') ?? ''));
+        $legacyAdmin  = trim((string) ($this->request->getPost('catatan_administrasi') ?? $this->request->getPost('catatanAdministrasi') ?? ''));
 
         $checkedCount = 0;
-        foreach ($adminChecks as $no => $val) {
+        foreach ($adminChecks as $val) {
             if ($val) {
                 $checkedCount++;
             }
         }
 
-        // Fallback jika ada pengiriman legacy langsung ke field catatan_administrasi
-        $legacyAdmin = trim((string) ($this->request->getPost('catatan_administrasi') ?? $this->request->getPost('catatanAdministrasi') ?? ''));
-
         if ($checkedCount === 0 && ! $semuaSesuai && strlen($catatanExtra) < 5 && strlen($legacyAdmin) < 5) {
-            return redirect()->back()->withInput()
-                             ->with('error', 'Pada Card 1 (Administrasi), centang minimal 1 aspek kesalahan, atau centang "Semua 29 Aspek Sesuai", atau isi Catatan Tambahan minimal 5 karakter.');
+            return [
+                'ok'    => false,
+                'value' => '',
+                'error' => 'Pada Card 1 (Administrasi), centang minimal 1 aspek kesalahan, atau centang "Semua 29 Aspek Sesuai", atau isi Catatan Tambahan minimal 5 karakter.',
+            ];
         }
 
         if ($checkedCount > 0 || $semuaSesuai || $catatanExtra !== '') {
-            $catatanAdmin = PeninjauanProposalModel::formatCatatanAdministrasi(
+            $value = PeninjauanProposalModel::formatCatatanAdministrasi(
                 [
                     'bidang_ilmu' => $bidangIlmu,
                     'reviewer'    => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap') ?? 'Reviewer',
@@ -190,13 +194,20 @@ class DosenController extends BaseController
                 $semuaSesuai && $checkedCount === 0
             );
         } else {
-            $catatanAdmin = $legacyAdmin;
+            $value = $legacyAdmin;
         }
 
-        $proposal = $this->proposalModel->find($tugas['id_proposal']);
-        $jenisPkm = (string) ($proposal['jenis_pkm'] ?? 'PKM-RE');
-        $rubrik   = PeninjauanProposalModel::getSubstansiRubrikBySkema($jenisPkm);
+        return ['ok' => true, 'value' => $value, 'error' => ''];
+    }
 
+    /**
+     * Bangun teks penilaian substansi (Card 2) dari rubrik dinamis sesuai skema PKM.
+     *
+     * @return array{ok: bool, value: string, error: string}
+     */
+    private function buildCatatanSubstansiFromRequest(array $dosen, string $jenisPkm): array
+    {
+        $rubrik       = PeninjauanProposalModel::getSubstansiRubrikBySkema($jenisPkm);
         $subsScores   = (array) ($this->request->getPost('subs_skor') ?? []);
         $subsNotes    = (array) ($this->request->getPost('subs_note') ?? []);
         $subsKomentar = trim((string) ($this->request->getPost('subs_komentar') ?? ''));
@@ -208,17 +219,23 @@ class DosenController extends BaseController
                 $k    = $item['key'];
                 $skor = (int) ($subsScores[$k] ?? 0);
                 if (! in_array($skor, $validSkorKeys, true)) {
-                    return redirect()->back()->withInput()
-                                     ->with('error', "Mohon pilih Skor (1, 2, 3, 5, 6, atau 7) untuk kriteria substansi: {$item['kriteria']}.");
+                    return [
+                        'ok'    => false,
+                        'value' => '',
+                        'error' => "Mohon pilih Skor (1, 2, 3, 5, 6, atau 7) untuk kriteria substansi: {$item['kriteria']}.",
+                    ];
                 }
             }
 
             if (strlen($subsKomentar) < 5) {
-                return redirect()->back()->withInput()
-                                 ->with('error', 'Komentar Substansi pada Card 2 wajib diisi minimal 5 karakter.');
+                return [
+                    'ok'    => false,
+                    'value' => '',
+                    'error' => 'Komentar Substansi pada Card 2 wajib diisi minimal 5 karakter.',
+                ];
             }
 
-            $catatanSubs = PeninjauanProposalModel::formatCatatanSubstansi(
+            $value = PeninjauanProposalModel::formatCatatanSubstansi(
                 $jenisPkm,
                 [
                     'reviewer' => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap') ?? 'Reviewer',
@@ -228,30 +245,159 @@ class DosenController extends BaseController
                 $subsNotes,
                 $subsKomentar
             );
-        } else {
-            $validation = \Config\Services::validation();
-            $validation->setRules([
-                'catatan_substansi' => 'required|min_length[5]',
+
+            return ['ok' => true, 'value' => $value, 'error' => ''];
+        }
+
+        $validation = \Config\Services::validation();
+        $validation->setRules(['catatan_substansi' => 'required|min_length[5]']);
+        if (! $validation->run(['catatan_substansi' => $legacySubs])) {
+            return [
+                'ok'    => false,
+                'value' => '',
+                'error' => 'Skor & Komentar Card 2 (Substansi) wajib diisi lengkap.',
+            ];
+        }
+
+        return ['ok' => true, 'value' => $legacySubs, 'error' => ''];
+    }
+
+    /**
+     * Simpan sementara Card 1 (Administrasi) saja tanpa mengirim ke Mahasiswa.
+     */
+    public function simpanAdministrasi(int $idPeninjauan)
+    {
+        $tugas = $this->findOwnedPeninjauan($idPeninjauan);
+        if (! $tugas) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan atau bukan kewenangan Anda.');
+        }
+
+        $dosen = $this->getCurrentUser($this->userModel) ?? [];
+        $res   = $this->buildCatatanAdministrasiFromRequest($dosen);
+        if (! $res['ok']) {
+            return redirect()->back()->withInput()->with('error', $res['error']);
+        }
+
+        $this->peninjauanModel->update($idPeninjauan, [
+            'catatan_administrasi' => $res['value'],
+        ]);
+
+        return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan . '#card-substansi'))
+                         ->with('success', 'Penilaian Administrasi (Card 1) berhasil disimpan.');
+    }
+
+    /**
+     * Simpan sementara Card 2 (Substansi) saja tanpa mengirim ke Mahasiswa.
+     */
+    public function simpanSubstansi(int $idPeninjauan)
+    {
+        $tugas = $this->findOwnedPeninjauan($idPeninjauan);
+        if (! $tugas) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan atau bukan kewenangan Anda.');
+        }
+
+        $dosen    = $this->getCurrentUser($this->userModel) ?? [];
+        $proposal = $this->proposalModel->find($tugas['id_proposal']);
+        $jenisPkm = (string) ($proposal['jenis_pkm'] ?? 'PKM-RE');
+
+        $res = $this->buildCatatanSubstansiFromRequest($dosen, $jenisPkm);
+        if (! $res['ok']) {
+            return redirect()->back()->withInput()->with('error', $res['error']);
+        }
+
+        $this->peninjauanModel->update($idPeninjauan, [
+            'catatan_substansi' => $res['value'],
+        ]);
+
+        return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan . '#card-kirim'))
+                         ->with('success', 'Penilaian Substansi (Card 2) berhasil disimpan.');
+    }
+
+    /**
+     * Finalisasi & Kirim hasil review Card 1 + Card 2 yang sudah disimpan ke Mahasiswa.
+     */
+    public function kirimKeMahasiswa(int $idPeninjauan)
+    {
+        $tugas = $this->findOwnedPeninjauan($idPeninjauan);
+        if (! $tugas) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan atau bukan kewenangan Anda.');
+        }
+
+        if (trim((string) ($tugas['catatan_administrasi'] ?? '')) === '') {
+            return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan . '#card-administrasi'))
+                             ->with('error', 'Penilaian Administrasi (Card 1) belum disimpan. Silakan klik Simpan Administrasi terlebih dahulu.');
+        }
+
+        if (trim((string) ($tugas['catatan_substansi'] ?? '')) === '') {
+            return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan . '#card-substansi'))
+                             ->with('error', 'Penilaian Substansi (Card 2) belum disimpan. Silakan klik Simpan Substansi terlebih dahulu.');
+        }
+
+        $proposal = $this->proposalModel->find($tugas['id_proposal']);
+        $db       = \Config\Database::connect();
+        $db->transStart();
+
+        $updatePeninjauan = [
+            'status_penugasan'   => 'Selesai',
+            'tgl_selesai_tinjau' => date('Y-m-d'),
+        ];
+
+        if (in_array($tugas['status_surat_revisi'], ['Belum Ada', 'Tersedia'], true)) {
+            $updatePeninjauan['status_surat_revisi'] = 'Tersedia';
+        }
+
+        $this->peninjauanModel->update($idPeninjauan, $updatePeninjauan);
+
+        if ($proposal && in_array($proposal['status_proposal'], ['Diunggah', 'Sedang Ditinjau', 'Perlu Revisi'], true)) {
+            $this->proposalModel->update($proposal['id_proposal'], [
+                'status_proposal' => 'Perlu Revisi',
             ]);
+        }
 
-            if (! $validation->run(['catatan_substansi' => $legacySubs])) {
-                return redirect()->back()->withInput()->with('error', 'Skor & Komentar Card 2 (Substansi) wajib diisi lengkap.');
-            }
+        $db->transComplete();
 
-            $catatanSubs = $legacySubs;
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Gagal mengirim hasil review ke mahasiswa.');
+        }
+
+        return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan))
+                         ->with('success', 'Yakin & Terkirim! Card 1 (Administrasi) dan Card 2 (Substansi) berhasil dikirim ke Mahasiswa. Surat Revisi Digital kini Tersedia.');
+    }
+
+    /**
+     * Endpoint gabungan (legacy fallback) simpan Card 1 & Card 2 lalu kirim langsung.
+     */
+    public function simpanDanKirimRevisi(int $idPeninjauan)
+    {
+        $tugas = $this->findOwnedPeninjauan($idPeninjauan);
+        if (! $tugas) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan atau Anda tidak berwenang.');
+        }
+
+        $dosen    = $this->getCurrentUser($this->userModel) ?? [];
+        $proposal = $this->proposalModel->find($tugas['id_proposal']);
+        $jenisPkm = (string) ($proposal['jenis_pkm'] ?? 'PKM-RE');
+
+        $resAdmin = $this->buildCatatanAdministrasiFromRequest($dosen);
+        if (! $resAdmin['ok']) {
+            return redirect()->back()->withInput()->with('error', $resAdmin['error']);
+        }
+
+        $resSubs = $this->buildCatatanSubstansiFromRequest($dosen, $jenisPkm);
+        if (! $resSubs['ok']) {
+            return redirect()->back()->withInput()->with('error', $resSubs['error']);
         }
 
         $db = \Config\Database::connect();
         $db->transStart();
 
         $updatePeninjauan = [
-            'catatan_administrasi' => $catatanAdmin,
-            'catatan_substansi'    => $catatanSubs,
+            'catatan_administrasi' => $resAdmin['value'],
+            'catatan_substansi'    => $resSubs['value'],
             'status_penugasan'     => 'Selesai',
             'tgl_selesai_tinjau'   => date('Y-m-d'),
         ];
 
-        // Bentuk Surat Revisi Digital jika belum diajukan/disahkan pembimbing
         if (in_array($tugas['status_surat_revisi'], ['Belum Ada', 'Tersedia'], true)) {
             $updatePeninjauan['status_surat_revisi'] = 'Tersedia';
         }
