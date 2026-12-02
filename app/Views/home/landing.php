@@ -113,7 +113,7 @@
             <i class="bi bi-layout-split text-warning fs-4"></i>
             <div>
               <div class="fw-semibold small text-white">Review Split-Screen 1 Tab</div>
-              <small class="text-white-50">Preview Google Docs &amp; kirim kartu revisi langsung</small>
+              <small class="text-white-50">Preview Google Drive &amp; kirim kartu revisi langsung</small>
             </div>
           </div>
 
@@ -139,7 +139,7 @@
           <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-file-earmark-check"></i></div>
           <div>
             <div class="fw-bold small">Pengajuan Terpadu</div>
-            <small class="text-white-50">Proposal Google Docs</small>
+            <small class="text-white-50">Proposal Google Drive</small>
           </div>
         </div>
       </div>
@@ -286,7 +286,7 @@
         <div class="clean-card p-4 h-100">
           <div class="badge-pastel badge-pastel-blue mb-3">01 • Kelompok</div>
           <h6 class="fw-bold">Bentuk Tim &amp; Proposal</h6>
-          <p class="small text-muted mb-0">Pilih anggota tim bebas &amp; Dosen Pembimbing, lalu unggah link Google Docs awal.</p>
+          <p class="small text-muted mb-0">Pilih anggota tim bebas &amp; Dosen Pembimbing, lalu unggah link Google Drive awal.</p>
         </div>
       </div>
       <div class="col-md-6 col-lg-3">

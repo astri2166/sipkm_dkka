@@ -119,7 +119,7 @@ function initInlineValidation() {
           break;
         }
         if (rule === 'drive' && val !== '' && !/^https:\/\/drive\.google\.com\/.+/.test(val)) {
-          errorMsg = 'Wajib berupa link folder resmi https://drive.google.com/...';
+          errorMsg = 'Wajib berupa tautan resmi Google Drive (https://drive.google.com/...).';
           break;
         }
         if (rule === 'match') {

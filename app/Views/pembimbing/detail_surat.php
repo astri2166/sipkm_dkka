@@ -46,15 +46,15 @@
 
       <div class="d-flex flex-wrap gap-2">
         <a href="<?= esc($detail['tautan_google_docs']) ?>" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm rounded-pill px-3">
-          <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Docs Revisi Mahasiswa
+          <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Revisi Mahasiswa
         </a>
       </div>
     </div>
 
     <?php if (! empty($preview_docs['embed_url'])): ?>
       <div class="clean-card p-3">
-        <div class="small fw-bold mb-2">Pratinjau Dokumen Google Docs</div>
-        <iframe src="<?= esc($preview_docs['embed_url']) ?>" class="w-100 rounded-3 border" style="height: 360px;" title="Preview Google Docs Mahasiswa"></iframe>
+        <div class="small fw-bold mb-2">Pratinjau Dokumen Google Drive</div>
+        <iframe src="<?= esc($preview_docs['embed_url']) ?>" class="w-100 rounded-3 border" style="height: 360px;" title="Preview Google Drive Mahasiswa"></iframe>
       </div>
     <?php endif; ?>
   </div>
@@ -63,7 +63,7 @@
   <div class="col-lg-6">
     <div class="clean-card p-4">
       <h6 class="fw-bold mb-1"><i class="bi bi-vector-pen text-primary me-1"></i> Panel Pengesahan TTD Digital</h6>
-      <p class="small text-muted mb-3">Periksa perbaikan proposal di Google Docs sebelum membubuhkan tanda tangan digital.</p>
+      <p class="small text-muted mb-3">Periksa perbaikan proposal di Google Drive sebelum membubuhkan tanda tangan digital.</p>
 
       <?php if ($stSurat === 'Disetujui & Ber-TTD'): ?>
         <div class="p-4 bg-light rounded-3 border text-center">
@@ -113,7 +113,7 @@
 
       <?php else: ?>
         <div class="alert alert-light border small text-muted mb-0">
-          Menunggu Ketua Kelompok mengajukan pengesahan TTD setelah selesai merevisi proposal di Google Docs.
+          Menunggu Ketua Kelompok mengajukan pengesahan TTD setelah selesai merevisi proposal di Google Drive.
         </div>
       <?php endif; ?>
     </div>

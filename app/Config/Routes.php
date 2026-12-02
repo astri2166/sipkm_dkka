@@ -154,6 +154,7 @@ $routes->group('mahasiswa', ['filter' => 'role:Ketua,Member'], static function (
     $routes->post('kelompok/tambah-anggota', 'MahasiswaController::tambahAnggota');
     $routes->get('proposal', 'MahasiswaController::proposal');
     $routes->post('proposal/simpan', 'MahasiswaController::kirimProposal');
+    $routes->post('proposal/cek-akses-drive', 'MahasiswaController::cekAksesDrive');
     $routes->post('proposal/ajukan-ttd', 'MahasiswaController::ajukanTtdPembimbing');
     $routes->get('proposal/cetak-surat-revisi', 'MahasiswaController::cetakPdfSuratRevisi');
     $routes->post('proposal/kirim-revisi-final', 'MahasiswaController::kirimRevisiFinalDrive');

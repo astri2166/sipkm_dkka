@@ -23,7 +23,7 @@
     <div class="clean-card p-3">
       <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
         <span class="fw-bold small text-dark">
-          <i class="bi bi-file-earmark-richtext text-primary me-1"></i> Pratinjau Dokumen Proposal
+          <i class="bi bi-file-earmark-richtext text-primary me-1"></i> Pratinjau Dokumen Proposal (Google Drive)
         </span>
         <a href="<?= esc($preview_docs['original_url'] ?? '#') ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-navy rounded-pill px-3">
           <i class="bi bi-box-arrow-up-right me-1"></i> Buka di Tab Baru

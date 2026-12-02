@@ -73,8 +73,8 @@ abstract class BaseController extends Controller
             $docId    = $m[2];
             $embedUrl = "https://docs.google.com/{$type}/d/{$docId}/preview";
         }
-        // 2. Google Drive File: /file/d/{id}/view... -> /file/d/{id}/preview
-        elseif (preg_match('#^https://drive\.google\.com/file/d/([a-zA-Z0-9_-]+)#i', $original, $m)) {
+        // 2. Google Drive File: /file/d/{id}/view... atau /file/u/0/d/{id}/view -> /file/d/{id}/preview
+        elseif (preg_match('#^https://drive\.google\.com/file/(?:u/\d+/)?d/([a-zA-Z0-9_-]+)#i', $original, $m)) {
             $embedUrl = "https://drive.google.com/file/d/{$m[1]}/preview";
         }
         // 3. Google Drive Open link: ?id={id} -> /file/d/{id}/preview

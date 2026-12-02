@@ -371,9 +371,15 @@ class MahasiswaController extends BaseController
             return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
         }
 
-        if (! $this->isValidGoogleUrl($tautanGoogleDocs)) {
+        if (! $this->isValidGoogleUrl($tautanGoogleDocs, true)) {
             return redirect()->back()->withInput()
-                             ->with('error', 'Tautan proposal wajib menggunakan Google Docs/Drive resmi (https://docs.google.com/... atau https://drive.google.com/...).');
+                             ->with('error', 'Tautan proposal wajib menggunakan link Google Drive resmi (https://drive.google.com/...), bukan Google Docs.');
+        }
+
+        $accessCheck = $this->checkGoogleDrivePublicAccess($tautanGoogleDocs);
+        if ($accessCheck['status'] === 'locked') {
+            return redirect()->back()->withInput()
+                             ->with('error', $accessCheck['message']);
         }
 
         $existing = $this->proposalModel->findByKelompokId($idKelompok);
@@ -512,6 +518,12 @@ class MahasiswaController extends BaseController
                              ->with('error', 'Tautan Revisi Final wajib berupa tautan Google Drive resmi (https://drive.google.com/...).');
         }
 
+        $accessCheck = $this->checkGoogleDrivePublicAccess($tautanFinal);
+        if ($accessCheck['status'] === 'locked') {
+            return redirect()->back()->withInput()
+                             ->with('error', $accessCheck['message']);
+        }
+
         $this->proposalModel->update((int) $proposal['id_proposal'], [
             'tautan_revisi_final' => $tautanFinal,
             'tgl_unggah_revisi'   => date('Y-m-d'),
@@ -520,6 +532,107 @@ class MahasiswaController extends BaseController
 
         return redirect()->to(base_url('mahasiswa/tracking'))
                          ->with('success', 'Link Folder Google Drive Revisi Final berhasil dikirim ke Admin DKKA! Status proposal kini: Revisi Final Diunggah.');
+    }
+
+    /**
+     * Endpoint AJAX untuk memeriksa apakah tautan Google Drive sudah dibuka akses lihatnya (Viewer).
+     */
+    public function cekAksesDrive()
+    {
+        $url = trim((string) ($this->request->getPost('url') ?? ''));
+
+        if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL) || ! $this->isValidGoogleUrl($url, true)) {
+            return $this->response->setJSON([
+                'ok'        => false,
+                'status'    => 'invalid',
+                'message'   => 'Masukkan tautan Google Drive yang valid (diawali https://drive.google.com/...).',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $result = $this->checkGoogleDrivePublicAccess($url);
+
+        return $this->response->setJSON([
+            'ok'        => $result['status'] === 'open',
+            'status'    => $result['status'],
+            'message'   => $result['message'],
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Mengecek secara aman apakah tautan Google Drive dapat diakses tanpa login (Viewer).
+     *
+     * @return array{status: string, message: string}
+     */
+    private function checkGoogleDrivePublicAccess(string $url): array
+    {
+        if (! function_exists('curl_init')) {
+            return [
+                'status'  => 'warning',
+                'message' => 'Pengecekan otomatis tidak tersedia. Pastikan manual akses Drive disetel ke "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+            ];
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; SIPKM-DKKA/1.0)',
+        ]);
+
+        $body        = (string) curl_exec($ch);
+        $curlErr     = curl_error($ch);
+        $httpCode    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $redirectUrl = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        curl_close($ch);
+
+        if ($curlErr !== '' || $httpCode === 0) {
+            return [
+                'status'  => 'warning',
+                'message' => 'Tidak dapat menghubungi Google Drive saat ini. Pastikan tautan sudah disetel ke "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+            ];
+        }
+
+        if (
+            in_array($httpCode, [301, 302, 303, 307, 308, 401, 403], true)
+            && (str_contains($redirectUrl, 'accounts.google.com') || $httpCode === 401 || $httpCode === 403)
+        ) {
+            return [
+                'status'  => 'locked',
+                'message' => 'Tautan Google Drive terdeteksi TERKUNCI (Dibatasi). Ubah setelan Bagikan (Share) menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)" agar Dosen dan Admin bisa melihat file.',
+            ];
+        }
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            $lowerBody = strtolower($body);
+            if (str_contains($lowerBody, 'you need access') || str_contains($lowerBody, 'anda memerlukan akses')) {
+                return [
+                    'status'  => 'locked',
+                    'message' => 'Tautan Google Drive terdeteksi TERKUNCI (You need access). Ubah setelan Bagikan menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+                ];
+            }
+
+            return [
+                'status'  => 'open',
+                'message' => 'Akses Google Drive TERBUKA (Pelihat/Viewer aktif) dan siap dibuka oleh Dosen & Admin.',
+            ];
+        }
+
+        if ($httpCode === 404) {
+            return [
+                'status'  => 'warning',
+                'message' => 'Tautan mengembalikan status 404 (tidak ditemukan). Periksa kembali link Google Drive Anda.',
+            ];
+        }
+
+        return [
+            'status'  => 'warning',
+            'message' => "Status pengecekan HTTP {$httpCode}. Pastikan akses Google Drive disetel ke 'Siapa saja yang memiliki link -> Pelihat (Viewer)'.",
+        ];
     }
 
     /**
@@ -669,7 +782,7 @@ class MahasiswaController extends BaseController
   </div>
 
   <p style="font-size:11pt;">
-    Berdasarkan pemeriksaan dokumen Google Docs hasil perbaikan tim mahasiswa terhadap catatan evaluasi di atas, proposal ini dinyatakan <strong>telah direvisi dan disetujui</strong> untuk dikumpulkan sebagai berkas Revisi Final ke DKKA Universitas Budi Luhur.
+    Berdasarkan pemeriksaan dokumen Google Drive hasil perbaikan tim mahasiswa terhadap catatan evaluasi di atas, proposal ini dinyatakan <strong>telah direvisi dan disetujui</strong> untuk dikumpulkan sebagai berkas Revisi Final ke DKKA Universitas Budi Luhur.
   </p>
 
   <div class="ttd-wrap">

@@ -17,13 +17,13 @@
   ?>
 
   <div class="row g-4">
-    <!-- BAGIAN 1: PROPOSAL AWAL GOOGLE DOCS -->
+    <!-- BAGIAN 1: PROPOSAL AWAL GOOGLE DRIVE -->
     <div class="col-lg-6">
       <div class="clean-card p-4 h-100">
         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
           <div>
             <span class="badge-pastel badge-pastel-blue mb-1">Bagian 1</span>
-            <h6 class="fw-bold mb-0">Proposal Awal (Google Docs)</h6>
+            <h6 class="fw-bold mb-0">Proposal Awal (Google Drive)</h6>
           </div>
           <?php if ($has_proposal && $is_ketua): ?>
             <button type="button" id="btnEditProposal" class="btn btn-sm btn-outline-navy rounded-pill px-3" onclick="bukaEditProposal()">
@@ -47,14 +47,46 @@
 
           <div class="mb-3">
             <label class="form-label small fw-semibold">Judul Proposal PKM</label>
-            <textarea name="judul_proposal" id="judulPropInput" class="form-control" rows="3" maxlength="255" data-inline-validate="required|min10" data-feedback-id="fbJudulProp" <?= $locked || ! $is_ketua ? 'disabled' : '' ?> required><?= esc($proposal['judul_proposal'] ?? '') ?></textarea>
+            <textarea name="judul_proposal" id="judulPropInput" class="form-control" rows="3" maxlength="255" data-inline-validate="required|min10" data-feedback-id="fbJudulProp" <?= $locked || ! $is_ketua ? 'disabled' : '' ?> required><?= esc(old('judul_proposal', $proposal['judul_proposal'] ?? '')) ?></textarea>
             <div id="fbJudulProp" class="inline-field-feedback"></div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Tautan Google Docs Proposal</label>
-            <input type="url" name="tautan_google_docs" id="docsPropInput" class="form-control" placeholder="https://docs.google.com/document/d/..." value="<?= esc($proposal['tautan_google_docs'] ?? '') ?>" data-inline-validate="required|docs" data-feedback-id="fbDocsProp" <?= $locked || ! $is_ketua ? 'disabled' : '' ?> required>
+            <label class="form-label small fw-semibold">Tautan Google Drive Proposal</label>
+            <div class="input-group">
+              <input type="url" name="tautan_google_docs" id="docsPropInput" class="form-control" placeholder="https://drive.google.com/file/d/..." value="<?= esc(old('tautan_google_docs', $proposal['tautan_google_docs'] ?? '')) ?>" data-inline-validate="required|drive" data-feedback-id="fbDocsProp" <?= $locked || ! $is_ketua ? 'disabled' : '' ?> required>
+              <?php if ($is_ketua): ?>
+                <button type="button" class="btn btn-outline-navy px-3" id="btnCekDriveAwal" onclick="cekAksesDrive('docsPropInput', 'driveAccessResultAwal')">
+                  <i class="bi bi-shield-check me-1"></i> Cek Akses
+                </button>
+              <?php endif; ?>
+              <?php if (! empty($proposal['tautan_google_docs'])): ?>
+                <a href="<?= esc($proposal['tautan_google_docs']) ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary px-3" title="Buka Tautan Google Drive">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              <?php endif; ?>
+            </div>
             <div id="fbDocsProp" class="inline-field-feedback"></div>
+            <div id="driveAccessResultAwal" class="small mt-2 d-none"></div>
+
+            <!-- Panduan Hak Akses Google Drive agar Tidak Terkunci -->
+            <div class="mt-3 p-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 small">
+              <div class="fw-bold text-dark mb-1">
+                <i class="bi bi-unlock me-1 text-warning-emphasis"></i> Wajib Buka Hak Akses Lihat Google Drive
+              </div>
+              <div class="text-muted lh-sm">
+                Pastikan link berasal dari <strong>Google Drive</strong> (<code>drive.google.com</code>) dan pengaturan <strong>Bagikan (Share)</strong> sudah diubah dari <em>Dibatasi</em> menjadi:
+                <strong>"Siapa saja yang memiliki link" &rarr; Peran: Pelihat (Viewer)</strong> agar Dosen &amp; Admin dapat membuka dokumen tanpa terkunci.
+              </div>
+              <?php if ($is_ketua): ?>
+                <div class="form-check mt-2 <?= $locked ? 'd-none' : '' ?>" id="wrapChkAksesAwal">
+                  <input class="form-check-input" type="checkbox" id="chkAksesDriveAwal" name="konfirmasi_akses_drive" value="1" <?= $locked ? 'disabled' : 'required' ?>>
+                  <label class="form-check-label fw-semibold text-dark" for="chkAksesDriveAwal">
+                    Saya pastikan akses lihat (Viewer) Google Drive sudah dibuka dan tidak terkunci.
+                  </label>
+                </div>
+              <?php endif; ?>
+            </div>
           </div>
 
           <?php if ($is_ketua): ?>
@@ -104,7 +136,7 @@
           <!-- Tombol Aksi Bertahap Sesuai status_surat_revisi -->
           <?php if ($statusSurat === 'Tersedia'): ?>
             <?php if ($is_ketua): ?>
-              <form action="<?= base_url('mahasiswa/proposal/ajukan-ttd') ?>" method="post" class="sipkm-form" data-confirm="Sudah selesai memperbaiki proposal di Google Docs dan siap mengajukan TTD ke Dosen Pembimbing?">
+              <form action="<?= base_url('mahasiswa/proposal/ajukan-ttd') ?>" method="post" class="sipkm-form" data-confirm="Sudah selesai memperbaiki file proposal di Google Drive dan siap mengajukan TTD ke Dosen Pembimbing?">
                 <?= csrf_field() ?>
                 <button type="submit" class="btn btn-gold w-100 py-2" data-loading-text="Mengajukan...">
                   <i class="bi bi-send me-1"></i> Ajukan TTD ke Pembimbing
@@ -140,10 +172,12 @@
                   Link Folder Google Drive Revisi Final (Isi: Proposal Revisi + PDF Surat Ber-TTD)
                 </label>
                 <div class="input-group mb-2">
-                  <input type="url" id="tautanFinalDrive" name="tautan_revisi_final" class="form-control" placeholder="https://drive.google.com/drive/folders/..." value="<?= esc($proposal['tautan_revisi_final'] ?? '') ?>" data-inline-validate="required|drive" data-feedback-id="fbDriveFinal" required>
+                  <input type="url" id="tautanFinalDrive" name="tautan_revisi_final" class="form-control" placeholder="https://drive.google.com/drive/folders/..." value="<?= esc(old('tautan_revisi_final', $proposal['tautan_revisi_final'] ?? '')) ?>" data-inline-validate="required|drive" data-feedback-id="fbDriveFinal" required>
+                  <button type="button" class="btn btn-outline-navy px-3" onclick="cekAksesDrive('tautanFinalDrive', 'driveAccessResultFinal')">Cek Akses</button>
                   <button type="submit" class="btn btn-navy px-3" data-loading-text="Mengirim...">Kirim ke Admin</button>
                 </div>
                 <div id="fbDriveFinal" class="inline-field-feedback"></div>
+                <div id="driveAccessResultFinal" class="small mt-2 d-none"></div>
               </form>
             <?php endif; ?>
           <?php endif; ?>
@@ -161,12 +195,68 @@ function bukaEditProposal() {
     const el = document.getElementById(id);
     if (el) el.disabled = false;
   });
+  const chk = document.getElementById('chkAksesDriveAwal');
+  if (chk) {
+    chk.disabled = false;
+    chk.required = true;
+    chk.checked = false;
+  }
+  document.getElementById('wrapChkAksesAwal')?.classList.remove('d-none');
   document.getElementById('wrapSaveProposal')?.classList.remove('d-none');
   document.getElementById('btnEditProposal')?.classList.add('d-none');
 }
 
 function tutupEditProposal() {
   window.location.reload();
+}
+
+async function cekAksesDrive(inputId, resultId) {
+  const input = document.getElementById(inputId);
+  const resultBox = document.getElementById(resultId);
+  if (!input || !resultBox) return;
+
+  const url = input.value.trim();
+  resultBox.classList.remove('d-none');
+
+  if (!/^https:\/\/drive\.google\.com\/.+/.test(url)) {
+    resultBox.className = 'small mt-2 p-2 rounded-3 bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
+    resultBox.innerHTML = '<i class="bi bi-x-circle me-1"></i> Tautan harus berasal dari Google Drive resmi (https://drive.google.com/...).';
+    return;
+  }
+
+  resultBox.className = 'small mt-2 p-2 rounded-3 bg-light text-muted border';
+  resultBox.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengecek hak akses tautan Google Drive...';
+
+  try {
+    const body = new URLSearchParams({ url });
+    const res = await sipkmFetch('<?= base_url('mahasiswa/proposal/cek-akses-drive') ?>', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString(),
+    });
+    const data = await res.json();
+
+    if (data.csrf_hash) {
+      document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', data.csrf_hash);
+      document.querySelectorAll('input[name="<?= csrf_token() ?>"]').forEach((el) => {
+        el.value = data.csrf_hash;
+      });
+    }
+
+    if (data.status === 'open') {
+      resultBox.className = 'small mt-2 p-2 rounded-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 fw-semibold';
+      resultBox.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> ' + data.message;
+    } else if (data.status === 'locked' || data.status === 'invalid') {
+      resultBox.className = 'small mt-2 p-2 rounded-3 bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 fw-semibold';
+      resultBox.innerHTML = '<i class="bi bi-lock-fill me-1"></i> ' + data.message;
+    } else {
+      resultBox.className = 'small mt-2 p-2 rounded-3 bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25';
+      resultBox.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i> ' + data.message;
+    }
+  } catch (err) {
+    resultBox.className = 'small mt-2 p-2 rounded-3 bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25';
+    resultBox.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i> Gagal memeriksa otomatis. Pastikan manual akses Drive disetel ke Pelihat (Viewer).';
+  }
 }
 </script>
 <?= $this->endSection() ?>

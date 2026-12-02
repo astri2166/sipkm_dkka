@@ -89,7 +89,7 @@
   </div>
 
   <p style="font-size: 11pt;">
-    Berdasarkan pemeriksaan dokumen Google Docs hasil perbaikan tim mahasiswa terhadap catatan evaluasi di atas, proposal ini dinyatakan <strong>telah direvisi dan disetujui</strong> untuk dikumpulkan sebagai berkas Revisi Final ke DKKA Universitas Budi Luhur.
+    Berdasarkan pemeriksaan dokumen Google Drive hasil perbaikan tim mahasiswa terhadap catatan evaluasi di atas, proposal ini dinyatakan <strong>telah direvisi dan disetujui</strong> untuk dikumpulkan sebagai berkas Revisi Final ke DKKA Universitas Budi Luhur.
   </p>
 
   <div class="ttd-area">
