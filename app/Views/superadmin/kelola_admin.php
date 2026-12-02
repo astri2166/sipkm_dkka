@@ -1,213 +1,186 @@
-<?= $this->extend('layouts/main') ?>
+<?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid p-0">
-  <!-- Flash Messages -->
-  <?php if (session()->getFlashdata('success')): ?>
-    <div class="alert alert-success small py-2 px-3 mb-3 d-flex align-items-center gap-2">
-      <i class="bi bi-check-circle-fill flex-shrink-0"></i>
-      <div><?= session()->getFlashdata('success') ?></div>
-    </div>
-  <?php endif; ?>
-  <?php if (session()->getFlashdata('error')): ?>
-    <div class="alert alert-danger small py-2 px-3 mb-3 d-flex align-items-center gap-2">
-      <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-      <div><?= session()->getFlashdata('error') ?></div>
-    </div>
-  <?php endif; ?>
-
-  <!-- Header Kelola Admin -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div>
-      <h4 class="fw-bold text-dark mb-1">Manajemen Akun Administrator</h4>
-      <p class="text-muted small mb-0">Kelola akun, hak akses jabatan, dan kredensial Administrator DKKA Universitas Budi Luhur.</p>
-    </div>
-    <div>
-      <button class="btn btn-primary-sipkm btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahAdmin">
-        <i class="bi bi-person-plus-fill me-1"></i> Tambah Administrator Baru
-      </button>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold mb-1">Manajemen Akun Administrator</h5>
+    <p class="text-muted small mb-0">Tambah, perbarui, atau nonaktifkan akun Admin DKKA.</p>
   </div>
+  <button type="button" class="btn btn-navy px-4" data-bs-toggle="modal" data-bs-target="#modalTambahAdmin">
+    <i class="bi bi-plus-lg me-1"></i> Tambah Admin
+  </button>
+</div>
 
-  <!-- Tabel Utama Administrator -->
-  <div class="sipkm-card p-4 shadow-sm">
-    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-      <h5 class="fw-bold text-dark mb-0">
-        <i class="bi bi-shield-lock-fill text-danger me-2"></i>Daftar Akun Administrator
-      </h5>
-      <span class="small text-muted">Total: <strong><?= count($daftarAdmin) ?></strong> Akun Terdaftar</span>
-    </div>
-
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light small">
+<div class="clean-card p-3">
+  <div class="table-responsive">
+    <table class="table clean-table mb-0">
+      <thead>
+        <tr>
+          <th>NIP</th>
+          <th>Nama &amp; Email</th>
+          <th>Username</th>
+          <th>Jabatan</th>
+          <th>Status</th>
+          <th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach (($daftar_admin ?? []) as $adm): ?>
           <tr>
-            <th style="width: 40px;">No</th>
-            <th>NIP Admin</th>
-            <th>Nama Lengkap</th>
-            <th>Jabatan / Role</th>
-            <th>Username & Email</th>
-            <th>Status Akun</th>
-            <th class="text-center" style="width: 150px;">Aksi</th>
+            <td class="font-monospace small"><?= esc($adm['nip'] ?? '-') ?></td>
+            <td>
+              <div class="fw-semibold text-dark"><?= esc($adm['nama_lengkap']) ?></div>
+              <small class="text-muted"><?= esc($adm['email']) ?></small>
+            </td>
+            <td class="small"><?= esc($adm['username']) ?></td>
+            <td><span class="badge-pastel badge-pastel-blue"><?= esc($adm['jabatan'] ?? $adm['role']) ?></span></td>
+            <td>
+              <span class="badge-pastel <?= $adm['status_akun'] === 'Aktif' ? 'badge-pastel-green' : 'badge-pastel-red' ?>">
+                <?= esc($adm['status_akun']) ?>
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light border btn-edit-admin"
+                  data-bs-toggle="modal"
+                  data-bs-target="#modalEditAdmin"
+                  data-id="<?= esc($adm['id_user']) ?>"
+                  data-nip="<?= esc($adm['nip'] ?? '') ?>"
+                  data-nama="<?= esc($adm['nama_lengkap']) ?>"
+                  data-jabatan="<?= esc($adm['jabatan'] ?? 'Admin DKKA') ?>"
+                  data-username="<?= esc($adm['username']) ?>"
+                  data-email="<?= esc($adm['email']) ?>"
+                  title="Edit"
+                ><i class="bi bi-pencil"></i></button>
+                <a href="<?= base_url('superadmin/admin/toggle-status/' . $adm['id_user']) ?>" class="btn btn-sm btn-light border" title="Ubah Status">
+                  <i class="bi bi-power"></i>
+                </a>
+                <a href="<?= base_url('superadmin/admin/hapus/' . $adm['id_user']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus akun administrator ini?" title="Hapus">
+                  <i class="bi bi-trash"></i>
+                </a>
+              </div>
+            </td>
           </tr>
-        </thead>
-        <tbody class="small">
-          <?php $no = 1; foreach ($daftarAdmin as $adm): ?>
-            <tr>
-              <td><?= $no++ ?></td>
-              <td class="fw-bold font-monospace"><?= esc($adm['nipAdmin']) ?></td>
-              <td>
-                <div class="fw-semibold text-dark"><?= esc($adm['namaAdmin']) ?></div>
-              </td>
-              <td>
-                <span class="badge <?= $adm['jabatan'] === 'Super Admin' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle' ?>">
-                  <?= esc($adm['jabatan']) ?>
-                </span>
-              </td>
-              <td>
-                <div><code><?= esc($adm['username']) ?></code></div>
-                <small class="text-muted"><?= esc($adm['email']) ?></small>
-              </td>
-              <td>
-                <span class="badge <?= $adm['statusAkun'] === 'Aktif' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' ?>">
-                  <?= esc($adm['statusAkun']) ?>
-                </span>
-              </td>
-              <td class="text-center">
-                <!-- Tombol Edit Admin -->
-                <button class="btn btn-outline-primary btn-sm py-1 px-2 me-1" data-bs-toggle="modal" data-bs-target="#modalEditAdmin_<?= $adm['idAdmin'] ?>" title="Edit Data Admin">
-                  <i class="bi bi-pencil"></i>
-                </button>
-
-                <!-- Tombol Toggle Status -->
-                <?php if ((int)$adm['idUser'] !== (int)session()->get('idUser')): ?>
-                  <a href="<?= base_url('superadmin/admin/toggle-status/' . $adm['idUser']) ?>" class="btn btn-outline-warning btn-sm py-1 px-2 me-1" title="Aktifkan / Nonaktifkan Akun" onclick="return confirm('Ubah status akun administrator <?= esc($adm['namaAdmin']) ?>?');">
-                    <i class="bi bi-power"></i>
-                  </a>
-
-                  <!-- Tombol Hapus Admin -->
-                  <a href="<?= base_url('superadmin/admin/hapus/' . $adm['idAdmin']) ?>" class="btn btn-outline-danger btn-sm py-1 px-2" title="Hapus Administrator" onclick="return confirm('Apakah Anda yakin ingin menghapus akun <?= esc($adm['namaAdmin']) ?> secara permanen? Data user dan admin akan dihapus.');">
-                    <i class="bi bi-trash"></i>
-                  </a>
-                <?php else: ?>
-                  <span class="badge bg-secondary-subtle text-secondary small py-1 px-2">Akun Anda</span>
-                <?php endif; ?>
-
-                <!-- Modal Edit Admin -->
-                <div class="modal fade text-start" id="modalEditAdmin_<?= $adm['idAdmin'] ?>" tabindex="-1" aria-hidden="true">
-                  <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content border-0 shadow">
-                      <div class="modal-header bg-light">
-                        <h6 class="modal-title fw-bold text-dark">
-                          <i class="bi bi-pencil-square text-primary me-2"></i>Edit Data Administrator
-                        </h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                      </div>
-                      <form action="<?= base_url('superadmin/admin/edit/' . $adm['idAdmin']) ?>" method="post" class="sipkm-form">
-                        <?= csrf_field() ?>
-                        <div class="modal-body">
-                          <div class="mb-3">
-                            <label class="form-label small fw-semibold">NIP Admin <span class="text-danger">*</span></label>
-                            <input type="text" name="nipAdmin" class="form-control" value="<?= esc($adm['nipAdmin']) ?>" required>
-                          </div>
-                          <div class="mb-3">
-                            <label class="form-label small fw-semibold">Nama Lengkap & Gelar <span class="text-danger">*</span></label>
-                            <input type="text" name="namaAdmin" class="form-control" value="<?= esc($adm['namaAdmin']) ?>" required>
-                          </div>
-                          <div class="mb-3">
-                            <label class="form-label small fw-semibold">Jabatan / Role <span class="text-danger">*</span></label>
-                            <select name="jabatan" class="form-select" required>
-                              <option value="Admin DKKA" <?= $adm['jabatan'] === 'Admin DKKA' ? 'selected' : '' ?>>Admin DKKA (Operasional)</option>
-                              <option value="Super Admin" <?= $adm['jabatan'] === 'Super Admin' ? 'selected' : '' ?>>Super Admin</option>
-                            </select>
-                          </div>
-                          <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                              <label class="form-label small fw-semibold">Username <span class="text-danger">*</span></label>
-                              <input type="text" name="username" class="form-control" value="<?= esc($adm['username']) ?>" required>
-                            </div>
-                            <div class="col-md-6">
-                              <label class="form-label small fw-semibold">Email Resmi UBL <span class="text-danger">*</span></label>
-                              <input type="email" name="email" class="form-control" value="<?= esc($adm['email']) ?>" required>
-                            </div>
-                          </div>
-                          <div class="mb-2">
-                            <label class="form-label small fw-semibold">Ganti Password (Opsional)</label>
-                            <input type="password" name="password" class="form-control" placeholder="Biarkan kosong jika tidak ingin mengubah password">
-                            <div class="form-text">Isi kolom ini hanya jika ingin mereset password administrator.</div>
-                          </div>
-                        </div>
-                        <div class="modal-footer bg-light">
-                          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                          <button type="submit" class="btn btn-primary-sipkm btn-sm" data-loading-text="Menyimpan...">
-                            <i class="bi bi-save me-1"></i> Simpan Perubahan
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
   </div>
+</div>
 
-  <!-- Modal Tambah Administrator Baru -->
-  <div class="modal fade" id="modalTambahAdmin" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow">
-        <div class="modal-header bg-light">
-          <h6 class="modal-title fw-bold text-dark">
-            <i class="bi bi-person-plus text-danger me-2"></i>Tambah Akun Administrator DKKA
-          </h6>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <form action="<?= base_url('superadmin/admin/tambah') ?>" method="post" class="sipkm-form">
-          <?= csrf_field() ?>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">NIP Admin <span class="text-danger">*</span></label>
-              <input type="text" name="nipAdmin" class="form-control" placeholder="Contoh: 199205142018032002" required>
+<!-- Modal Tambah Admin -->
+<div class="modal fade" id="modalTambahAdmin" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-bottom">
+        <h6 class="modal-title fw-bold">Tambah Administrator Baru</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="<?= base_url('superadmin/admin/tambah') ?>" method="post" class="sipkm-form">
+        <?= csrf_field() ?>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">NIP</label>
+              <input type="text" name="nip" class="form-control" required>
             </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Nama Lengkap & Gelar <span class="text-danger">*</span></label>
-              <input type="text" name="namaAdmin" class="form-control" placeholder="Contoh: Siti Rahma, S.Kom." required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Jabatan / Role <span class="text-danger">*</span></label>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Jabatan</label>
               <select name="jabatan" class="form-select" required>
-                <option value="Admin DKKA">Admin DKKA (Staf Pelaksana Operasional)</option>
-                <option value="Super Admin">Super Admin</option>
+                <option value="Admin DKKA">Admin DKKA</option>
+                <option value="Super Admin DKKA">Super Admin DKKA</option>
               </select>
             </div>
-            <div class="row g-2 mb-3">
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Username <span class="text-danger">*</span></label>
-                <input type="text" name="username" class="form-control" placeholder="admin_dkka2" required>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">Email Resmi UBL <span class="text-danger">*</span></label>
-                <input type="email" name="email" class="form-control" placeholder="admin@budiluhur.ac.id" required>
-              </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Nama Lengkap</label>
+              <input type="text" name="nama_lengkap" class="form-control" required>
             </div>
-            <div class="mb-3">
-              <label class="form-label small fw-semibold">Password Default <span class="text-danger">*</span></label>
-              <input type="password" name="password" class="form-control" value="password" required>
-              <div class="form-text">Administrator dapat mengganti password setelah berhasil login.</div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Password</label>
+              <input type="password" name="password" class="form-control" minlength="6" required>
             </div>
           </div>
-          <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-primary-sipkm btn-sm" data-loading-text="Menyimpan...">
-              <i class="bi bi-save me-1"></i> Simpan Admin
-            </button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Menyimpan...">Simpan Admin</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
+
+<!-- Modal Edit Admin -->
+<div class="modal fade" id="modalEditAdmin" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-bottom">
+        <h6 class="modal-title fw-bold">Edit Akun Administrator</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditAdmin" method="post" class="sipkm-form">
+        <?= csrf_field() ?>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">NIP</label>
+              <input type="text" name="nip" id="editAdmNip" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Jabatan</label>
+              <select name="jabatan" id="editAdmJabatan" class="form-select" required>
+                <option value="Admin DKKA">Admin DKKA</option>
+                <option value="Super Admin DKKA">Super Admin DKKA</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Nama Lengkap</label>
+              <input type="text" name="nama_lengkap" id="editAdmNama" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" name="username" id="editAdmUser" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" name="email" id="editAdmEmail" class="form-control" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Password Baru (opsional)</label>
+              <input type="password" name="password" class="form-control" minlength="6" placeholder="Kosongkan jika tidak diubah">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Memperbarui...">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+document.querySelectorAll('.btn-edit-admin').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById('formEditAdmin').action = '<?= base_url('superadmin/admin/edit') ?>/' + btn.dataset.id;
+    document.getElementById('editAdmNip').value     = btn.dataset.nip || '';
+    document.getElementById('editAdmNama').value    = btn.dataset.nama || '';
+    document.getElementById('editAdmJabatan').value = btn.dataset.jabatan || 'Admin DKKA';
+    document.getElementById('editAdmUser').value    = btn.dataset.username || '';
+    document.getElementById('editAdmEmail').value   = btn.dataset.email || '';
+  });
+});
+</script>
 <?= $this->endSection() ?>

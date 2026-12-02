@@ -2,56 +2,29 @@
 
 namespace App\Controllers;
 
-use App\Models\UserModel;
-use App\Models\ProposalPkmModel;
 use App\Models\PeninjauanProposalModel;
-use App\Models\KelompokPkmModel;
+use App\Models\ProposalPkmModel;
+use App\Models\UserModel;
 
 class DosenController extends BaseController
 {
     protected UserModel $userModel;
     protected ProposalPkmModel $proposalModel;
     protected PeninjauanProposalModel $peninjauanModel;
-    protected KelompokPkmModel $kelompokModel;
 
     public function __construct()
     {
         $this->userModel       = new UserModel();
         $this->proposalModel   = new ProposalPkmModel();
         $this->peninjauanModel = new PeninjauanProposalModel();
-        $this->kelompokModel   = new KelompokPkmModel();
     }
 
     /**
-     * Helper untuk mengambil data Dosen Peninjau aktif dari sesi login / database
+     * Helper mengubah tautan Google Docs/Drive menjadi URL embed /preview + link asli
      */
-    private function getDosenAktif(): array
+    protected function tampilPreviewDocs(?string $url): array
     {
-        $idUser = session()->get('id_user') ?? session()->get('idUser');
-        $dosen = null;
-
-        if ($idUser) {
-            $dosen = $this->userModel->findByUserId((int) $idUser);
-        }
-
-        if (! $dosen) {
-            $dosen = $this->userModel->where('role', 'Dosen')->first();
-            $dosen = $this->userModel->formatUserAliases($dosen);
-        }
-
-        if (! $dosen) {
-            $dosen = [
-                'idDosen'   => 3,
-                'idUser'    => 3,
-                'id_user'   => 3,
-                'nipDosen'  => '0315088501',
-                'namaDosen' => 'Dr. Ahmad Fauzi, M.T.',
-                'email'     => 'ahmad.fauzi@budiluhur.ac.id',
-                'role'      => 'Dosen',
-            ];
-        }
-
-        return $dosen;
+        return $this->convertGoogleDocsPreviewUrl($url);
     }
 
     /**
@@ -59,209 +32,164 @@ class DosenController extends BaseController
      */
     public function dashboard()
     {
-        $dosen = $this->getDosenAktif();
+        $dosen       = $this->getCurrentUser($this->userModel);
+        $idDosen     = (int) ($dosen['id_user'] ?? session()->get('id_user'));
+        $daftarTugas = $this->peninjauanModel->getTugasByDosenPeninjau($idDosen);
 
-        $daftarTugas  = $this->peninjauanModel->getTugasByDosen((int) $dosen['id_user']);
-        $countBelum   = count(array_filter($daftarTugas, fn($t) => $t['statusPenugasan'] === 'Belum Ditinjau'));
-        $countSelesai = count(array_filter($daftarTugas, fn($t) => $t['statusPenugasan'] === 'Selesai'));
+        $countBelum   = count(array_filter($daftarTugas, fn($t) => $t['status_penugasan'] === 'Belum Ditinjau'));
+        $countSelesai = count(array_filter($daftarTugas, fn($t) => $t['status_penugasan'] === 'Selesai'));
 
-        $masterTemplateUrl = env('sipkm.templatePenilaianUrl', 'https://drive.google.com/drive/folders/1thAAeuQ7cBhFvA02yIUNgj34UhDxtOhy?usp=sharing');
-
-        $data = [
-            'title'             => 'Dashboard Dosen Peninjau | SIPKM-DKKA',
-            'pageHeader'        => 'Dashboard Dosen Peninjau',
-            'role'              => 'Dosen Peninjau',
-            'activeMenu'        => 'dashboard',
-            'userName'          => $dosen['namaDosen'],
-            'dosen'             => $dosen,
-            'masterTemplateUrl' => $masterTemplateUrl,
-            'daftarTugas'       => $daftarTugas,
-            'countBelum'        => $countBelum,
-            'countSelesai'      => $countSelesai,
-        ];
-
-        return view('dosen/dashboard', $data);
+        return view('dosen/dashboard', [
+            'title'         => 'Dashboard Dosen Peninjau | SIPKM-DKKA',
+            'pageHeader'    => 'Dashboard Dosen Peninjau',
+            'role'          => 'Dosen',
+            'activeMenu'    => 'dashboard',
+            'userName'      => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'dosen'         => $dosen,
+            'daftar_tugas'  => $daftarTugas,
+            'count_belum'   => $countBelum,
+            'count_selesai' => $countSelesai,
+            'count_total'   => count($daftarTugas),
+        ]);
     }
 
     /**
-     * Halaman Daftar Tugas Peninjauan Proposal PKM
+     * Daftar Tugas Peninjauan Proposal yang Di-plotting ke Dosen
      */
     public function peninjauan()
     {
-        $dosen = $this->getDosenAktif();
+        $dosen       = $this->getCurrentUser($this->userModel);
+        $idDosen     = (int) ($dosen['id_user'] ?? session()->get('id_user'));
+        $daftarTugas = $this->peninjauanModel->getTugasByDosenPeninjau($idDosen);
 
-        $statusFilter = $this->request->getGet('status') ?? '';
-        $skemaFilter  = $this->request->getGet('skema') ?? '';
+        $statusFilter = trim((string) ($this->request->getGet('status') ?? ''));
+        $skemaFilter  = trim((string) ($this->request->getGet('skema') ?? ''));
         $search       = strtolower(trim((string) ($this->request->getGet('search') ?? '')));
 
-        $daftarTugas = $this->peninjauanModel->getTugasByDosen((int) $dosen['id_user']);
-
-        // Filter status jika parameter disertakan
         if ($statusFilter !== '') {
-            $daftarTugas = array_filter($daftarTugas, fn($t) => $t['statusPenugasan'] === $statusFilter);
+            $daftarTugas = array_filter($daftarTugas, fn($t) => $t['status_penugasan'] === $statusFilter);
         }
 
-        // Filter skema PKM jika parameter disertakan
         if ($skemaFilter !== '') {
-            $daftarTugas = array_filter($daftarTugas, fn($t) => $t['jenisPKM'] === $skemaFilter);
+            $daftarTugas = array_filter($daftarTugas, fn($t) => $t['jenis_pkm'] === $skemaFilter);
         }
 
-        // Filter pencarian keyword
         if ($search !== '') {
             $daftarTugas = array_filter($daftarTugas, function ($t) use ($search) {
-                $haystack = strtolower($t['judulProposal'] . ' ' . $t['namaKelompok'] . ' ' . $t['nimKetua'] . ' ' . $t['jenisPKM']);
+                $haystack = strtolower($t['judul_proposal'] . ' ' . $t['nama_kelompok'] . ' ' . $t['nim_ketua'] . ' ' . $t['jenis_pkm']);
                 return str_contains($haystack, $search);
             });
         }
 
-        $masterTemplateUrl = env('sipkm.templatePenilaianUrl', 'https://drive.google.com/drive/folders/1thAAeuQ7cBhFvA02yIUNgj34UhDxtOhy?usp=sharing');
-
-        $data = [
-            'title'             => 'Peninjauan Proposal PKM | SIPKM-DKKA',
-            'pageHeader'        => 'Peninjauan Proposal PKM',
-            'role'              => 'Dosen Peninjau',
-            'activeMenu'        => 'peninjauan',
-            'userName'          => $dosen['namaDosen'],
-            'dosen'             => $dosen,
-            'masterTemplateUrl' => $masterTemplateUrl,
-            'daftarTugas'       => array_values($daftarTugas),
-            'statusFilter'      => $statusFilter,
-            'skemaFilter'       => $skemaFilter,
-            'search'            => $search,
-        ];
-
-        return view('dosen/peninjauan', $data);
+        return view('dosen/peninjauan', [
+            'title'         => 'Peninjauan Proposal PKM | SIPKM-DKKA',
+            'pageHeader'    => 'Daftar Tugas Peninjauan Proposal',
+            'role'          => 'Dosen',
+            'activeMenu'    => 'peninjauan',
+            'userName'      => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'dosen'         => $dosen,
+            'daftar_tugas'  => array_values($daftarTugas),
+            'status_filter' => $statusFilter,
+            'skema_filter'  => $skemaFilter,
+            'search'        => $search,
+        ]);
     }
 
     /**
-     * Detail Lembar Peninjauan Proposal (Card 1, Card 2, & Upload Rekap Drive)
+     * Halaman Split-Screen 1-Tab (Kiri: Embed Preview Google Docs, Kanan: Card 1 & Card 2)
      */
     public function detailPeninjauan(int $idPeninjauan)
     {
-        $dosen = $this->getDosenAktif();
-
-        $tugas = $this->peninjauanModel->getDetailPeninjauan($idPeninjauan);
+        $dosen   = $this->getCurrentUser($this->userModel);
+        $idDosen = (int) ($dosen['id_user'] ?? session()->get('id_user'));
+        $tugas   = $this->peninjauanModel->getDetailPeninjauan($idPeninjauan);
 
         if (! $tugas) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Penugasan proposal tidak ditemukan dalam sistem.');
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Penugasan proposal tidak ditemukan.');
         }
 
-        // Hak akses verifikasi: tugas harus milik dosen yang bersangkutan (id_user)
-        $sessionRole = session()->get('role');
-        if ((int) $tugas['id_user'] !== (int) $dosen['id_user'] && ! in_array($sessionRole, ['SuperAdmin', 'Super Admin', 'Admin'], true)) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Proposal ini tidak ditugaskan kepada Anda.');
+        if ((int) $tugas['id_user'] !== $idDosen) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Proposal ini tidak di-plotting kepada Anda.');
         }
 
-        $masterTemplateUrl = env('sipkm.templatePenilaianUrl', 'https://drive.google.com/drive/folders/1thAAeuQ7cBhFvA02yIUNgj34UhDxtOhy?usp=sharing');
+        $previewDocs = $this->tampilPreviewDocs($tugas['tautan_google_docs']);
 
-        $data = [
-            'title'             => 'Evaluasi Proposal #' . $tugas['idProposal'] . ' | SIPKM-DKKA',
-            'pageHeader'        => 'Detail Evaluasi Peninjauan',
-            'role'              => 'Dosen Peninjau',
-            'activeMenu'        => 'peninjauan',
-            'userName'          => $dosen['namaDosen'],
-            'dosen'             => $dosen,
-            'masterTemplateUrl' => $masterTemplateUrl,
-            'tugas'             => $tugas,
-        ];
-
-        return view('dosen/detail_peninjauan', $data);
+        return view('dosen/detail_peninjauan', [
+            'title'        => 'Evaluasi Proposal #' . $tugas['id_proposal'] . ' | SIPKM-DKKA',
+            'pageHeader'   => 'Peninjauan Proposal PKM (Split-Screen)',
+            'role'         => 'Dosen',
+            'activeMenu'   => 'peninjauan',
+            'userName'     => $dosen['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'dosen'        => $dosen,
+            'tugas'        => $tugas,
+            'preview_docs' => $previewDocs,
+        ]);
     }
 
     /**
-     * Menyimpan Catatan Review Evaluasi Administrasi (Card 1) & Substansi (Card 2)
+     * Simpan Card 1 (Administrasi) & Card 2 (Substansi) lalu langsung kirim Surat Revisi Digital ke Mahasiswa
+     * (Tanpa kirim rekap Drive kembali ke Admin DKKA)
      */
-    public function simpanCatatanCard(int $idPeninjauan)
+    public function simpanDanKirimRevisi(int $idPeninjauan)
     {
-        $dosen = $this->getDosenAktif();
-        $tugas = $this->peninjauanModel->find($idPeninjauan);
+        $idDosen = (int) session()->get('id_user');
+        $tugas   = $this->peninjauanModel->find($idPeninjauan);
 
         if (! $tugas) {
             return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan.');
         }
 
-        $sessionRole = session()->get('role');
-        if ((int) $tugas['id_user'] !== (int) $dosen['id_user'] && ! in_array($sessionRole, ['SuperAdmin', 'Super Admin', 'Admin'], true)) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Anda tidak memiliki wewenang untuk menilai proposal ini.');
+        if ((int) $tugas['id_user'] !== $idDosen) {
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Anda tidak berwenang menilai proposal ini.');
         }
 
-        $rules = [
-            'catatanAdministrasi' => 'required|min_length[5]',
-            'catatanSubstansi'    => 'required|min_length[5]',
-        ];
+        $catatanAdmin = trim((string) ($this->request->getPost('catatan_administrasi') ?? $this->request->getPost('catatanAdministrasi') ?? ''));
+        $catatanSubs  = trim((string) ($this->request->getPost('catatan_substansi') ?? $this->request->getPost('catatanSubstansi') ?? ''));
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon lengkapi catatan Card 1 (Administrasi) dan Card 2 (Substansi) minimal 5 karakter.');
-        }
-
-        $catatanAdministrasi = trim($this->request->getPost('catatanAdministrasi'));
-        $catatanSubstansi    = trim($this->request->getPost('catatanSubstansi'));
-
-        // Update peninjauan_proposal
-        $this->peninjauanModel->update($idPeninjauan, [
-            'catatanAdministrasi' => $catatanAdministrasi,
-            'catatanSubstansi'    => $catatanSubstansi,
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'catatan_administrasi' => 'required|min_length[5]',
+            'catatan_substansi'    => 'required|min_length[5]',
         ]);
 
-        // Perbarui status proposal mahasiswa menjadi 'Sudah Ditinjau' jika sebelumnya 'Diunggah' atau 'Sedang Ditinjau'
-        $proposal = $this->proposalModel->find($tugas['idProposal']);
-        if ($proposal && in_array($proposal['statusProposal'], ['Diunggah', 'Sedang Ditinjau'], true)) {
-            $this->proposalModel->update($proposal['idProposal'], [
-                'statusProposal' => 'Sudah Ditinjau',
+        if (! $validation->run([
+            'catatan_administrasi' => $catatanAdmin,
+            'catatan_substansi'    => $catatanSubs,
+        ])) {
+            return redirect()->back()->withInput()->with('error', 'Catatan Card 1 (Administrasi) dan Card 2 (Substansi) wajib diisi minimal 5 karakter.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $updatePeninjauan = [
+            'catatan_administrasi' => $catatanAdmin,
+            'catatan_substansi'    => $catatanSubs,
+            'status_penugasan'     => 'Selesai',
+            'tgl_selesai_tinjau'   => date('Y-m-d'),
+        ];
+
+        // Bentuk Surat Revisi Digital jika belum diajukan/disahkan pembimbing
+        if (in_array($tugas['status_surat_revisi'], ['Belum Ada', 'Tersedia'], true)) {
+            $updatePeninjauan['status_surat_revisi'] = 'Tersedia';
+        }
+
+        $this->peninjauanModel->update($idPeninjauan, $updatePeninjauan);
+
+        $proposal = $this->proposalModel->find($tugas['id_proposal']);
+        if ($proposal && in_array($proposal['status_proposal'], ['Diunggah', 'Sedang Ditinjau', 'Perlu Revisi'], true)) {
+            $this->proposalModel->update($proposal['id_proposal'], [
+                'status_proposal' => 'Perlu Revisi',
             ]);
         }
 
-        return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan))
-                         ->with('success', 'Catatan Card 1 (Administrasi) & Card 2 (Substansi) berhasil tersimpan!');
-    }
+        $db->transComplete();
 
-    /**
-     * Mengirimkan Tautan Rekapitulasi Penilaian Google Drive ke Admin DKKA
-     */
-    public function kirimRekapPenilaian(int $idPeninjauan)
-    {
-        $dosen = $this->getDosenAktif();
-        $tugas = $this->peninjauanModel->find($idPeninjauan);
-
-        if (! $tugas) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Data penugasan proposal tidak ditemukan.');
-        }
-
-        $sessionRole = session()->get('role');
-        if ((int) $tugas['id_user'] !== (int) $dosen['id_user'] && ! in_array($sessionRole, ['SuperAdmin', 'Super Admin', 'Admin'], true)) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Akses ditolak: Anda tidak memiliki wewenang untuk mengirimkan rekap proposal ini.');
-        }
-
-        $rules = [
-            'tautanRekapDrive' => 'required|valid_url',
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon masukkan tautan URL Google Drive yang valid.');
-        }
-
-        $tautanRekapDrive = trim($this->request->getPost('tautanRekapDrive'));
-
-        if (! preg_match('/^https:\/\/(docs|drive)\.google\.com\/.+/i', $tautanRekapDrive)) {
-            return redirect()->back()->withInput()->with('error', 'Tautan rekapitulasi penilaian wajib berupa tautan Google Drive / Docs resmi (diawali https://drive.google.com/ atau https://docs.google.com/).');
-        }
-
-        // Update peninjauan_proposal: simpan link, ubah statusPenugasan jadi 'Selesai', catat tanggal selesai
-        $this->peninjauanModel->update($idPeninjauan, [
-            'tautanRekapDrive' => $tautanRekapDrive,
-            'statusPenugasan'  => 'Selesai',
-            'tglSelesaiTinjau' => date('Y-m-d'),
-        ]);
-
-        // Pastikan status proposal mahasiswa berstatus 'Sudah Ditinjau'
-        $proposal = $this->proposalModel->find($tugas['idProposal']);
-        if ($proposal && in_array($proposal['statusProposal'], ['Diunggah', 'Sedang Ditinjau'], true)) {
-            $this->proposalModel->update($proposal['idProposal'], [
-                'statusProposal' => 'Sudah Ditinjau',
-            ]);
+        if ($db->transStatus() === false) {
+            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan hasil peninjauan.');
         }
 
         return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan))
-                         ->with('success', 'Tautan rekapitulasi penilaian Google Drive berhasil diserahkan ke DKKA. Status penugasan Anda kini: Selesai.');
+                         ->with('success', 'Card 1 & Card 2 berhasil dikirim ke Mahasiswa. Surat Revisi Digital kini berstatus Tersedia dan status proposal menjadi Perlu Revisi.');
     }
 }

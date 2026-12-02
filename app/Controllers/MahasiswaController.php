@@ -2,10 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Models\UserModel;
 use App\Models\KelompokPkmModel;
-use App\Models\ProposalPkmModel;
 use App\Models\PeninjauanProposalModel;
+use App\Models\ProposalPkmModel;
+use App\Models\UserModel;
 
 class MahasiswaController extends BaseController
 {
@@ -23,243 +23,255 @@ class MahasiswaController extends BaseController
     }
 
     /**
-     * Helper mendapatkan data Mahasiswa aktif dari sesi login / tabel users
+     * Sinkronisasi sesi mahasiswa dengan data terbaru di tabel users
      */
-    private function getMahasiswaAktif(): array
+    private function syncMahasiswaSession(): ?array
     {
-        $idUser = session()->get('id_user') ?? session()->get('idUser');
-        $mhs = null;
-
-        if ($idUser) {
-            $mhs = $this->userModel->findByUserId((int) $idUser);
+        $mhs = $this->getCurrentUser($this->userModel);
+        if ($mhs) {
+            session()->set([
+                'role'        => $mhs['role'],
+                'id_kelompok' => $mhs['id_kelompok'] ? (int) $mhs['id_kelompok'] : null,
+            ]);
         }
-
-        if (! $mhs) {
-            // Coba ambil mahasiswa ketua atau member pertama dari database
-            $mhs = $this->userModel->whereIn('role', ['Ketua', 'Member'])->first();
-            $mhs = $this->userModel->formatUserAliases($mhs);
-        }
-
-        if (! $mhs) {
-            $mhs = [
-                'idMahasiswa'   => 5,
-                'idUser'        => 5,
-                'id_user'       => 5,
-                'idKelompok'    => 1,
-                'id_kelompok'   => 1,
-                'nim'           => '2412501001',
-                'namaMahasiswa' => 'Rizky Pratama',
-                'nama_lengkap'  => 'Rizky Pratama',
-                'programStudi'  => 'Sistem Informasi',
-                'program_studi' => 'Sistem Informasi',
-                'role'          => 'Ketua',
-            ];
-        }
-
         return $mhs;
     }
 
     /**
-     * Helper memetakan role ENUM DB ke label tampilan view (Frontend Compatibility)
-     */
-    private function getRoleViewLabel(string $role): string
-    {
-        if ($role === 'Ketua' || $role === 'Ketua Kelompok') {
-            return 'Ketua Kelompok';
-        }
-        return 'Anggota Kelompok';
-    }
-
-    /**
-     * Dashboard Utama Mahasiswa
+     * Dashboard Utama Mahasiswa (Ketua & Member)
      */
     public function dashboard()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'] ?? 'Ketua';
-        $roleView = $this->getRoleViewLabel($rawRole);
-
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
-        $hasKelompok = ! empty($idKelompok);
+        $mhs        = $this->syncMahasiswaSession();
+        $idKelompok = $mhs['id_kelompok'] ?? null;
 
         $kelompok      = null;
         $daftarAnggota = [];
         $proposal      = null;
-        $dosen         = null;
-        $hasProposal   = false;
+        $peninjauan    = null;
 
-        if ($hasKelompok) {
-            $kelompok      = $this->kelompokModel->find($idKelompok);
+        if (! empty($idKelompok)) {
+            $kelompok      = $this->kelompokModel->findDetailById((int) $idKelompok);
             $daftarAnggota = $this->userModel->getAnggotaByKelompok((int) $idKelompok);
-            $proposal      = $this->proposalModel->findByKelompokId((int) $idKelompok);
-
-            if ($proposal) {
-                $hasProposal = true;
-                $peninjauan  = $this->peninjauanModel->findByProposalId((int) $proposal['idProposal']);
-                if ($peninjauan && ! empty($peninjauan['id_user'])) {
-                    $dosen = $this->userModel->findByUserId((int) $peninjauan['id_user']);
-                }
+            $proposal      = $this->proposalModel->getDualTrackingByKelompok((int) $idKelompok);
+            if ($proposal && ! empty($proposal['id_peninjauan'])) {
+                $peninjauan = $this->peninjauanModel->find((int) $proposal['id_peninjauan']);
             }
         }
 
-        $data = [
-            'title'         => 'Dashboard Mahasiswa | SIPKM-DKKA',
-            'pageHeader'    => 'Dashboard Mahasiswa',
-            'role'          => $roleView,
-            'activeMenu'    => 'dashboard',
-            'userName'      => $mhs['namaMahasiswa'],
-            'mahasiswa'     => $mhs,
-            'hasKelompok'   => $hasKelompok,
-            'hasProposal'   => $hasProposal,
-            'kelompok'      => $kelompok,
-            'daftarAnggota' => $daftarAnggota,
-            'proposal'      => $proposal,
-            'dosen'         => $dosen,
-        ];
-
-        return view('mahasiswa/dashboard', $data);
+        return view('mahasiswa/dashboard', [
+            'title'          => 'Dashboard Mahasiswa | SIPKM-DKKA',
+            'pageHeader'     => 'Dashboard Mahasiswa',
+            'role'           => $mhs['role'] ?? 'Member',
+            'is_ketua'       => ($mhs['role'] ?? '') === 'Ketua',
+            'activeMenu'     => 'dashboard',
+            'userName'       => $mhs['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'mahasiswa'      => $mhs,
+            'has_kelompok'   => ! empty($kelompok),
+            'has_proposal'   => ! empty($proposal),
+            'kelompok'       => $kelompok,
+            'daftar_anggota' => $daftarAnggota,
+            'proposal'       => $proposal,
+            'peninjauan'     => $peninjauan,
+        ]);
     }
 
     /**
-     * Halaman Data Kelompok PKM & Formulir Pembentukan Kelompok
+     * Halaman Pembentukan & Data Kelompok PKM (beserta pilihan Dosen Pembimbing & sisa kuota)
      */
     public function kelompok()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'] ?? 'Ketua';
-        $roleView = $this->getRoleViewLabel($rawRole);
-
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
-        $hasKelompok = ! empty($idKelompok);
+        $mhs        = $this->syncMahasiswaSession();
+        $idKelompok = $mhs['id_kelompok'] ?? null;
 
         $kelompok      = null;
         $daftarAnggota = [];
-        $kodeKelompok  = 'PKM-UBL-2026-X89';
-
-        if ($hasKelompok) {
-            $kelompok      = $this->kelompokModel->find($idKelompok);
-            $daftarAnggota = $this->userModel->getAnggotaByKelompok((int) $idKelompok);
-            $kodeKelompok  = 'PKM-UBL-' . ($kelompok['tahunPeriode'] ?? '2026') . '-K' . $kelompok['idKelompok'];
-        }
-
-        // Ambil mahasiswa yang belum punya kelompok (id_kelompok IS NULL) untuk opsi invite
-        $mahasiswaBebas = $this->userModel->getMahasiswaBebas();
-
-        $data = [
-            'title'          => 'Data Kelompok PKM | SIPKM-DKKA',
-            'pageHeader'     => 'Data Kelompok PKM',
-            'role'           => $roleView,
-            'activeMenu'     => 'kelompok',
-            'userName'       => $mhs['namaMahasiswa'],
-            'mahasiswa'      => $mhs,
-            'hasKelompok'    => $hasKelompok,
-            'kelompok'       => $kelompok,
-            'daftarAnggota'  => $daftarAnggota,
-            'kodeKelompok'   => $kodeKelompok,
-            'mahasiswaBebas' => $mahasiswaBebas,
-        ];
-
-        return view('mahasiswa/kelompok', $data);
-    }
-
-    /**
-     * Proses Pembentukan Kelompok Baru (Method: buatKelompok())
-     */
-    public function buatKelompok()
-    {
-        $mhs = $this->getMahasiswaAktif();
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
+        $kodeKelompok  = '-';
 
         if (! empty($idKelompok)) {
-            return redirect()->to(base_url('mahasiswa/kelompok'))->with('error', 'Anda sudah tergabung dalam suatu kelompok PKM.');
-        }
-
-        $rules = [
-            'namaKelompok' => 'required|min_length[3]|max_length[100]',
-            'tahunPeriode' => 'required',
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon isi nama kelompok dengan benar.');
-        }
-
-        $namaKelompok   = trim($this->request->getPost('namaKelompok'));
-        $tahunPeriode   = trim($this->request->getPost('tahunPeriode') ?? '2026');
-        $anggotaDipilih = $this->request->getPost('anggota') ?? [];
-
-        // Validasi ketersediaan anggota yang dipilih dari tabel users (khusus role Member, bukan sesama Ketua)
-        $nimValid = [];
-        foreach ($anggotaDipilih as $nim) {
-            $calon = $this->userModel->findByNim($nim);
-            if ($calon && empty($calon['id_kelompok']) && $calon['nim'] !== $mhs['nim'] && $calon['role'] !== 'Ketua') {
-                $nimValid[] = $calon;
+            $kelompok      = $this->kelompokModel->findDetailById((int) $idKelompok);
+            $daftarAnggota = $this->userModel->getAnggotaByKelompok((int) $idKelompok);
+            if ($kelompok) {
+                $kodeKelompok = 'PKM-UBL-' . $kelompok['tahun_periode'] . '-K' . $kelompok['id_kelompok'];
             }
         }
 
-        $totalAnggota = 1 + count($nimValid);
+        $tahunAktif       = date('Y');
+        $daftarPembimbing = $this->userModel->getPembimbingWithSisaKuota($tahunAktif, true);
+        $daftarMahasiswa  = $this->userModel->getAllMahasiswaWithKelompok((int) $mhs['id_user']);
 
+        return view('mahasiswa/kelompok', [
+            'title'              => 'Data Kelompok PKM | SIPKM-DKKA',
+            'pageHeader'         => 'Manajemen Kelompok PKM',
+            'role'               => $mhs['role'] ?? 'Member',
+            'is_ketua'           => ($mhs['role'] ?? '') === 'Ketua',
+            'activeMenu'         => 'kelompok',
+            'userName'           => $mhs['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'mahasiswa'          => $mhs,
+            'has_kelompok'       => ! empty($kelompok),
+            'kelompok'           => $kelompok,
+            'kode_kelompok'      => $kodeKelompok,
+            'daftar_anggota'     => $daftarAnggota,
+            'daftar_pembimbing'  => $daftarPembimbing,
+            'daftar_mahasiswa'   => $daftarMahasiswa,
+            'tahun_periode'      => $tahunAktif,
+        ]);
+    }
+
+    /**
+     * Membentuk Kelompok Baru + Validasi Anggota Bebas + Validasi Kuota Dosen Pembimbing
+     */
+    public function buatKelompok()
+    {
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs) {
+            return redirect()->to(base_url('login'));
+        }
+
+        if ($mhs['role'] !== 'Ketua') {
+            return redirect()->to(base_url('mahasiswa/kelompok'))
+                             ->with('error', 'Hanya akun yang terdaftar sebagai Ketua Kelompok yang dapat membentuk kelompok PKM baru.');
+        }
+
+        if (! empty($mhs['id_kelompok'])) {
+            return redirect()->to(base_url('mahasiswa/kelompok'))
+                             ->with('error', 'Anda sudah tergabung dalam suatu kelompok PKM.');
+        }
+
+        $namaKelompok = trim((string) ($this->request->getPost('nama_kelompok') ?? $this->request->getPost('namaKelompok') ?? ''));
+        $tahunPeriode = trim((string) ($this->request->getPost('tahun_periode') ?? $this->request->getPost('tahunPeriode') ?? date('Y')));
+        $idPembimbing = (int) ($this->request->getPost('id_pembimbing') ?? $this->request->getPost('id_user') ?? 0);
+        $anggotaInput = (array) ($this->request->getPost('anggota') ?? []);
+
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'nama_kelompok' => 'required|min_length[3]|max_length[100]',
+            'tahun_periode' => 'required|max_length[10]',
+            'id_pembimbing' => 'required|is_natural_no_zero',
+        ]);
+
+        if (! $validation->run([
+            'nama_kelompok' => $namaKelompok,
+            'tahun_periode' => $tahunPeriode,
+            'id_pembimbing' => $idPembimbing,
+        ])) {
+            return redirect()->back()->withInput()->with('error', 'Nama kelompok, tahun periode, dan Dosen Pembimbing wajib diisi.');
+        }
+
+        // 1. Validasi Kuota Dosen Pembimbing (maks. kuota_bimbingan, default 2)
+        $quotaInfo = $this->userModel->getSinglePembimbingQuota($idPembimbing, $tahunPeriode);
+        if (! $quotaInfo['found'] || $quotaInfo['pembimbing']['status_akun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Dosen Pembimbing yang dipilih tidak tersedia atau nonaktif.');
+        }
+
+        if ($quotaInfo['sisa_kuota'] <= 0) {
+            return redirect()->back()->withInput()
+                             ->with('error', "Kuota Dosen Pembimbing sudah penuh (maks. {$quotaInfo['kuota_maks']} kelompok).");
+        }
+
+        // 2. Validasi seluruh anggota terpilih memiliki id_kelompok IS NULL
+        $anggotaValid = [];
+        $seenIds      = [(int) $mhs['id_user']];
+
+        foreach ($anggotaInput as $identifier) {
+            $identifier = trim((string) $identifier);
+            if ($identifier === '') {
+                continue;
+            }
+
+            $calon = ctype_digit($identifier) && strlen($identifier) <= 8
+                ? $this->userModel->findByUserId((int) $identifier)
+                : $this->userModel->findByNim($identifier);
+
+            if (! $calon) {
+                $calon = $this->userModel->findByNim($identifier);
+            }
+
+            if (! $calon || $calon['status_akun'] !== 'Aktif' || ! in_array($calon['role'], ['Member', 'Ketua'], true)) {
+                return redirect()->back()->withInput()->with('error', 'Terdapat pilihan anggota yang tidak valid.');
+            }
+
+            if (in_array((int) $calon['id_user'], $seenIds, true)) {
+                continue;
+            }
+
+            if (! empty($calon['id_kelompok']) || $calon['role'] === 'Ketua') {
+                return redirect()->back()->withInput()
+                                 ->with('error', "Mahasiswa {$calon['nama_lengkap']} sudah tergabung di kelompok lain.");
+            }
+
+            $seenIds[]      = (int) $calon['id_user'];
+            $anggotaValid[] = $calon;
+        }
+
+        $totalAnggota = 1 + count($anggotaValid);
+        if ($totalAnggota > 5) {
+            return redirect()->back()->withInput()->with('error', 'Jumlah anggota kelompok maksimal 5 mahasiswa (1 Ketua + 4 Anggota).');
+        }
+
+        // 3. Database Transaction
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // 1. Simpan kelompok baru
         $this->kelompokModel->insert([
-            'namaKelompok'  => $namaKelompok,
-            'tahunPeriode'  => $tahunPeriode,
-            'nimKetua'      => $mhs['nim'],
-            'jumlahAnggota' => $totalAnggota,
+            'id_user'        => $idPembimbing,
+            'nama_kelompok'  => $namaKelompok,
+            'tahun_periode'  => $tahunPeriode,
+            'nim_ketua'      => $mhs['nim'],
+            'jumlah_anggota' => $totalAnggota,
         ]);
-        $newIdKelompok = $this->kelompokModel->getInsertID();
+        $newIdKelompok = (int) $this->kelompokModel->getInsertID();
 
-        // 2. Update ketua kelompok di tabel users: isi id_kelompok & ubah role menjadi 'Ketua'
-        $this->userModel->update($mhs['id_user'], [
+        // Pembuat kelompok otomatis menjadi Ketua
+        $this->userModel->update((int) $mhs['id_user'], [
             'id_kelompok' => $newIdKelompok,
             'role'        => 'Ketua',
         ]);
 
-        // 3. Update seluruh anggota yang dipilih di tabel users: isi id_kelompok
-        foreach ($nimValid as $calon) {
-            $this->userModel->update($calon['id_user'], [
+        // Kunci id_kelompok seluruh anggota terpilih
+        foreach ($anggotaValid as $calon) {
+            $this->userModel->update((int) $calon['id_user'], [
                 'id_kelompok' => $newIdKelompok,
+                'role'        => 'Member',
             ]);
         }
 
         $db->transComplete();
 
         if ($db->transStatus() === false) {
-            return redirect()->back()->withInput()->with('error', 'Gagal membentuk kelompok. Silakan coba kembali.');
+            return redirect()->back()->withInput()->with('error', 'Gagal membentuk kelompok PKM. Silakan coba lagi.');
         }
 
-        // Perbarui sesi aktif
         session()->set([
             'role'        => 'Ketua',
             'id_kelompok' => $newIdKelompok,
-            'idKelompok'  => $newIdKelompok,
         ]);
 
-        return redirect()->to(base_url('mahasiswa/kelompok'))->with('success', 'Kelompok PKM berhasil dibentuk! Status Anda kini adalah Ketua Kelompok.');
+        return redirect()->to(base_url('mahasiswa/kelompok'))
+                         ->with('success', "Kelompok {$namaKelompok} berhasil dibentuk bersama Dosen Pembimbing {$quotaInfo['pembimbing']['nama_lengkap']}. Status Anda kini adalah Ketua Kelompok.");
     }
 
     /**
-     * Menambahkan Anggota Baru ke Kelompok (Method: tambahAnggota())
+     * Menambahkan Anggota Tambahan oleh Ketua Kelompok
      */
     public function tambahAnggota()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'];
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
-
-        if (! in_array($rawRole, ['Ketua', 'Ketua Kelompok'], true) || empty($idKelompok)) {
-            return redirect()->to(base_url('mahasiswa/kelompok'))->with('error', 'Hanya Ketua Kelompok yang berwenang menambahkan anggota.');
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua' || empty($mhs['id_kelompok'])) {
+            return redirect()->to(base_url('mahasiswa/kelompok'))
+                             ->with('error', 'Hanya Ketua Kelompok yang dapat menambahkan anggota.');
         }
 
-        $nim = trim((string) $this->request->getPost('nim'));
-        if (empty($nim)) {
-            return redirect()->back()->with('error', 'Silakan pilih mahasiswa yang akan diundang.');
+        $idKelompok = (int) $mhs['id_kelompok'];
+        $nim        = trim((string) $this->request->getPost('nim'));
+
+        if ($nim === '') {
+            return redirect()->back()->with('error', 'Silakan pilih mahasiswa yang akan ditambahkan.');
         }
 
         $calon = $this->userModel->findByNim($nim);
-        if (! $calon || ! empty($calon['id_kelompok']) || $calon['role'] === 'Ketua') {
-            return redirect()->back()->with('error', 'Mahasiswa tersebut tidak dapat ditambahkan sebagai anggota (sudah memiliki kelompok, tidak terdaftar, atau terdaftar sebagai Ketua).');
+        if (! $calon || ! empty($calon['id_kelompok']) || $calon['role'] !== 'Member' || $calon['status_akun'] !== 'Aktif') {
+            return redirect()->back()->with('error', 'Mahasiswa tidak dapat ditambahkan (sudah berkelompok atau tidak berstatus Member aktif).');
         }
 
         $currentAnggota = $this->userModel->getAnggotaByKelompok($idKelompok);
@@ -267,174 +279,392 @@ class MahasiswaController extends BaseController
             return redirect()->back()->with('error', 'Kelompok sudah mencapai batas maksimal 5 mahasiswa.');
         }
 
-        // Update mahasiswa di tabel users
-        $this->userModel->update($calon['id_user'], [
-            'id_kelompok' => $idKelompok,
-        ]);
+        $this->userModel->update((int) $calon['id_user'], ['id_kelompok' => $idKelompok]);
+        $this->kelompokModel->update($idKelompok, ['jumlah_anggota' => count($currentAnggota) + 1]);
 
-        // Update jumlah anggota di tabel kelompok_pkm
-        $this->kelompokModel->update($idKelompok, [
-            'jumlahAnggota' => count($currentAnggota) + 1,
-        ]);
-
-        return redirect()->to(base_url('mahasiswa/kelompok'))->with('success', 'Mahasiswa ' . esc($calon['namaMahasiswa']) . ' berhasil ditambahkan ke dalam kelompok.');
+        return redirect()->to(base_url('mahasiswa/kelompok'))
+                         ->with('success', "Mahasiswa {$calon['nama_lengkap']} berhasil ditambahkan ke kelompok.");
     }
 
-    /**
-     * Formulir Input Proposal PKM
-     */
+    // ========================================================================
+    // HALAMAN PROPOSAL (2 BAGIAN: PROPOSAL AWAL & KELOLA SURAT REVISI + FINAL DRIVE)
+    // ========================================================================
+
     public function proposal()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'] ?? 'Ketua';
-        $roleView = $this->getRoleViewLabel($rawRole);
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
-
-        $kelompok    = null;
-        $proposal    = null;
-        $hasProposal = false;
-
-        if (! empty($idKelompok)) {
-            $kelompok = $this->kelompokModel->find($idKelompok);
-            $proposal = $this->proposalModel->findByKelompokId((int) $idKelompok);
-            if ($proposal) {
-                $hasProposal = true;
-            }
+        $mhs        = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua') {
+            return redirect()->to(base_url('mahasiswa/tracking'))
+                             ->with('error', 'Menu Pengajuan & Revisi khusus dikelola oleh Ketua Kelompok. Anda dapat memantau status proposal di halaman Tracking Status.');
         }
 
-        $data = [
-            'title'       => 'Input Proposal PKM | SIPKM-DKKA',
-            'pageHeader'  => 'Input Proposal PKM',
-            'role'        => $roleView,
-            'activeMenu'  => 'proposal',
-            'userName'    => $mhs['namaMahasiswa'],
-            'mahasiswa'   => $mhs,
-            'kelompok'    => $kelompok,
-            'proposal'    => $proposal,
-            'hasProposal' => $hasProposal,
-        ];
+        $idKelompok = $mhs['id_kelompok'] ?? null;
 
-        return view('mahasiswa/proposal', $data);
+        $kelompok = null;
+        $proposal = null;
+
+        if (! empty($idKelompok)) {
+            $kelompok = $this->kelompokModel->findDetailById((int) $idKelompok);
+            $proposal = $this->proposalModel->getDualTrackingByKelompok((int) $idKelompok);
+        }
+
+        return view('mahasiswa/proposal', [
+            'title'        => 'Kelola Proposal & Revisi Final | SIPKM-DKKA',
+            'pageHeader'   => 'Pengajuan Proposal & Pengesahan Revisi PKM',
+            'role'         => $mhs['role'] ?? 'Member',
+            'is_ketua'     => ($mhs['role'] ?? '') === 'Ketua',
+            'activeMenu'   => 'proposal',
+            'userName'     => $mhs['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'mahasiswa'    => $mhs,
+            'has_kelompok' => ! empty($kelompok),
+            'has_proposal' => ! empty($proposal),
+            'kelompok'     => $kelompok,
+            'proposal'     => $proposal,
+        ]);
     }
 
     /**
-     * Memproses Pengajuan Proposal
+     * Bagian 1: Simpan / Perbarui Proposal Awal Google Docs (Khusus Ketua)
      */
     public function kirimProposal()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'];
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
-
-        if (! in_array($rawRole, ['Ketua', 'Ketua Kelompok'], true) || empty($idKelompok)) {
-            return redirect()->to(base_url('mahasiswa/proposal'))->with('error', 'Hanya Ketua Kelompok yang dapat mengajukan atau memperbarui proposal.');
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua' || empty($mhs['id_kelompok'])) {
+            return redirect()->to(base_url('mahasiswa/proposal'))
+                             ->with('error', 'Hanya Ketua Kelompok yang dapat mengajukan atau mengubah proposal.');
         }
 
-        $rules = [
-            'jenisPKM'         => 'required',
-            'judulProposal'    => 'required|min_length[10]|max_length[250]',
-            'tautanGoogleDocs' => 'required|valid_url',
-        ];
+        $idKelompok       = (int) $mhs['id_kelompok'];
+        $jenisPkm         = trim((string) ($this->request->getPost('jenis_pkm') ?? $this->request->getPost('jenisPKM') ?? ''));
+        $judulProposal    = trim((string) ($this->request->getPost('judul_proposal') ?? $this->request->getPost('judulProposal') ?? ''));
+        $tautanGoogleDocs = trim((string) ($this->request->getPost('tautan_google_docs') ?? $this->request->getPost('tautanGoogleDocs') ?? ''));
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon lengkapi seluruh kolom formulir proposal dengan benar.');
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'jenis_pkm'          => 'required|max_length[50]',
+            'judul_proposal'     => 'required|min_length[10]|max_length[255]',
+            'tautan_google_docs' => 'required|valid_url',
+        ]);
+
+        if (! $validation->run([
+            'jenis_pkm'          => $jenisPkm,
+            'judul_proposal'     => $judulProposal,
+            'tautan_google_docs' => $tautanGoogleDocs,
+        ])) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
         }
 
-        $tautanGoogleDocs = trim($this->request->getPost('tautanGoogleDocs'));
-
-        if (! $this->validasiTautan($tautanGoogleDocs)) {
-            return redirect()->back()->withInput()->with('error', 'Tautan berkas wajib diawali dengan https://docs.google.com/ atau https://drive.google.com/.');
+        if (! $this->isValidGoogleUrl($tautanGoogleDocs)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Tautan proposal wajib menggunakan Google Docs/Drive resmi (https://docs.google.com/... atau https://drive.google.com/...).');
         }
 
-        $proposalLama = $this->proposalModel->findByKelompokId((int) $idKelompok);
-
-        $proposalData = [
-            'idKelompok'       => (int) $idKelompok,
-            'judulProposal'    => trim($this->request->getPost('judulProposal')),
-            'jenisPKM'         => trim($this->request->getPost('jenisPKM')),
-            'tautanGoogleDocs' => $tautanGoogleDocs,
-            'statusProposal'   => 'Diunggah',
-            'tglUnggah'        => date('Y-m-d'),
-        ];
-
-        if ($proposalLama) {
-            $this->proposalModel->update($proposalLama['idProposal'], $proposalData);
-            $msg = 'Berkas proposal berhasil diperbarui!';
+        $existing = $this->proposalModel->findByKelompokId($idKelompok);
+        if ($existing) {
+            $updateData = [
+                'judul_proposal'     => $judulProposal,
+                'jenis_pkm'          => $jenisPkm,
+                'tautan_google_docs' => $tautanGoogleDocs,
+            ];
+            if ($existing['status_proposal'] === 'Diunggah') {
+                $updateData['tgl_unggah'] = date('Y-m-d');
+            }
+            $this->proposalModel->update((int) $existing['id_proposal'], $updateData);
+            $msg = 'Data tautan Proposal Awal berhasil diperbarui.';
         } else {
-            $this->proposalModel->insert($proposalData);
-            $msg = 'Proposal PKM berhasil diajukan! Status usulan: Diunggah.';
+            $this->proposalModel->insert([
+                'id_kelompok'        => $idKelompok,
+                'judul_proposal'     => $judulProposal,
+                'jenis_pkm'          => $jenisPkm,
+                'tautan_google_docs' => $tautanGoogleDocs,
+                'status_proposal'    => 'Diunggah',
+                'tgl_unggah'         => date('Y-m-d'),
+            ]);
+            $msg = 'Proposal awal berhasil diunggah dengan status Diunggah.';
         }
 
         return redirect()->to(base_url('mahasiswa/tracking'))->with('success', $msg);
     }
 
-    protected function validasiTautan(string $url): bool
+    /**
+     * Bagian 2A: Ajukan Pengesahan TTD Surat Revisi Digital ke Dosen Pembimbing (Khusus Ketua)
+     */
+    public function ajukanTtdPembimbing()
     {
-        return (bool) preg_match('/^https:\/\/(docs|drive)\.google\.com\/.+/i', $url);
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua' || empty($mhs['id_kelompok'])) {
+            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengajukan TTD ke Dosen Pembimbing.');
+        }
+
+        $proposal = $this->proposalModel->findByKelompokId((int) $mhs['id_kelompok']);
+        if (! $proposal) {
+            return redirect()->back()->with('error', 'Kelompok belum memiliki proposal.');
+        }
+
+        $peninjauan = $this->peninjauanModel->findByProposalId((int) $proposal['id_proposal']);
+        if (! $peninjauan || $peninjauan['status_surat_revisi'] !== 'Tersedia') {
+            return redirect()->back()->with('error', 'Surat Revisi Digital hanya dapat diajukan ke Pembimbing apabila Dosen Peninjau sudah mengirim hasil review (status: Tersedia).');
+        }
+
+        $this->peninjauanModel->update((int) $peninjauan['id_peninjauan'], [
+            'status_surat_revisi' => 'Menunggu TTD Pembimbing',
+        ]);
+
+        return redirect()->to(base_url('mahasiswa/proposal'))
+                         ->with('success', 'Pengajuan pengesahan Surat Revisi Digital berhasil dikirim ke Dosen Pembimbing.');
     }
 
     /**
-     * Halaman Tracking Status Proposal & 2 Card Catatan
+     * Bagian 2B: Cetak / Download PDF Surat Revisi Resmi DKKA Ber-TTD Pembimbing
      */
-    public function tracking()
+    public function cetakPdfSuratRevisi()
     {
-        $mhs = $this->getMahasiswaAktif();
-        $rawRole = session()->get('role') ?? $mhs['role'] ?? 'Ketua';
-        $roleView = $this->getRoleViewLabel($rawRole);
-        $idKelompok = $mhs['id_kelompok'] ?? $mhs['idKelompok'];
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || empty($mhs['id_kelompok'])) {
+            return redirect()->to(base_url('mahasiswa/proposal'))->with('error', 'Anda belum tergabung dalam kelompok.');
+        }
 
-        $kelompok       = null;
-        $proposal       = null;
-        $peninjauan     = null;
-        $dosen          = null;
-        $statusProposal = 'Diunggah';
+        $tracking = $this->proposalModel->getDualTrackingByKelompok((int) $mhs['id_kelompok']);
+        if (! $tracking || ($tracking['status_surat_revisi'] ?? '') !== 'Disetujui & Ber-TTD') {
+            return redirect()->to(base_url('mahasiswa/proposal'))
+                             ->with('error', 'Surat Revisi hanya dapat diunduh setelah disahkan & ditandatangani oleh Dosen Pembimbing.');
+        }
+
+        $anggota = $this->userModel->getAnggotaByKelompok((int) $mhs['id_kelompok']);
+        $html    = view('pdf/surat_revisi', [
+            'tracking' => $tracking,
+            'anggota'  => $anggota,
+        ]);
+
+        // Gunakan Dompdf jika library tersedia di vendor/, fallback ke tampilan Print-Ready PDF jika belum di-require
+        if (class_exists(\Dompdf\Dompdf::class)) {
+            $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false, 'isHtml5ParserEnabled' => true]);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->render();
+
+            $filename = 'Surat_Revisi_PKM_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $tracking['nama_kelompok']) . '.pdf';
+
+            return $this->response
+                ->setHeader('Content-Type', 'application/pdf')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+                ->setBody($dompdf->output());
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/html; charset=UTF-8')
+            ->setBody($html);
+    }
+
+    /**
+     * Bagian 2C: Kirim Link Folder Google Drive Revisi Final ke Admin DKKA (Khusus Ketua)
+     */
+    public function kirimRevisiFinalDrive()
+    {
+        $mhs = $this->syncMahasiswaSession();
+        if (! $mhs || $mhs['role'] !== 'Ketua' || empty($mhs['id_kelompok'])) {
+            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengumpulkan tautan Revisi Final.');
+        }
+
+        $proposal = $this->proposalModel->findByKelompokId((int) $mhs['id_kelompok']);
+        if (! $proposal) {
+            return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
+        }
+
+        $peninjauan = $this->peninjauanModel->findByProposalId((int) $proposal['id_proposal']);
+        if (! $peninjauan || $peninjauan['status_surat_revisi'] !== 'Disetujui & Ber-TTD') {
+            return redirect()->back()->with('error', 'Link Folder Drive Revisi Final baru dapat dikumpulkan setelah Surat Revisi ber-TTD Pembimbing.');
+        }
+
+        if (in_array($proposal['status_proposal'], ['Layak', 'Tidak Layak'], true)) {
+            return redirect()->back()->with('error', 'Proposal sudah ditetapkan kelayakan akhirnya dan tidak dapat diubah lagi.');
+        }
+
+        $tautanFinal = trim((string) ($this->request->getPost('tautan_revisi_final') ?? ''));
+        $validation  = \Config\Services::validation();
+        $validation->setRules([
+            'tautan_revisi_final' => 'required|valid_url',
+        ]);
+
+        if (! $validation->run(['tautan_revisi_final' => $tautanFinal])) {
+            return redirect()->back()->withInput()->with('error', 'Mohon masukkan tautan URL Folder Google Drive yang valid.');
+        }
+
+        if (! $this->isValidGoogleUrl($tautanFinal, true)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Tautan Revisi Final wajib berupa tautan Google Drive resmi (https://drive.google.com/...).');
+        }
+
+        $this->proposalModel->update((int) $proposal['id_proposal'], [
+            'tautan_revisi_final' => $tautanFinal,
+            'tgl_unggah_revisi'   => date('Y-m-d'),
+            'status_proposal'     => 'Revisi Final Diunggah',
+        ]);
+
+        return redirect()->to(base_url('mahasiswa/tracking'))
+                         ->with('success', 'Link Folder Google Drive Revisi Final berhasil dikirim ke Admin DKKA! Status proposal kini: Revisi Final Diunggah.');
+    }
+
+    /**
+     * Halaman Dual Tracking Status (Jalur 1: Status Proposal & Jalur 2: Pengesahan Surat Revisi)
+     */
+    public function lihatTrackingProposal()
+    {
+        $mhs        = $this->syncMahasiswaSession();
+        $idKelompok = $mhs['id_kelompok'] ?? null;
+
+        $kelompok = null;
+        $tracking = null;
+        $anggota  = [];
 
         if (! empty($idKelompok)) {
-            $kelompok = $this->kelompokModel->find($idKelompok);
-            $proposal = $this->proposalModel->findByKelompokId((int) $idKelompok);
-
-            if ($proposal) {
-                $statusProposal = $proposal['statusProposal'] ?? 'Diunggah';
-
-                $peninjauan = $this->peninjauanModel->findByProposalId((int) $proposal['idProposal']);
-                if ($peninjauan && ! empty($peninjauan['id_user'])) {
-                    $dosen = $this->userModel->findByUserId((int) $peninjauan['id_user']);
-                }
-            }
+            $kelompok = $this->kelompokModel->findDetailById((int) $idKelompok);
+            $tracking = $this->proposalModel->getDualTrackingByKelompok((int) $idKelompok);
+            $anggota  = $this->userModel->getAnggotaByKelompok((int) $idKelompok);
         }
 
-        if (! $peninjauan) {
-            $peninjauan = [
-                'idPeninjauan'        => null,
-                'tglPenugasan'        => '-',
-                'tglSelesaiTinjau'    => null,
-                'catatanAdministrasi' => null,
-                'catatanSubstansi'    => null,
-                'tautanRekapDrive'    => null,
-            ];
-        }
-
-        if (! $dosen) {
-            $dosen = [
-                'namaDosen' => 'Belum Diplotting DKKA',
-                'nipDosen'  => '-',
-            ];
-        }
-
-        $data = [
-            'title'          => 'Tracking Status Proposal | SIPKM-DKKA',
-            'pageHeader'     => 'Tracking Status Proposal',
-            'role'           => $roleView,
+        return view('mahasiswa/tracking', [
+            'title'          => 'Dual Tracking Status Proposal | SIPKM-DKKA',
+            'pageHeader'     => 'Tracking Status Proposal & Pengesahan Surat Revisi',
+            'role'           => $mhs['role'] ?? 'Member',
+            'is_ketua'       => ($mhs['role'] ?? '') === 'Ketua',
             'activeMenu'     => 'tracking',
-            'userName'       => $mhs['namaMahasiswa'],
+            'userName'       => $mhs['nama_lengkap'] ?? session()->get('nama_lengkap'),
             'mahasiswa'      => $mhs,
-            'kelompok'       => $kelompok ?? ['namaKelompok' => 'Belum Berkelompok'],
-            'proposal'       => $proposal ?? ['jenisPKM' => 'PKM', 'judulProposal' => 'Belum Mengajukan Proposal', 'tglUnggah' => '-', 'tautanGoogleDocs' => '#'],
-            'statusProposal' => $statusProposal,
-            'peninjauan'     => $peninjauan,
-            'dosen'          => $dosen,
-        ];
+            'has_kelompok'   => ! empty($kelompok),
+            'has_proposal'   => ! empty($tracking),
+            'kelompok'       => $kelompok,
+            'tracking'       => $tracking,
+            'daftar_anggota' => $anggota,
+            'status_proposal'      => $tracking['status_proposal'] ?? 'Belum Diunggah',
+            'status_surat_revisi'  => $tracking['status_surat_revisi'] ?? 'Belum Ada',
+        ]);
+    }
 
-        return view('mahasiswa/tracking', $data);
+    /**
+     * Builder HTML Print-Ready & Dompdf-Ready untuk Surat Revisi Digital Resmi DKKA
+     */
+    private function buildSuratRevisiHtml(array $tracking, array $anggota): string
+    {
+        $namaKelompok    = esc($tracking['nama_kelompok'] ?? '-');
+        $periode         = esc($tracking['tahun_periode'] ?? date('Y'));
+        $judulProposal   = esc($tracking['judul_proposal'] ?? '-');
+        $jenisPkm        = esc($tracking['jenis_pkm'] ?? '-');
+        $namaKetua       = esc($tracking['nama_ketua'] ?? '-');
+        $nimKetua        = esc($tracking['nim_ketua'] ?? '-');
+        $namaPeninjau    = esc($tracking['nama_peninjau'] ?? '-');
+        $nipPeninjau     = esc($tracking['nip_peninjau'] ?? '-');
+        $namaPembimbing  = esc($tracking['nama_pembimbing'] ?? '-');
+        $nipPembimbing   = esc($tracking['nip_pembimbing'] ?? '-');
+        $catatanAdmin    = nl2br(esc($tracking['catatan_administrasi'] ?? '-'));
+        $catatanSubs     = nl2br(esc($tracking['catatan_substansi'] ?? '-'));
+        $tglSelesai      = esc($tracking['tgl_selesai_tinjau'] ?? '-');
+        $tglTtd          = esc($tracking['tgl_ttd_pembimbing'] ?? '-');
+        $ttdSrc          = esc($tracking['ttd_pembimbing'] ?? '');
+
+        $anggotaRows = '';
+        $no          = 1;
+        foreach ($anggota as $ang) {
+            $anggotaRows .= '<tr>'
+                . '<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' . $no++ . '</td>'
+                . '<td style="border:1px solid #cbd5e1;padding:6px;">' . esc($ang['nim'] ?? '-') . '</td>'
+                . '<td style="border:1px solid #cbd5e1;padding:6px;">' . esc($ang['nama_lengkap'] ?? '-') . '</td>'
+                . '<td style="border:1px solid #cbd5e1;padding:6px;">' . esc($ang['program_studi'] ?? '-') . '</td>'
+                . '<td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">' . esc($ang['role'] ?? 'Member') . '</td>'
+                . '</tr>';
+        }
+
+        $ttdImgHtml = $ttdSrc !== ''
+            ? '<img src="' . $ttdSrc . '" alt="TTD Digital Pembimbing" style="max-height:95px;max-width:220px;display:block;margin:8px auto;">'
+            : '<div style="height:80px;"></div>';
+
+        return '<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Surat Revisi Digital PKM - ' . $namaKelompok . '</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 12pt; color: #1e293b; line-height: 1.45; margin: 0; padding: 24px; }
+  .header { text-align: center; border-bottom: 3px double #112842; padding-bottom: 10px; margin-bottom: 18px; }
+  .header h2 { margin: 0; font-size: 14pt; color: #112842; text-transform: uppercase; }
+  .header h3 { margin: 2px 0; font-size: 12pt; color: #112842; }
+  .header p { margin: 2px 0; font-size: 10pt; color: #475569; }
+  .title-box { text-align: center; margin-bottom: 16px; }
+  .title-box h4 { margin: 0; text-decoration: underline; font-size: 12.5pt; }
+  table.meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11pt; }
+  table.meta td { padding: 4px 6px; vertical-align: top; }
+  .card-box { border: 1px solid #94a3b8; border-radius: 6px; padding: 12px; margin-bottom: 14px; background: #f8fafc; }
+  .card-title { font-weight: bold; color: #112842; margin-bottom: 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+  .ttd-wrap { width: 100%; margin-top: 24px; text-align: right; }
+  .ttd-box { display: inline-block; width: 280px; text-align: center; }
+  .no-print { margin-bottom: 16px; padding: 10px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; font-family: sans-serif; font-size: 13px; }
+  @media print { .no-print { display: none; } body { padding: 0; } }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <strong>Dokumen Siap Cetak / Simpan PDF:</strong> Klik tombol <em>Cetak / Simpan PDF</em> lalu pilih tujuan <strong>Save as PDF</strong>.
+    <button onclick="window.print()" style="margin-left:10px;padding:6px 14px;background:#112842;color:#fff;border:none;border-radius:4px;cursor:pointer;">Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="header">
+    <h2>Universitas Budi Luhur</h2>
+    <h3>Direktorat Kemahasiswaan dan Karir Alumni (DKKA)</h3>
+    <p>Jl. Ciledug Raya, Petukangan Utara, Jakarta Selatan 12260 — Sistem Informasi Pengelolaan PKM (SIPKM-DKKA)</p>
+  </div>
+
+  <div class="title-box">
+    <h4>SURAT PENGESAHAN HASIL REVISI PROPOSAL PKM</h4>
+    <div style="font-size:10.5pt;">Periode Akademik ' . $periode . '</div>
+  </div>
+
+  <table class="meta">
+    <tr><td style="width:180px;"><strong>Nama Kelompok</strong></td><td>: ' . $namaKelompok . '</td></tr>
+    <tr><td><strong>Skema / Bidang PKM</strong></td><td>: ' . $jenisPkm . '</td></tr>
+    <tr><td><strong>Judul Proposal</strong></td><td>: ' . $judulProposal . '</td></tr>
+    <tr><td><strong>Ketua Kelompok</strong></td><td>: ' . $namaKetua . ' (NIM: ' . $nimKetua . ')</td></tr>
+    <tr><td><strong>Dosen Peninjau</strong></td><td>: ' . $namaPeninjau . ' (NIP: ' . $nipPeninjau . ') &mdash; Tgl Tinjau: ' . $tglSelesai . '</td></tr>
+    <tr><td><strong>Dosen Pembimbing</strong></td><td>: ' . $namaPembimbing . ' (NIP: ' . $nipPembimbing . ')</td></tr>
+  </table>
+
+  <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10.5pt;">
+    <thead>
+      <tr style="background:#e2e8f0;">
+        <th style="border:1px solid #cbd5e1;padding:6px;width:40px;">No</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;">NIM</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;">Nama Mahasiswa</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;">Program Studi</th>
+        <th style="border:1px solid #cbd5e1;padding:6px;">Peran</th>
+      </tr>
+    </thead>
+    <tbody>' . $anggotaRows . '</tbody>
+  </table>
+
+  <div class="card-box">
+    <div class="card-title">Card 1 — Catatan Evaluasi Administrasi</div>
+    <div>' . $catatanAdmin . '</div>
+  </div>
+
+  <div class="card-box">
+    <div class="card-title">Card 2 — Catatan Evaluasi Substansi</div>
+    <div>' . $catatanSubs . '</div>
+  </div>
+
+  <p style="font-size:11pt;">
+    Berdasarkan pemeriksaan dokumen Google Docs hasil perbaikan tim mahasiswa terhadap catatan evaluasi di atas, proposal ini dinyatakan <strong>telah direvisi dan disetujui</strong> untuk dikumpulkan sebagai berkas Revisi Final ke DKKA Universitas Budi Luhur.
+  </p>
+
+  <div class="ttd-wrap">
+    <div class="ttd-box">
+      <div>Jakarta, ' . $tglTtd . '</div>
+      <div><strong>Dosen Pembimbing PKM,</strong></div>
+      ' . $ttdImgHtml . '
+      <div style="font-weight:bold;text-decoration:underline;">' . $namaPembimbing . '</div>
+      <div style="font-size:10.5pt;">NIP. ' . $nipPembimbing . '</div>
+    </div>
+  </div>
+</body>
+</html>';
     }
 }

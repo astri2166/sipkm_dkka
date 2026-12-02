@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Filters\RoleFilter;
 use App\Models\UserModel;
 
 class AuthController extends BaseController
@@ -14,20 +15,19 @@ class AuthController extends BaseController
     }
 
     /**
-     * Menampilkan halaman login (GET)
+     * Halaman Login (GET)
      */
     public function login()
     {
-        // Jika sudah login, redirect otomatis ke dashboard sesuai role
-        if (session()->get('isLoggedIn')) {
-            return $this->redirectByRole(session()->get('role'));
+        if (session()->get('logged_in') || session()->get('isLoggedIn')) {
+            return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('public/login');
+        return view('auth/login');
     }
 
     /**
-     * Memproses verifikasi kredensial login (POST)
+     * Verifikasi Kredensial Login ke Tabel users (POST)
      */
     public function verifikasiLogin()
     {
@@ -40,152 +40,127 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Silakan isi username/email dan password.');
         }
 
-        $loginInput = trim($this->request->getPost('username'));
-        $password   = $this->request->getPost('password');
+        $loginInput = trim((string) $this->request->getPost('username'));
+        $password   = (string) $this->request->getPost('password');
 
-        // Cari user di tabel users berdasarkan username ATAU email
         $user = $this->userModel->findByLogin($loginInput);
 
         if (! $user || ! password_verify($password, $user['password'])) {
             return redirect()->back()->withInput()->with('error', 'Username/Email atau password yang Anda masukkan salah.');
         }
 
-        // Cek status akun
-        if (($user['status_akun'] ?? $user['statusAkun']) !== 'Aktif') {
-            return redirect()->back()->withInput()->with('error', 'Akun Anda dinonaktifkan. Silakan hubungi Administrator DKKA.');
+        if ($user['status_akun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Akun Anda berstatus nonaktif. Silakan hubungi Administrator DKKA.');
         }
 
-        // Simpan data user ke dalam session dengan kompatibilitas alias penuh
         $sessionData = [
             'id_user'       => (int) $user['id_user'],
-            'idUser'        => (int) $user['id_user'],
             'username'      => $user['username'],
             'email'         => $user['email'],
             'nama_lengkap'  => $user['nama_lengkap'],
-            'namaUser'      => $user['nama_lengkap'],
             'role'          => $user['role'],
             'id_kelompok'   => $user['id_kelompok'] ? (int) $user['id_kelompok'] : null,
-            'idKelompok'    => $user['id_kelompok'] ? (int) $user['id_kelompok'] : null,
-            'nim'           => $user['nim'] ?? null,
-            'nip'           => $user['nip'] ?? null,
-            'program_studi' => $user['program_studi'] ?? null,
-            'programStudi'  => $user['program_studi'] ?? null,
-            'jabatan'       => $user['jabatan'] ?? null,
+            'nim'           => $user['nim'],
+            'nip'           => $user['nip'],
+            'program_studi' => $user['program_studi'],
+            'jabatan'       => $user['jabatan'],
+            'logged_in'     => true,
             'isLoggedIn'    => true,
-
-            // Alias kompatibilitas frontend view (agar seluruh layout & view lama 100% normal)
-            'idMahasiswa'   => (int) $user['id_user'],
-            'idDosen'       => (int) $user['id_user'],
-            'idAdmin'       => (int) $user['id_user'],
-            'namaMahasiswa' => $user['nama_lengkap'],
-            'namaDosen'     => $user['nama_lengkap'],
-            'namaAdmin'     => $user['nama_lengkap'],
-            'nipAdmin'      => $user['nip'] ?? null,
-            'nipDosen'      => $user['nip'] ?? null,
         ];
 
+        session()->regenerate(true);
         session()->set($sessionData);
-        session()->setFlashdata('success', 'Selamat datang kembali, ' . esc($user['nama_lengkap'] ?: $user['username']) . '!');
+        session()->setFlashdata('success', 'Selamat datang kembali, ' . esc($user['nama_lengkap']) . '!');
 
-        return $this->redirectByRole($user['role']);
+        return redirect()->to(RoleFilter::dashboardUrlByRole($user['role']));
     }
 
     /**
-     * Menampilkan formulir pendaftaran mahasiswa mandiri (GET)
+     * Formulir Registrasi Mahasiswa (GET)
      */
     public function register()
     {
-        if (session()->get('isLoggedIn')) {
-            return $this->redirectByRole(session()->get('role'));
+        if (session()->get('logged_in') || session()->get('isLoggedIn')) {
+            return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('public/register');
+        return view('auth/register');
     }
 
     /**
-     * Memproses registrasi mahasiswa baru (POST)
-     * Langsung 1x INSERT ke tabel users tanpa no_whatsapp
+     * Proses Registrasi Mahasiswa Baru (POST)
+     * 1x INSERT ke tabel users sesuai peran pilihan (Ketua atau Member), id_kelompok = NULL, tanpa no_whatsapp
      */
     public function prosesRegister()
     {
         $rules = [
-            'nim'      => 'required|max_length[20]|is_unique[users.nim]',
-            'username' => 'required|min_length[3]|max_length[50]|is_unique[users.username]',
-            'email'    => 'required|valid_email|max_length[100]|is_unique[users.email]',
-            'password' => 'required|min_length[6]',
-            'role'     => 'required|in_list[Ketua,Member,Ketua Kelompok,Anggota Kelompok]',
+            'role'          => 'required|in_list[Ketua,Member]',
+            'nim'           => 'required|max_length[20]|is_unique[users.nim]',
+            'nama_lengkap'  => 'required|min_length[3]|max_length[100]',
+            'program_studi' => 'required|max_length[100]',
+            'email'         => 'required|valid_email|max_length[100]|is_unique[users.email]',
+            'username'      => 'required|min_length[3]|max_length[50]|is_unique[users.username]',
+            'password'      => 'required|min_length[6]',
         ];
 
         $messages = [
-            'nim' => [
-                'is_unique' => 'NIM tersebut sudah terdaftar di sistem.',
+            'role'     => [
+                'required' => 'Silakan pilih peran pendaftaran (Ketua Kelompok atau Anggota Kelompok).',
+                'in_list'  => 'Pilihan peran tidak valid.',
             ],
-            'username' => [
-                'is_unique' => 'Username ini sudah dipakai oleh pengguna lain.',
-            ],
-            'email' => [
-                'is_unique' => 'Email ini sudah terdaftar di sistem.',
-            ],
-            'role' => [
-                'required' => 'Silakan pilih peran akun (Ketua Kelompok atau Anggota Kelompok).',
-                'in_list'  => 'Pilihan peran akun tidak valid.',
-            ],
+            'nim'      => ['is_unique' => 'NIM tersebut sudah terdaftar di sistem.'],
+            'email'    => ['is_unique' => 'Email tersebut sudah terdaftar di sistem.'],
+            'username' => ['is_unique' => 'Username ini sudah dipakai oleh pengguna lain.'],
         ];
 
         if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $namaLengkap = trim((string) ($this->request->getPost('nama_lengkap') ?? $this->request->getPost('namaMahasiswa') ?? ''));
-        $prodi       = trim((string) ($this->request->getPost('program_studi') ?? $this->request->getPost('programStudi') ?? ''));
-        $roleInput   = trim((string) $this->request->getPost('role'));
-        $roleDb      = ($roleInput === 'Ketua' || $roleInput === 'Ketua Kelompok') ? 'Ketua' : 'Member';
+        $roleDipilih = trim((string) $this->request->getPost('role'));
 
-        if (empty($namaLengkap)) {
-            return redirect()->back()->withInput()->with('error', 'Nama lengkap mahasiswa wajib diisi.');
-        }
-
-        // Cukup 1x INSERT ke tabel users: role sesuai pilihan ('Ketua' atau 'Member'), id_kelompok = NULL, status_akun = 'Aktif'
-        $userData = [
-            'id_kelompok'   => null,
-            'username'      => trim($this->request->getPost('username')),
-            'email'         => trim($this->request->getPost('email')),
-            'password'      => password_hash($this->request->getPost('password'), PASSWORD_BCRYPT),
-            'nama_lengkap'  => $namaLengkap,
-            'role'          => $roleDb,
-            'nim'           => trim($this->request->getPost('nim')),
-            'nip'           => null,
-            'program_studi' => $prodi,
-            'jabatan'       => null,
-            'status_akun'   => 'Aktif',
-        ];
-
-        $inserted = $this->userModel->insert($userData);
+        $inserted = $this->userModel->insert([
+            'id_kelompok'     => null,
+            'username'        => trim((string) $this->request->getPost('username')),
+            'email'           => trim((string) $this->request->getPost('email')),
+            'password'        => password_hash((string) $this->request->getPost('password'), PASSWORD_BCRYPT),
+            'nama_lengkap'    => trim((string) $this->request->getPost('nama_lengkap')),
+            'role'            => $roleDipilih,
+            'nim'             => trim((string) $this->request->getPost('nim')),
+            'nip'             => null,
+            'program_studi'   => trim((string) $this->request->getPost('program_studi')),
+            'jabatan'         => null,
+            'kuota_bimbingan' => null,
+            'status_akun'     => 'Aktif',
+        ]);
 
         if (! $inserted) {
-            return redirect()->back()->withInput()->with('error', 'Terjadi kesalahan saat mendaftarkan akun. Silakan coba lagi.');
+            return redirect()->back()->withInput()->with('error', 'Gagal mendaftarkan akun mahasiswa. Silakan coba lagi.');
         }
 
-        session()->setFlashdata('success', 'Registrasi berhasil! Silakan masuk menggunakan username dan password Anda.');
-        return redirect()->to(base_url('login'));
+        $labelPeran = $roleDipilih === 'Ketua' ? 'Ketua Kelompok' : 'Anggota Kelompok';
+        $lanjutan   = $roleDipilih === 'Ketua'
+            ? 'Silakan masuk untuk membentuk kelompok PKM dan memilih Dosen Pembimbing.'
+            : 'Silakan masuk dan tunggu Ketua Kelompok mengundang NIM Anda ke dalam tim.';
+
+        return redirect()->to(base_url('login'))
+                         ->with('success', "Registrasi sebagai {$labelPeran} berhasil! {$lanjutan}");
     }
 
     /**
-     * Menampilkan formulir reset / lupa password (GET)
-     * Dapat diakses oleh seluruh peran akun: SuperAdmin, Admin, Dosen, Ketua, dan Member
+     * Halaman Lupa / Reset Password Publik (GET)
      */
     public function resetPassword()
     {
-        if (session()->get('isLoggedIn')) {
-            return $this->redirectByRole(session()->get('role'));
+        if (session()->get('logged_in') || session()->get('isLoggedIn')) {
+            return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('public/reset_password');
+        return view('auth/reset_password');
     }
 
     /**
-     * Memproses reset password akun (POST)
-     * Mengizinkan pencarian via Username, Email, NIM, atau NIP
+     * Proses Reset Password via Username, Email, NIM, atau NIP (POST)
      */
     public function prosesResetPassword()
     {
@@ -195,21 +170,7 @@ class AuthController extends BaseController
             'konfirmasi_password' => 'required|matches[password_baru]',
         ];
 
-        $messages = [
-            'identity' => [
-                'required' => 'Silakan masukkan Username, Email, NIM, atau NIP akun Anda.',
-            ],
-            'password_baru' => [
-                'required'   => 'Password baru wajib diisi.',
-                'min_length' => 'Password baru minimal terdiri dari 6 karakter.',
-            ],
-            'konfirmasi_password' => [
-                'required' => 'Konfirmasi password baru wajib diisi.',
-                'matches'  => 'Konfirmasi password tidak cocok dengan password baru.',
-            ],
-        ];
-
-        if (! $this->validate($rules, $messages)) {
+        if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -217,34 +178,27 @@ class AuthController extends BaseController
         $user     = $this->userModel->findByLoginOrIdentifier($identity);
 
         if (! $user) {
-            return redirect()->back()->withInput()->with('error', 'Akun dengan identitas "' . esc($identity) . '" tidak ditemukan dalam sistem SIPKM-DKKA.');
+            return redirect()->back()->withInput()->with('error', 'Akun dengan identitas "' . esc($identity) . '" tidak ditemukan.');
         }
 
-        if (($user['status_akun'] ?? $user['statusAkun']) !== 'Aktif') {
-            return redirect()->back()->withInput()->with('error', 'Akun tersebut saat ini berstatus nonaktif. Silakan hubungi Administrator DKKA.');
+        if ($user['status_akun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Akun tersebut sedang nonaktif. Hubungi Administrator DKKA.');
         }
 
-        $passwordBaru = (string) $this->request->getPost('password_baru');
-        $this->userModel->resetUserPassword((int) $user['id_user'], $passwordBaru);
-
-        $roleLabel = $user['role'];
-        if ($roleLabel === 'Member') $roleLabel = 'Anggota Kelompok';
-        if ($roleLabel === 'Ketua')  $roleLabel = 'Ketua Kelompok';
+        $this->userModel->resetUserPassword((int) $user['id_user'], (string) $this->request->getPost('password_baru'));
 
         return redirect()->to(base_url('login'))
-                         ->with('success', 'Password akun ' . esc($user['nama_lengkap']) . ' (' . esc($roleLabel) . ') berhasil direset! Silakan masuk menggunakan password baru.');
+                         ->with('success', 'Password akun ' . esc($user['nama_lengkap']) . ' (' . esc($user['role']) . ') berhasil direset!');
     }
 
     /**
-     * Memproses ganti password untuk pengguna yang sedang login (POST)
+     * Ganti Password untuk Pengguna yang Sedang Login (POST)
      */
     public function ubahPasswordLogin()
     {
-        if (! session()->get('isLoggedIn')) {
+        if (! (session()->get('logged_in') || session()->get('isLoggedIn'))) {
             return redirect()->to(base_url('login'));
         }
-
-        $idUser = (int) session()->get('id_user');
 
         $rules = [
             'password_lama'       => 'required',
@@ -252,70 +206,28 @@ class AuthController extends BaseController
             'konfirmasi_password' => 'required|matches[password_baru]',
         ];
 
-        $messages = [
-            'password_lama' => [
-                'required' => 'Password lama wajib diisi untuk verifikasi keamanan.',
-            ],
-            'password_baru' => [
-                'required'   => 'Password baru wajib diisi.',
-                'min_length' => 'Password baru minimal terdiri dari 6 karakter.',
-            ],
-            'konfirmasi_password' => [
-                'required' => 'Konfirmasi password baru wajib diisi.',
-                'matches'  => 'Konfirmasi password tidak cocok dengan password baru.',
-            ],
-        ];
-
-        if (! $this->validate($rules, $messages)) {
+        if (! $this->validate($rules)) {
             return redirect()->back()->with('error', implode('<br>', $this->validator->getErrors()));
         }
 
-        $user = $this->userModel->findByUserId($idUser);
-        if (! $user) {
-            return redirect()->back()->with('error', 'Data akun tidak ditemukan.');
+        $idUser = (int) session()->get('id_user');
+        $user   = $this->userModel->findByUserId($idUser);
+
+        if (! $user || ! password_verify((string) $this->request->getPost('password_lama'), $user['password'])) {
+            return redirect()->back()->with('error', 'Password lama tidak sesuai.');
         }
 
-        $passwordLama = (string) $this->request->getPost('password_lama');
-        if (! password_verify($passwordLama, $user['password'])) {
-            return redirect()->back()->with('error', 'Password lama yang Anda masukkan salah.');
-        }
+        $this->userModel->resetUserPassword($idUser, (string) $this->request->getPost('password_baru'));
 
-        $passwordBaru = (string) $this->request->getPost('password_baru');
-        $this->userModel->resetUserPassword($idUser, $passwordBaru);
-
-        return redirect()->back()->with('success', 'Password akun Anda berhasil diperbarui!');
+        return redirect()->back()->with('success', 'Password Anda berhasil diperbarui.');
     }
 
     /**
-     * Logout pengguna dan hancurkan sesi
+     * Logout & Hapus Sesi
      */
     public function logout()
     {
         session()->destroy();
         return redirect()->to(base_url('login'))->with('success', 'Anda telah berhasil keluar dari sistem SIPKM-DKKA.');
-    }
-
-    /**
-     * Helper redirect dashboard sesuai role
-     */
-    private function redirectByRole(string $role)
-    {
-        switch ($role) {
-            case 'SuperAdmin':
-            case 'Super Admin':
-                return redirect()->to(base_url('superadmin/dashboard'));
-            case 'Admin':
-                return redirect()->to(base_url('admin/dashboard'));
-            case 'Dosen':
-            case 'Dosen Peninjau':
-                return redirect()->to(base_url('dosen/dashboard'));
-            case 'Ketua':
-            case 'Member':
-            case 'Ketua Kelompok':
-            case 'Anggota Kelompok':
-                return redirect()->to(base_url('mahasiswa/dashboard'));
-            default:
-                return redirect()->to(base_url('login'));
-        }
     }
 }

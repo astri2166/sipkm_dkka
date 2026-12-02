@@ -2,11 +2,11 @@
 
 namespace App\Controllers;
 
-use App\Models\UserModel;
-use App\Models\KelompokPkmModel;
-use App\Models\ProposalPkmModel;
-use App\Models\PeninjauanProposalModel;
 use App\Models\InformasiLombaModel;
+use App\Models\KelompokPkmModel;
+use App\Models\PeninjauanProposalModel;
+use App\Models\ProposalPkmModel;
+use App\Models\UserModel;
 
 class AdminController extends BaseController
 {
@@ -26,77 +26,33 @@ class AdminController extends BaseController
     }
 
     /**
-     * Helper mendapatkan data Administrator DKKA aktif dari sesi login / database
-     */
-    private function getAdminAktif(): array
-    {
-        $idUser = session()->get('id_user') ?? session()->get('idUser');
-        $admin = null;
-
-        if ($idUser) {
-            $admin = $this->userModel->findByUserId((int) $idUser);
-        }
-
-        if (! $admin) {
-            $admin = $this->userModel->where('role', 'Admin')->first();
-            $admin = $this->userModel->formatUserAliases($admin);
-        }
-
-        if (! $admin) {
-            $admin = [
-                'idAdmin'   => 2,
-                'idUser'    => 2,
-                'id_user'   => 2,
-                'nipAdmin'  => '199205142018032002',
-                'namaAdmin' => 'Rina Kartika, S.E.',
-                'jabatan'   => 'Admin DKKA',
-                'role'      => 'Admin',
-            ];
-        }
-
-        return $admin;
-    }
-
-    /**
-     * Dashboard Utama Administrator DKKA
+     * Dashboard Utama Admin DKKA
      */
     public function dashboard()
     {
-        $admin = $this->getAdminAktif();
+        $admin = $this->getCurrentUser($this->userModel);
 
-        // Agregasi statistik operasional aktual dari 5 tabel database
         $stats = [
-            'totalProposal'  => $this->proposalModel->countAllResults(),
-            'proposalLayak'  => $this->proposalModel->where('statusProposal', 'Layak')->countAllResults(),
-            'totalKelompok'  => $this->kelompokModel->countAllResults(),
-            'totalMahasiswa' => $this->userModel->whereIn('role', ['Ketua', 'Member'])->where('status_akun', 'Aktif')->countAllResults(),
-            'totalDosen'     => $this->userModel->where('role', 'Dosen')->where('status_akun', 'Aktif')->countAllResults(),
-            'needPlotting'   => $this->proposalModel->where('statusProposal', 'Diunggah')->countAllResults(),
-            'totalLomba'     => $this->lombaModel->countAllResults(),
-            'totalPlotted'   => $this->peninjauanModel->countAllResults(),
+            'total_proposal'      => $this->proposalModel->countAllResults(),
+            'need_plotting'       => $this->proposalModel->where('status_proposal', 'Diunggah')->countAllResults(),
+            'sedang_ditinjau'     => $this->proposalModel->where('status_proposal', 'Sedang Ditinjau')->countAllResults(),
+            'perlu_revisi'        => $this->proposalModel->where('status_proposal', 'Perlu Revisi')->countAllResults(),
+            'revisi_final_masuk'  => $this->proposalModel->where('status_proposal', 'Revisi Final Diunggah')->countAllResults(),
+            'proposal_layak'      => $this->proposalModel->where('status_proposal', 'Layak')->countAllResults(),
+            'proposal_tidak_layak'=> $this->proposalModel->where('status_proposal', 'Tidak Layak')->countAllResults(),
+            'total_kelompok'      => $this->kelompokModel->countAllResults(),
+            'total_mahasiswa'     => $this->userModel->whereIn('role', ['Ketua', 'Member'])->where('status_akun', 'Aktif')->countAllResults(),
+            'total_dosen'         => $this->userModel->where('role', 'Dosen')->where('status_akun', 'Aktif')->countAllResults(),
+            'total_pembimbing'    => $this->userModel->where('role', 'Pembimbing')->where('status_akun', 'Aktif')->countAllResults(),
+            'total_lomba'         => $this->lombaModel->countAllResults(),
         ];
 
-        $statsProposalStatus = [
-            'menunggu' => (int) ($stats['needPlotting'] ?? 0),
-            'ditinjau' => $this->proposalModel->where('statusProposal', 'Sedang Ditinjau')->countAllResults(),
-            'layak'    => (int) ($stats['proposalLayak'] ?? 0),
-            'revisi'   => $this->proposalModel->whereIn('statusProposal', ['Sudah Ditinjau', 'Tidak Layak'])->countAllResults(),
-        ];
-
-        $masterTemplateUrl      = env('sipkm.templatePenilaianUrl', 'https://drive.google.com/drive/folders/1thAAeuQ7cBhFvA02yIUNgj34UhDxtOhy?usp=sharing');
-        $daftarLombaTerbaru     = $this->lombaModel->orderBy('idLomba', 'DESC')->findAll(4);
-        $daftarProposalPlotting = $this->proposalModel->getProposalDashboard(10);
-        $daftarDosen            = $this->userModel->getAllDosen();
-        $daftarDosenWithStats   = $this->userModel->getDosenWithStats();
-        $daftarKelompokRingkas  = $this->kelompokModel->getKelompokWithDetails();
-
-        // Hitung sebaran aktual seluruh 10 Bidang PKM Belmawa
-        $sebaranRaw = $this->proposalModel->select('jenisPKM, COUNT(*) as total')
-                                          ->groupBy('jenisPKM')
+        $sebaranRaw = $this->proposalModel->select('jenis_pkm, COUNT(*) AS total')
+                                          ->groupBy('jenis_pkm')
                                           ->findAll();
         $sebaranMap = [];
-        foreach ($sebaranRaw as $sr) {
-            $sebaranMap[strtoupper(trim($sr['jenisPKM']))] = (int) $sr['total'];
+        foreach ($sebaranRaw as $row) {
+            $sebaranMap[strtoupper(trim((string) $row['jenis_pkm']))] = (int) $row['total'];
         }
 
         $daftar10Skema = [
@@ -112,224 +68,322 @@ class AdminController extends BaseController
             'PKM-AI'  => ['nama' => 'Artikel Ilmiah', 'color' => '#475569'],
         ];
 
-        $totalProp = (int) ($stats['totalProposal'] ?? 0);
+        $totalProp       = (int) $stats['total_proposal'];
         $sebaran10Bidang = [];
         foreach ($daftar10Skema as $kode => $info) {
-            $cnt = 0;
-            foreach ($sebaranMap as $dbKode => $val) {
-                if ($dbKode === $kode || strpos($dbKode, $kode) !== false) {
-                    $cnt += $val;
-                }
-            }
-            $pct = $totalProp > 0 ? round(($cnt / $totalProp) * 100, 1) : 0;
+            $cnt = $sebaranMap[$kode] ?? 0;
             $sebaran10Bidang[] = [
                 'kode'       => $kode,
                 'nama'       => $info['nama'],
                 'color'      => $info['color'],
                 'total'      => $cnt,
-                'persentase' => $pct,
+                'persentase' => $totalProp > 0 ? round(($cnt / $totalProp) * 100, 1) : 0,
             ];
         }
 
-        $data = [
-            'title'                  => 'Dashboard Administrator DKKA | SIPKM-DKKA',
-            'pageHeader'             => 'Dashboard Admin DKKA',
-            'role'                   => 'Admin',
-            'activeMenu'             => 'dashboard',
-            'userName'               => $admin['namaAdmin'],
-            'stats'                  => $stats,
-            'masterTemplateUrl'      => $masterTemplateUrl,
-            'daftarLombaTerbaru'     => $daftarLombaTerbaru,
-            'daftarProposalPlotting' => $daftarProposalPlotting,
-            'daftarDosen'            => $daftarDosen,
-            'daftarDosenWithStats'   => $daftarDosenWithStats,
-            'daftarKelompokRingkas'  => $daftarKelompokRingkas,
-            'statsProposalStatus'    => $statsProposalStatus,
-            'sebaran10Bidang'        => $sebaran10Bidang,
-        ];
-
-        return view('admin/dashboard', $data);
+        return view('admin/dashboard', [
+            'title'                    => 'Dashboard Admin DKKA | SIPKM-DKKA',
+            'pageHeader'               => 'Dashboard Admin DKKA',
+            'role'                     => 'Admin',
+            'activeMenu'               => 'dashboard',
+            'userName'                 => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'stats'                    => $stats,
+            'sebaran_10_bidang'        => $sebaran10Bidang,
+            'daftar_proposal_plotting' => $this->proposalModel->getProposalDashboard(10),
+            'daftar_dosen'             => $this->userModel->getByRole('Dosen', true),
+            'daftar_dosen_with_stats'  => $this->userModel->getDosenWithStats(),
+            'daftar_pembimbing_kuota'  => $this->userModel->getPembimbingWithSisaKuota(),
+            'daftar_kelompok_ringkas'  => $this->kelompokModel->getKelompokWithDetails(),
+            'daftar_lomba_terbaru'     => $this->lombaModel->orderBy('id_lomba', 'DESC')->findAll(4),
+        ]);
     }
 
-    /**
-     * 1. Kelola Dosen Peninjau: Tampilkan Daftar Dosen & Beban Tugas
-     */
+    // ========================================================================
+    // 1. KELOLA DOSEN PENINJAU (role = 'Dosen')
+    // ========================================================================
+
     public function dosen()
     {
-        $admin = $this->getAdminAktif();
-        $daftarDosen = $this->userModel->getDosenWithStats();
+        $admin = $this->getCurrentUser($this->userModel);
 
-        $data = [
-            'title'       => 'Kelola Dosen Peninjau | SIPKM-DKKA',
-            'pageHeader'  => 'Manajemen Dosen Peninjau PKM',
-            'role'        => 'Admin',
-            'activeMenu'  => 'dosen',
-            'userName'    => $admin['namaAdmin'],
-            'daftarDosen' => $daftarDosen,
-        ];
-
-        return view('admin/dosen', $data);
+        return view('admin/dosen', [
+            'title'        => 'Kelola Dosen Peninjau | SIPKM-DKKA',
+            'pageHeader'   => 'Manajemen Dosen Peninjau PKM',
+            'role'         => 'Admin',
+            'activeMenu'   => 'dosen',
+            'userName'     => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'daftar_dosen' => $this->userModel->getDosenWithStats(),
+        ]);
     }
 
-    /**
-     * Tambah Akun Dosen Peninjau Baru (1x INSERT langsung ke tabel users)
-     */
     public function tambahDosen()
     {
-        $rules = [
-            'nipDosen'  => 'required|min_length[5]|max_length[30]|is_unique[users.nip]',
-            'namaDosen' => 'required|min_length[3]|max_length[100]',
-            'email'     => 'required|valid_email|max_length[100]|is_unique[users.email]',
-            'password'  => 'required|min_length[6]',
-        ];
+        $nip         = trim((string) ($this->request->getPost('nip') ?? $this->request->getPost('nipDosen') ?? ''));
+        $namaLengkap = trim((string) ($this->request->getPost('nama_lengkap') ?? $this->request->getPost('namaDosen') ?? ''));
+        $username    = trim((string) ($this->request->getPost('username') ?? $nip));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon lengkapi data Dosen Peninjau dengan benar.');
-        }
-
-        $nipDosen  = trim($this->request->getPost('nipDosen'));
-        $namaDosen = trim($this->request->getPost('namaDosen'));
-        $email     = trim($this->request->getPost('email'));
-
-        $inserted = $this->userModel->insert([
-            'id_kelompok'   => null,
-            'username'      => $nipDosen,
-            'email'         => $email,
-            'password'      => password_hash($this->request->getPost('password'), PASSWORD_BCRYPT),
-            'nama_lengkap'  => $namaDosen,
-            'role'          => 'Dosen',
-            'nip'           => $nipDosen,
-            'nim'           => null,
-            'program_studi' => null,
-            'jabatan'       => null,
-            'status_akun'   => 'Aktif',
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'nip'          => 'required|min_length[5]|max_length[30]|is_unique[users.nip]',
+            'nama_lengkap' => 'required|min_length[3]|max_length[100]',
+            'username'     => 'required|min_length[4]|max_length[50]|is_unique[users.username]',
+            'email'        => 'required|valid_email|max_length[100]|is_unique[users.email]',
+            'password'     => 'required|min_length[6]',
         ]);
 
-        if (! $inserted) {
-            return redirect()->back()->withInput()->with('error', 'Gagal mendaftarkan dosen baru ke sistem.');
+        if (! $validation->run([
+            'nip'          => $nip,
+            'nama_lengkap' => $namaLengkap,
+            'username'     => $username,
+            'email'        => $email,
+            'password'     => $password,
+        ])) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
         }
 
+        $this->userModel->insert([
+            'id_kelompok'     => null,
+            'username'        => $username,
+            'email'           => $email,
+            'password'        => password_hash($password, PASSWORD_BCRYPT),
+            'nama_lengkap'    => $namaLengkap,
+            'role'            => 'Dosen',
+            'nim'             => null,
+            'nip'             => $nip,
+            'program_studi'   => null,
+            'jabatan'         => 'Dosen Peninjau PKM',
+            'kuota_bimbingan' => null,
+            'status_akun'     => 'Aktif',
+        ]);
+
         return redirect()->to(base_url('admin/dosen'))
-                         ->with('success', 'Dosen Peninjau ' . esc($namaDosen) . ' berhasil didaftarkan!');
+                         ->with('success', "Dosen Peninjau {$namaLengkap} berhasil ditambahkan.");
     }
 
-    /**
-     * Edit Data Dosen Peninjau langsung di tabel users
-     */
     public function editDosen(int $idDosen)
     {
-        $dosen = $this->userModel->find($idDosen);
+        $dosen = $this->userModel->findByUserId($idDosen);
         if (! $dosen || $dosen['role'] !== 'Dosen') {
             return redirect()->back()->with('error', 'Data Dosen Peninjau tidak ditemukan.');
         }
 
+        $nip         = trim((string) ($this->request->getPost('nip') ?? $this->request->getPost('nipDosen') ?? ''));
+        $namaLengkap = trim((string) ($this->request->getPost('nama_lengkap') ?? $this->request->getPost('namaDosen') ?? ''));
+        $username    = trim((string) ($this->request->getPost('username') ?? $dosen['username']));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
+
         $rules = [
-            'nipDosen'  => "required|min_length[5]|max_length[30]|is_unique[users.nip,id_user,{$idDosen}]",
-            'namaDosen' => 'required|min_length[3]|max_length[100]',
-            'email'     => "required|valid_email|max_length[100]|is_unique[users.email,id_user,{$idDosen}]",
+            'nip'          => "required|min_length[5]|max_length[30]|is_unique[users.nip,id_user,{$idDosen}]",
+            'nama_lengkap' => 'required|min_length[3]|max_length[100]',
+            'username'     => "required|min_length[4]|max_length[50]|is_unique[users.username,id_user,{$idDosen}]",
+            'email'        => "required|valid_email|max_length[100]|is_unique[users.email,id_user,{$idDosen}]",
         ];
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon periksa kembali kolom data dosen yang diubah.');
-        }
-
-        $nipDosen  = trim($this->request->getPost('nipDosen'));
-        $namaDosen = trim($this->request->getPost('namaDosen'));
-        $email     = trim($this->request->getPost('email'));
-
-        $userData = [
-            'username'     => $nipDosen,
+        $dataValidate = [
+            'nip'          => $nip,
+            'nama_lengkap' => $namaLengkap,
+            'username'     => $username,
             'email'        => $email,
-            'nama_lengkap' => $namaDosen,
-            'nip'          => $nipDosen,
         ];
 
-        $passwordBaru = $this->request->getPost('password');
-        if (! empty($passwordBaru)) {
-            $userData['password'] = password_hash($passwordBaru, PASSWORD_BCRYPT);
+        if ($password !== '') {
+            $rules['password']        = 'min_length[6]';
+            $dataValidate['password'] = $password;
         }
 
-        $this->userModel->update($idDosen, $userData);
+        $validation = \Config\Services::validation();
+        $validation->setRules($rules);
+        if (! $validation->run($dataValidate)) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
+        }
+
+        $updateData = [
+            'username'     => $username,
+            'email'        => $email,
+            'nama_lengkap' => $namaLengkap,
+            'nip'          => $nip,
+        ];
+        if ($password !== '') {
+            $updateData['password'] = password_hash($password, PASSWORD_BCRYPT);
+        }
+
+        $this->userModel->update($idDosen, $updateData);
 
         return redirect()->to(base_url('admin/dosen'))
-                         ->with('success', 'Data Dosen Peninjau ' . esc($namaDosen) . ' berhasil diperbarui!');
+                         ->with('success', "Data Dosen Peninjau {$namaLengkap} berhasil diperbarui.");
     }
 
-    /**
-     * Mengubah Status Akun Dosen (Aktif / Nonaktif)
-     */
-    public function toggleStatusDosen(int $idUser)
+    public function toggleStatusDosen(int $idDosen)
     {
-        $user = $this->userModel->find($idUser);
-        if (! $user) {
-            return redirect()->back()->with('error', 'Pengguna tidak ditemukan.');
+        $dosen = $this->userModel->findByUserId($idDosen);
+        if (! $dosen || $dosen['role'] !== 'Dosen') {
+            return redirect()->back()->with('error', 'Data Dosen Peninjau tidak ditemukan.');
         }
 
-        $currentStatus = $user['status_akun'] ?? $user['statusAkun'] ?? 'Aktif';
-        $newStatus = ($currentStatus === 'Aktif') ? 'Nonaktif' : 'Aktif';
-        $this->userModel->update($idUser, ['status_akun' => $newStatus]);
+        $newStatus = ($dosen['status_akun'] === 'Aktif') ? 'Nonaktif' : 'Aktif';
+        $this->userModel->update($idDosen, ['status_akun' => $newStatus]);
 
         return redirect()->to(base_url('admin/dosen'))
-                         ->with('success', 'Status akun dosen ' . esc($user['username']) . ' berhasil diubah menjadi: ' . $newStatus);
+                         ->with('success', "Status akun {$dosen['nama_lengkap']} diubah menjadi {$newStatus}.");
     }
 
-    /**
-     * Halaman Detail & Histori Dosen Peninjau (2 Tab: Pengajuan Peninjauan & Hasil Peninjauan)
-     */
     public function detailDosen(int $idDosen)
     {
-        $admin = $this->getAdminAktif();
-
+        $admin = $this->getCurrentUser($this->userModel);
         $dosen = $this->userModel->findByUserId($idDosen);
         if (! $dosen || $dosen['role'] !== 'Dosen') {
             return redirect()->to(base_url('admin/dosen'))->with('error', 'Data Dosen Peninjau tidak ditemukan.');
         }
 
-        // Tab 1 & Tab 2 Query Penugasan berdasarkan users.id_user milik Dosen
-        $tugasAdminKeDosen = $this->peninjauanModel->getTugasByDosen($idDosen);
-        $hasilDosenKeAdmin = array_filter($tugasAdminKeDosen, fn($t) => $t['statusPenugasan'] === 'Selesai');
+        $semuaTugas   = $this->peninjauanModel->getTugasByDosenPeninjau($idDosen);
+        $tugasSelesai = array_values(array_filter($semuaTugas, fn($t) => $t['status_penugasan'] === 'Selesai'));
 
-        $data = [
-            'title'             => 'Histori Dosen: ' . $dosen['namaDosen'] . ' | SIPKM-DKKA',
-            'pageHeader'        => 'Detail & Histori Dosen Peninjau',
-            'role'              => 'Admin',
-            'activeMenu'        => 'dosen',
-            'userName'          => $admin['namaAdmin'],
-            'dosen'             => $dosen,
-            'tugasAdminKeDosen' => $tugasAdminKeDosen,
-            'hasilDosenKeAdmin' => array_values($hasilDosenKeAdmin),
-        ];
-
-        return view('admin/detail_dosen', $data);
+        return view('admin/detail_dosen', [
+            'title'               => 'Histori Peninjau: ' . $dosen['nama_lengkap'] . ' | SIPKM-DKKA',
+            'pageHeader'          => 'Detail & Histori Dosen Peninjau',
+            'role'                => 'Admin',
+            'activeMenu'          => 'dosen',
+            'userName'            => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'dosen'               => $dosen,
+            'tugas_peninjauan'    => $semuaTugas,
+            'riwayat_selesai'     => $tugasSelesai,
+        ]);
     }
 
-    /**
-     * 2. Kelola Kelompok PKM: Daftar Kelompok, Susunan Anggota, & Filter
-     */
-    public function kelompok()
+    public function hapusDosen(int $idDosen)
     {
-        $admin = $this->getAdminAktif();
-        $daftarKelompok = $this->kelompokModel->getKelompokWithDetails();
-
-        // Ambil daftar anggota untuk modal rincian tiap kelompok dari tabel users
-        foreach ($daftarKelompok as &$k) {
-            $k['anggota'] = $this->userModel->getAnggotaByKelompok((int) $k['idKelompok']);
+        $dosen = $this->userModel->findByUserId($idDosen);
+        if (! $dosen || $dosen['role'] !== 'Dosen') {
+            return redirect()->back()->with('error', 'Data Dosen Peninjau tidak ditemukan.');
         }
 
-        $data = [
-            'title'          => 'Kelola Kelompok PKM | SIPKM-DKKA',
-            'pageHeader'     => 'Pengelolaan Kelompok PKM Mahasiswa',
-            'role'           => 'Admin',
-            'activeMenu'     => 'kelompok',
-            'userName'       => $admin['namaAdmin'],
-            'daftarKelompok' => $daftarKelompok,
-        ];
+        $assignedCount = $this->peninjauanModel->where('id_user', $idDosen)->countAllResults();
+        if ($assignedCount > 0) {
+            return redirect()->back()->with('error', "Dosen ini masih tercatat dalam {$assignedCount} riwayat peninjauan. Nonaktifkan akunnya saja jika tidak bertugas.");
+        }
 
-        return view('admin/kelompok', $data);
+        $this->userModel->delete($idDosen);
+
+        return redirect()->to(base_url('admin/dosen'))
+                         ->with('success', "Akun Dosen Peninjau {$dosen['nama_lengkap']} berhasil dihapus.");
+    }
+
+    // ========================================================================
+    // 2. KELOLA DOSEN PEMBIMBING (role = 'Pembimbing')
+    // ========================================================================
+
+    public function pembimbing()
+    {
+        $admin = $this->getCurrentUser($this->userModel);
+
+        return view('admin/pembimbing', [
+            'title'             => 'Kelola Dosen Pembimbing | SIPKM-DKKA',
+            'pageHeader'        => 'Manajemen Dosen Pembimbing PKM',
+            'role'              => 'Admin',
+            'activeMenu'        => 'pembimbing',
+            'userName'          => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'daftar_pembimbing' => $this->userModel->getPembimbingWithSisaKuota('', false),
+        ]);
+    }
+
+    public function tambahPembimbing()
+    {
+        $result = $this->createPembimbingAccount($this->userModel);
+        return redirect()->to(base_url('admin/pembimbing'))
+                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function editPembimbing(int $idPembimbing)
+    {
+        $result = $this->updatePembimbingAccount($this->userModel, $idPembimbing);
+        return redirect()->to(base_url('admin/pembimbing'))
+                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function toggleStatusPembimbing(int $idPembimbing)
+    {
+        $result = $this->togglePembimbingStatus($this->userModel, $idPembimbing);
+        return redirect()->to(base_url('admin/pembimbing'))
+                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function hapusPembimbing(int $idPembimbing)
+    {
+        $result = $this->deletePembimbingAccount($this->userModel, $idPembimbing);
+        return redirect()->to(base_url('admin/pembimbing'))
+                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    // ========================================================================
+    // 3. KELOLA KELOMPOK PKM
+    // ========================================================================
+
+    public function kelompok()
+    {
+        $admin        = $this->getCurrentUser($this->userModel);
+        $tahunPeriode = trim((string) ($this->request->getGet('periode') ?? ''));
+        $jenisPkm     = trim((string) ($this->request->getGet('skema') ?? ''));
+
+        $daftarKelompok = $this->kelompokModel->getKelompokWithDetails($tahunPeriode, $jenisPkm);
+        foreach ($daftarKelompok as &$k) {
+            $k['anggota'] = $this->userModel->getAnggotaByKelompok((int) $k['id_kelompok']);
+        }
+
+        return view('admin/kelompok', [
+            'title'             => 'Kelola Kelompok PKM | SIPKM-DKKA',
+            'pageHeader'        => 'Pengelolaan Kelompok PKM Mahasiswa',
+            'role'              => 'Admin',
+            'activeMenu'        => 'kelompok',
+            'userName'          => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'daftar_kelompok'   => $daftarKelompok,
+            'daftar_pembimbing' => $this->userModel->getPembimbingWithSisaKuota($tahunPeriode, true),
+            'filter_periode'    => $tahunPeriode,
+            'filter_skema'      => $jenisPkm,
+        ]);
     }
 
     /**
-     * Hapus / Pembubaran Kelompok PKM
+     * Edit Kelompok PKM termasuk penggantian Dosen Pembimbing dengan validasi kuota
+     */
+    public function updateKelompok(int $idKelompok)
+    {
+        $kelompok = $this->kelompokModel->find($idKelompok);
+        if (! $kelompok) {
+            return redirect()->back()->with('error', 'Kelompok PKM tidak ditemukan.');
+        }
+
+        $namaKelompok = trim((string) $this->request->getPost('nama_kelompok'));
+        $tahunPeriode = trim((string) ($this->request->getPost('tahun_periode') ?? $kelompok['tahun_periode']));
+        $idPembimbing = (int) ($this->request->getPost('id_user') ?? $this->request->getPost('id_pembimbing'));
+
+        if ($namaKelompok === '' || $tahunPeriode === '' || $idPembimbing <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Nama kelompok, tahun periode, dan Dosen Pembimbing wajib diisi.');
+        }
+
+        $quotaInfo = $this->userModel->getSinglePembimbingQuota($idPembimbing, $tahunPeriode, $idKelompok);
+        if (! $quotaInfo['found'] || $quotaInfo['pembimbing']['status_akun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Dosen Pembimbing tidak ditemukan atau berstatus nonaktif.');
+        }
+
+        if ($quotaInfo['sisa_kuota'] <= 0) {
+            return redirect()->back()->withInput()->with('error', "Kuota Dosen Pembimbing sudah penuh (maks. {$quotaInfo['kuota_maks']} kelompok).");
+        }
+
+        $this->kelompokModel->update($idKelompok, [
+            'id_user'       => $idPembimbing,
+            'nama_kelompok' => $namaKelompok,
+            'tahun_periode' => $tahunPeriode,
+        ]);
+
+        return redirect()->to(base_url('admin/kelompok'))
+                         ->with('success', "Data kelompok {$namaKelompok} dan Dosen Pembimbing berhasil diperbarui.");
+    }
+
+    /**
+     * Hapus Kelompok PKM sekaligus reset users.id_kelompok = NULL & role = 'Member'
      */
     public function hapusKelompok(int $idKelompok)
     {
@@ -341,33 +395,26 @@ class AdminController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // 1. Lepas asosiasi seluruh anggota di tabel users: reset id_kelompok = null & kembalikan role 'Member'
-        $anggota = $this->userModel->getAnggotaByKelompok($idKelompok);
-        foreach ($anggota as $ang) {
-            $this->userModel->update($ang['id_user'], [
-                'id_kelompok' => null,
-                'role'        => 'Member',
-            ]);
-        }
+        $this->userModel->resetKelompokUsers($idKelompok);
 
-        // 2. Hapus proposal dan peninjauan jika ada
         $proposal = $this->proposalModel->findByKelompokId($idKelompok);
         if ($proposal) {
-            $this->peninjauanModel->where('idProposal', $proposal['idProposal'])->delete();
-            $this->proposalModel->delete($proposal['idProposal']);
+            $this->peninjauanModel->where('id_proposal', $proposal['id_proposal'])->delete();
+            $this->proposalModel->delete($proposal['id_proposal']);
         }
 
-        // 3. Hapus kelompok
         $this->kelompokModel->delete($idKelompok);
 
         $db->transComplete();
 
-        return redirect()->to(base_url('admin/kelompok'))->with('success', 'Kelompok ' . esc($kelompok['namaKelompok']) . ' berhasil dibubarkan.');
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat membubarkan kelompok.');
+        }
+
+        return redirect()->to(base_url('admin/kelompok'))
+                         ->with('success', "Kelompok {$kelompok['nama_kelompok']} berhasil dibubarkan dan seluruh anggota dikembalikan ke status bebas.");
     }
 
-    /**
-     * Reset Password Mahasiswa (Ketua / Anggota) oleh Admin DKKA
-     */
     public function resetPasswordMahasiswa()
     {
         $idUser = (int) $this->request->getPost('id_user');
@@ -378,8 +425,8 @@ class AdminController extends BaseController
         }
 
         $passwordBaru = trim((string) $this->request->getPost('password_baru'));
-        if (empty($passwordBaru)) {
-            $passwordBaru = 'password123'; // Default reset jika dikosongkan
+        if ($passwordBaru === '') {
+            $passwordBaru = 'password123';
         }
 
         if (strlen($passwordBaru) < 6) {
@@ -389,225 +436,293 @@ class AdminController extends BaseController
         $this->userModel->resetUserPassword($idUser, $passwordBaru);
 
         return redirect()->to(base_url('admin/kelompok'))
-                         ->with('success', 'Password mahasiswa ' . esc($user['nama_lengkap']) . ' (NIM: ' . esc($user['nim']) . ') berhasil direset menjadi: "' . esc($passwordBaru) . '"');
+                         ->with('success', "Password mahasiswa {$user['nama_lengkap']} (NIM: {$user['nim']}) berhasil direset menjadi: \"{$passwordBaru}\"");
     }
 
-    /**
-     * 3. Kelola Proposal PKM & Sidang Pleno Penetapan Kelayakan
-     */
+    // ========================================================================
+    // 4. KELOLA PROPOSAL PKM (3 TAB TERPISAH)
+    // ========================================================================
+
     public function proposal()
     {
-        $admin = $this->getAdminAktif();
+        $admin     = $this->getCurrentUser($this->userModel);
+        $activeTab = trim((string) ($this->request->getGet('tab') ?? 'awal'));
 
-        $daftarProposal = $this->proposalModel->getProposalWithPlotting();
-        $daftarDosen    = $this->userModel->getAllDosen();
-
-        $masterTemplateUrl = env('sipkm.templatePenilaianUrl', 'https://drive.google.com/drive/folders/1thAAeuQ7cBhFvA02yIUNgj34UhDxtOhy?usp=sharing');
-
-        $data = [
-            'title'             => 'Kelola Proposal & Plotting | SIPKM-DKKA',
-            'pageHeader'        => 'Pengelolaan Proposal & Sidang Pleno',
-            'role'              => 'Admin',
-            'activeMenu'        => 'proposal',
-            'userName'          => $admin['namaAdmin'],
-            'daftarProposal'    => $daftarProposal,
-            'daftarDosen'       => $daftarDosen,
-            'masterTemplateUrl' => $masterTemplateUrl,
-        ];
-
-        return view('admin/proposal', $data);
+        return view('admin/kelola_proposal', [
+            'title'                   => 'Kelola Proposal PKM (3 Tahap) | SIPKM-DKKA',
+            'pageHeader'              => 'Pengelolaan Proposal PKM & Penetapan Kelayakan',
+            'role'                    => 'Admin',
+            'activeMenu'              => 'proposal',
+            'userName'                => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'active_tab'              => $activeTab,
+            'tab_proposal_awal'       => $this->proposalModel->getTab1ProposalAwal(),
+            'tab_revisi_final'        => $this->proposalModel->getTab2RevisiFinal(),
+            'tab_penetapan_kelayakan' => $this->proposalModel->getTab3PenetapanKelayakan(),
+            'daftar_dosen'            => $this->userModel->getByRole('Dosen', true),
+        ]);
     }
 
     /**
-     * Plotting Satuan: Penugasan 1 Dosen ke 1 Proposal (id_user Dosen)
+     * Tab 1: Plotting Dosen Peninjau (role = 'Dosen') ke Proposal Awal
      */
-    public function plottingDosen()
+    public function plottingDosenPeninjau()
     {
-        $idProposal = (int) $this->request->getPost('idProposal');
-        $idDosen    = (int) $this->request->getPost('idDosen'); // id_user dari Dosen Peninjau
+        $idProposal = (int) ($this->request->getPost('id_proposal') ?? $this->request->getPost('idProposal'));
+        $idDosen    = (int) ($this->request->getPost('id_user') ?? $this->request->getPost('idDosen'));
 
-        if (empty($idProposal) || empty($idDosen)) {
-            return redirect()->back()->with('error', 'Mohon pilih proposal dan dosen peninjau dengan lengkap.');
+        if ($idProposal <= 0 || $idDosen <= 0) {
+            return redirect()->back()->with('error', 'Mohon pilih proposal dan Dosen Peninjau dengan lengkap.');
         }
 
-        $dosen = $this->userModel->findByUserId($idDosen);
+        $dosen    = $this->userModel->findByUserId($idDosen);
         $proposal = $this->proposalModel->find($idProposal);
 
-        if (! $dosen || $dosen['role'] !== 'Dosen' || ! $proposal) {
-            return redirect()->back()->with('error', 'Data proposal atau dosen tidak valid.');
+        if (! $dosen || $dosen['role'] !== 'Dosen' || $dosen['status_akun'] !== 'Aktif' || ! $proposal) {
+            return redirect()->back()->with('error', 'Data proposal atau Dosen Peninjau tidak valid.');
         }
 
         $peninjauan = $this->peninjauanModel->findByProposalId($idProposal);
-
         if ($peninjauan) {
-            $this->peninjauanModel->update($peninjauan['idPeninjauan'], [
-                'id_user'         => $idDosen,
-                'statusPenugasan' => 'Belum Ditinjau',
-                'tglPenugasan'    => date('Y-m-d'),
+            $this->peninjauanModel->update($peninjauan['id_peninjauan'], [
+                'id_user'             => $idDosen,
+                'status_penugasan'    => 'Belum Ditinjau',
+                'status_surat_revisi' => 'Belum Ada',
+                'tgl_penugasan'       => date('Y-m-d'),
+                'tgl_selesai_tinjau'  => null,
             ]);
         } else {
             $this->peninjauanModel->insert([
-                'idProposal'      => $idProposal,
-                'id_user'         => $idDosen,
-                'statusPenugasan' => 'Belum Ditinjau',
-                'tglPenugasan'    => date('Y-m-d'),
+                'id_proposal'         => $idProposal,
+                'id_user'             => $idDosen,
+                'status_penugasan'    => 'Belum Ditinjau',
+                'status_surat_revisi' => 'Belum Ada',
+                'tgl_penugasan'       => date('Y-m-d'),
             ]);
         }
 
-        if ($proposal['statusProposal'] === 'Diunggah') {
-            $this->proposalModel->update($idProposal, ['statusProposal' => 'Sedang Ditinjau']);
+        if ($proposal['status_proposal'] === 'Diunggah') {
+            $this->proposalModel->update($idProposal, ['status_proposal' => 'Sedang Ditinjau']);
         }
 
         $redirectTo = trim((string) $this->request->getPost('redirect_to'));
-        $targetUrl  = ! empty($redirectTo) ? $redirectTo : base_url('admin/proposal');
+        $targetUrl  = $redirectTo !== '' ? $redirectTo : base_url('admin/proposal?tab=awal');
 
         return redirect()->to($targetUrl)
-                         ->with('success', 'Proposal #' . $idProposal . ' berhasil ditugaskan ke Dosen Peninjau: ' . esc($dosen['namaDosen']));
+                         ->with('success', "Proposal #{$idProposal} berhasil di-plotting ke Dosen Peninjau {$dosen['nama_lengkap']}.");
     }
 
     /**
-     * Plotting Massal (Bulk Plotting Checklist) ke Satu Dosen Peninjau
+     * Tab 1: Plotting Massal ke Satu Dosen Peninjau
      */
     public function bulkPlottingDosen()
     {
-        $idDosen = (int) $this->request->getPost('idDosen');
-        $selectedStr = $this->request->getPost('selectedProposals');
+        $idDosen     = (int) ($this->request->getPost('id_user') ?? $this->request->getPost('idDosen'));
+        $selectedRaw = $this->request->getPost('selectedProposals');
+        $proposals   = is_array($selectedRaw) ? $selectedRaw : explode(',', (string) $selectedRaw);
+        $proposals   = array_values(array_filter(array_map('intval', $proposals)));
 
-        $proposals = is_array($selectedStr) ? $selectedStr : explode(',', (string) $selectedStr);
-        $proposals = array_filter(array_map('intval', $proposals));
-
-        if (empty($idDosen) || empty($proposals)) {
-            return redirect()->back()->with('error', 'Pilih minimal satu proposal dan tentukan dosen peninjau.');
+        if ($idDosen <= 0 || empty($proposals)) {
+            return redirect()->back()->with('error', 'Pilih minimal satu proposal dan tentukan Dosen Peninjau.');
         }
 
         $dosen = $this->userModel->findByUserId($idDosen);
-        if (! $dosen || $dosen['role'] !== 'Dosen') {
-            return redirect()->back()->with('error', 'Dosen peninjau tidak valid atau tidak ditemukan.');
+        if (! $dosen || $dosen['role'] !== 'Dosen' || $dosen['status_akun'] !== 'Aktif') {
+            return redirect()->back()->with('error', 'Dosen Peninjau tidak valid atau nonaktif.');
         }
 
         $db = \Config\Database::connect();
         $db->transStart();
 
         foreach ($proposals as $idProp) {
+            $prop = $this->proposalModel->find($idProp);
+            if (! $prop) {
+                continue;
+            }
+
             $peninjauan = $this->peninjauanModel->findByProposalId($idProp);
             if ($peninjauan) {
-                $this->peninjauanModel->update($peninjauan['idPeninjauan'], [
-                    'id_user'         => $idDosen,
-                    'statusPenugasan' => 'Belum Ditinjau',
-                    'tglPenugasan'    => date('Y-m-d'),
+                $this->peninjauanModel->update($peninjauan['id_peninjauan'], [
+                    'id_user'             => $idDosen,
+                    'status_penugasan'    => 'Belum Ditinjau',
+                    'status_surat_revisi' => 'Belum Ada',
+                    'tgl_penugasan'       => date('Y-m-d'),
+                    'tgl_selesai_tinjau'  => null,
                 ]);
             } else {
                 $this->peninjauanModel->insert([
-                    'idProposal'      => $idProp,
-                    'id_user'         => $idDosen,
-                    'statusPenugasan' => 'Belum Ditinjau',
-                    'tglPenugasan'    => date('Y-m-d'),
+                    'id_proposal'         => $idProp,
+                    'id_user'             => $idDosen,
+                    'status_penugasan'    => 'Belum Ditinjau',
+                    'status_surat_revisi' => 'Belum Ada',
+                    'tgl_penugasan'       => date('Y-m-d'),
                 ]);
             }
 
-            $prop = $this->proposalModel->find($idProp);
-            if ($prop && $prop['statusProposal'] === 'Diunggah') {
-                $this->proposalModel->update($idProp, ['statusProposal' => 'Sedang Ditinjau']);
+            if ($prop['status_proposal'] === 'Diunggah') {
+                $this->proposalModel->update($idProp, ['status_proposal' => 'Sedang Ditinjau']);
             }
         }
 
         $db->transComplete();
 
-        return redirect()->to(base_url('admin/proposal'))
-                         ->with('success', count($proposals) . ' proposal berhasil di-plotting secara serentak ke ' . esc($dosen['namaDosen']) . '!');
+        return redirect()->to(base_url('admin/proposal?tab=awal'))
+                         ->with('success', count($proposals) . " proposal berhasil di-plotting ke {$dosen['nama_lengkap']}.");
     }
 
     /**
-     * Penetapan Status Kelayakan Sidang Pleno DKKA (Layak / Tidak Layak)
+     * Tab 3: Penetapan Kelayakan Akhir Proposal (Layak / Tidak Layak)
      */
-    public function tetapkanKelayakan()
+    public function updateStatusProposal()
     {
-        $idProposal     = (int) $this->request->getPost('idProposal');
-        $statusProposal = $this->request->getPost('statusProposal');
+        $idProposal     = (int) ($this->request->getPost('id_proposal') ?? $this->request->getPost('idProposal'));
+        $statusProposal = trim((string) ($this->request->getPost('status_proposal') ?? $this->request->getPost('statusProposal')));
 
         if (! in_array($statusProposal, ['Layak', 'Tidak Layak'], true)) {
-            return redirect()->back()->with('error', 'Status kelayakan hanya boleh Layak atau Tidak Layak.');
+            return redirect()->back()->with('error', 'Status kelayakan akhir hanya boleh Layak atau Tidak Layak.');
         }
 
         $proposal = $this->proposalModel->find($idProposal);
         if (! $proposal) {
-            return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
+            return redirect()->back()->with('error', 'Data proposal tidak ditemukan.');
+        }
+
+        if (! in_array($proposal['status_proposal'], ['Revisi Final Diunggah', 'Layak', 'Tidak Layak'], true)) {
+            return redirect()->back()->with('error', 'Kelayakan hanya dapat ditetapkan setelah mahasiswa mengunggah Revisi Final.');
         }
 
         $this->proposalModel->update($idProposal, [
-            'statusProposal' => $statusProposal,
+            'status_proposal' => $statusProposal,
         ]);
 
-        $statusText = ($statusProposal === 'Layak') ? 'LAYAK DIDANAI' : 'TIDAK LAYAK';
-        return redirect()->to(base_url('admin/proposal'))
-                         ->with('success', 'Sidang Pleno: Usulan Proposal #' . $idProposal . ' resmi ditetapkan: ' . $statusText . '!');
+        return redirect()->to(base_url('admin/proposal?tab=kelayakan'))
+                         ->with('success', "Penetapan Kelayakan: Proposal #{$idProposal} resmi ditetapkan sebagai {$statusProposal}.");
     }
 
-    /**
-     * 4. Kelola Papan Informasi Lomba Publik
-     */
+    // ========================================================================
+    // 5. KELOLA INFORMASI LOMBA (CRUD dengan id_user = session('id_user'))
+    // ========================================================================
+
     public function lomba()
     {
-        $admin = $this->getAdminAktif();
-        $daftarLomba = $this->lombaModel->getActiveLomba();
+        $admin = $this->getCurrentUser($this->userModel);
 
-        $data = [
-            'title'       => 'Kelola Papan Informasi Lomba | SIPKM-DKKA',
-            'pageHeader'  => 'Manajemen Papan Informasi Lomba',
-            'role'        => 'Admin',
-            'activeMenu'  => 'lomba',
-            'userName'    => $admin['namaAdmin'],
-            'daftarLomba' => $daftarLomba,
-        ];
-
-        return view('admin/lomba', $data);
+        return view('admin/lomba', [
+            'title'        => 'Kelola Papan Informasi Lomba | SIPKM-DKKA',
+            'pageHeader'   => 'Manajemen Papan Informasi Lomba',
+            'role'         => 'Admin',
+            'activeMenu'   => 'lomba',
+            'userName'     => $admin['nama_lengkap'] ?? session()->get('nama_lengkap'),
+            'daftar_lomba' => $this->lombaModel->getActiveLomba(),
+        ]);
     }
 
-    /**
-     * Tambah & Publikasikan Informasi Lomba Baru (dengan Upload Poster)
-     */
     public function tambahLomba()
     {
-        $admin = $this->getAdminAktif();
+        $idUser = (int) session()->get('id_user');
 
         $rules = [
-            'judulLomba'      => 'required|min_length[5]|max_length[200]',
-            'kategoriLomba'   => 'required',
-            'timelineMulai'   => 'required|valid_date[Y-m-d]',
-            'timelineSelesai' => 'required|valid_date[Y-m-d]',
-            'deskripsiLomba'  => 'required',
+            'judul_lomba'      => 'required|min_length[5]|max_length[200]',
+            'kategori_lomba'   => 'required|max_length[100]',
+            'deskripsi_lomba'  => 'required',
+            'timeline_mulai'   => 'required|valid_date[Y-m-d]',
+            'timeline_selesai' => 'required|valid_date[Y-m-d]',
+            'poster'           => 'permit_empty|max_size[poster,2048]|ext_in[poster,jpg,jpeg,png,webp]|mime_in[poster,image/jpg,image/jpeg,image/png,image/webp]|is_image[poster]',
         ];
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Mohon lengkapi formulir informasi lomba dengan benar.');
+        $input = [
+            'judul_lomba'      => trim((string) ($this->request->getPost('judul_lomba') ?? $this->request->getPost('judulLomba'))),
+            'kategori_lomba'   => trim((string) ($this->request->getPost('kategori_lomba') ?? $this->request->getPost('kategoriLomba'))),
+            'deskripsi_lomba'  => trim((string) ($this->request->getPost('deskripsi_lomba') ?? $this->request->getPost('deskripsiLomba'))),
+            'timeline_mulai'   => trim((string) ($this->request->getPost('timeline_mulai') ?? $this->request->getPost('timelineMulai'))),
+            'timeline_selesai' => trim((string) ($this->request->getPost('timeline_selesai') ?? $this->request->getPost('timelineSelesai'))),
+        ];
+
+        $validation = \Config\Services::validation();
+        $validation->setRules($rules);
+        if (! $validation->run($input)) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
         }
 
-        $posterName = 'poster-pkm-2026.jpg';
-
+        $posterName = null;
         $filePoster = $this->request->getFile('poster');
-        if ($filePoster && $filePoster->isValid() && ! $filePoster->hasMoved()) {
+        if ($filePoster && $filePoster->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (! $filePoster->isValid() || $filePoster->hasMoved()) {
+                return redirect()->back()->withInput()->with('error', 'File poster tidak valid.');
+            }
+            $uploadDir = FCPATH . 'assets/uploads/poster';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $posterName = $filePoster->getRandomName();
+            $filePoster->move($uploadDir, $posterName);
+        }
+
+        $this->lombaModel->insert(array_merge($input, [
+            'id_user'       => $idUser,
+            'poster_banner' => $posterName,
+        ]));
+
+        return redirect()->to(base_url('admin/lomba'))
+                         ->with('success', 'Informasi lomba baru berhasil dipublikasikan.');
+    }
+
+    public function editLomba(int $idLomba)
+    {
+        $lomba = $this->lombaModel->find($idLomba);
+        if (! $lomba) {
+            return redirect()->back()->with('error', 'Informasi lomba tidak ditemukan.');
+        }
+
+        $rules = [
+            'judul_lomba'      => 'required|min_length[5]|max_length[200]',
+            'kategori_lomba'   => 'required|max_length[100]',
+            'deskripsi_lomba'  => 'required',
+            'timeline_mulai'   => 'required|valid_date[Y-m-d]',
+            'timeline_selesai' => 'required|valid_date[Y-m-d]',
+            'poster'           => 'permit_empty|max_size[poster,2048]|ext_in[poster,jpg,jpeg,png,webp]|mime_in[poster,image/jpg,image/jpeg,image/png,image/webp]|is_image[poster]',
+        ];
+
+        $input = [
+            'judul_lomba'      => trim((string) ($this->request->getPost('judul_lomba') ?? $this->request->getPost('judulLomba'))),
+            'kategori_lomba'   => trim((string) ($this->request->getPost('kategori_lomba') ?? $this->request->getPost('kategoriLomba'))),
+            'deskripsi_lomba'  => trim((string) ($this->request->getPost('deskripsi_lomba') ?? $this->request->getPost('deskripsiLomba'))),
+            'timeline_mulai'   => trim((string) ($this->request->getPost('timeline_mulai') ?? $this->request->getPost('timelineMulai'))),
+            'timeline_selesai' => trim((string) ($this->request->getPost('timeline_selesai') ?? $this->request->getPost('timelineSelesai'))),
+        ];
+
+        $validation = \Config\Services::validation();
+        $validation->setRules($rules);
+        if (! $validation->run($input)) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $validation->getErrors()));
+        }
+
+        $posterName = $lomba['poster_banner'];
+        $filePoster = $this->request->getFile('poster');
+        if ($filePoster && $filePoster->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (! $filePoster->isValid() || $filePoster->hasMoved()) {
+                return redirect()->back()->withInput()->with('error', 'File poster tidak valid.');
+            }
+            $uploadDir = FCPATH . 'assets/uploads/poster';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
             $newName = $filePoster->getRandomName();
-            $filePoster->move(FCPATH . 'assets/uploads/poster', $newName);
+            $filePoster->move($uploadDir, $newName);
+
+            if (! empty($posterName) && is_file($uploadDir . DIRECTORY_SEPARATOR . $posterName)) {
+                @unlink($uploadDir . DIRECTORY_SEPARATOR . $posterName);
+            }
             $posterName = $newName;
         }
 
-        $this->lombaModel->insert([
-            'id_user'         => $admin['id_user'],
-            'judulLomba'      => trim($this->request->getPost('judulLomba')),
-            'kategoriLomba'   => trim($this->request->getPost('kategoriLomba')),
-            'timelineMulai'   => $this->request->getPost('timelineMulai'),
-            'timelineSelesai' => $this->request->getPost('timelineSelesai'),
-            'deskripsiLomba'  => trim($this->request->getPost('deskripsiLomba')),
-            'posterBanner'    => $posterName,
-        ]);
+        $this->lombaModel->update($idLomba, array_merge($input, [
+            'poster_banner' => $posterName,
+        ]));
 
         return redirect()->to(base_url('admin/lomba'))
-                         ->with('success', 'Informasi lomba baru berhasil dipublikasikan ke papan pengumuman publik!');
+                         ->with('success', 'Informasi lomba berhasil diperbarui.');
     }
 
-    /**
-     * Hapus Informasi Lomba
-     */
     public function hapusLomba(int $idLomba)
     {
         $lomba = $this->lombaModel->find($idLomba);
@@ -615,9 +730,16 @@ class AdminController extends BaseController
             return redirect()->back()->with('error', 'Informasi lomba tidak ditemukan.');
         }
 
+        if (! empty($lomba['poster_banner'])) {
+            $posterPath = FCPATH . 'assets/uploads/poster/' . $lomba['poster_banner'];
+            if (is_file($posterPath)) {
+                @unlink($posterPath);
+            }
+        }
+
         $this->lombaModel->delete($idLomba);
 
         return redirect()->to(base_url('admin/lomba'))
-                         ->with('success', 'Informasi lomba ' . esc($lomba['judulLomba']) . ' berhasil dihapus.');
+                         ->with('success', "Informasi lomba {$lomba['judul_lomba']} berhasil dihapus.");
     }
 }

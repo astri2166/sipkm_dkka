@@ -1,235 +1,148 @@
-<?= $this->extend('layouts/main') ?>
+<?= $this->extend('layouts/main_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="container-fluid p-0">
-  <!-- Flash Messages -->
-  <?php if (session()->getFlashdata('success')): ?>
-    <div class="alert alert-success small py-2 px-3 mb-3 d-flex align-items-center gap-2">
-      <i class="bi bi-check-circle-fill flex-shrink-0"></i>
-      <div><?= session()->getFlashdata('success') ?></div>
-    </div>
-  <?php endif; ?>
-  <?php if (session()->getFlashdata('error')): ?>
-    <div class="alert alert-danger small py-2 px-3 mb-3 d-flex align-items-center gap-2">
-      <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-      <div><?= session()->getFlashdata('error') ?></div>
-    </div>
-  <?php endif; ?>
+<?php
+  $statusProp  = $status_proposal ?? 'Belum Diunggah';
+  $statusSurat = $status_surat_revisi ?? 'Belum Ada';
 
-  <!-- Header Halaman -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div>
-      <h4 class="fw-bold text-dark mb-1">Tracking Status & Catatan Peninjauan Proposal</h4>
-      <p class="text-muted small mb-0">Pantau proses evaluasi administrasi dan substansi dari Dosen Peninjau DKKA secara transparan.</p>
-    </div>
+  // Stepper 1: Progres Proposal
+  $propStepOrder = ['Diunggah' => 1, 'Sedang Ditinjau' => 2, 'Perlu Revisi' => 3, 'Revisi Final Diunggah' => 4, 'Layak' => 5, 'Tidak Layak' => 5];
+  $curPropIdx    = $propStepOrder[$statusProp] ?? 0;
+
+  // Stepper 2: Progres Surat Revisi
+  $suratStepOrder = ['Belum Ada' => 1, 'Tersedia' => 2, 'Menunggu TTD Pembimbing' => 3, 'Disetujui & Ber-TTD' => 4];
+  $curSuratIdx    = $suratStepOrder[$statusSurat] ?? 1;
+?>
+
+<?php if (! $has_kelompok || ! $has_proposal): ?>
+  <div class="clean-card p-5 text-center">
+    <i class="bi bi-activity fs-1 text-muted"></i>
+    <h5 class="fw-bold mt-3">Tracking Belum Tersedia</h5>
+    <p class="text-muted small mb-4">Pastikan kelompok telah terbentuk dan proposal awal sudah diunggah oleh Ketua.</p>
+    <a href="<?= base_url('mahasiswa/proposal') ?>" class="btn btn-navy rounded-pill px-4">Buka Menu Proposal</a>
   </div>
 
-  <!-- Card Utama: Stepper Horizontal Timeline -->
-  <div class="sipkm-card p-4 shadow-sm mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 border-bottom gap-2">
-      <div>
-        <span class="badge bg-primary px-3 py-1 rounded-pill me-2"><?= esc($proposal['jenisPKM']) ?></span>
-        <span class="fw-bold text-dark fs-6"><?= esc($kelompok['namaKelompok']) ?></span>
-      </div>
-      <div>
-        <?php
-          $badgeMap = [
-            'Diunggah'        => 'bg-info-subtle text-info-emphasis border-info-subtle',
-            'Sedang Ditinjau' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
-            'Sudah Ditinjau'  => 'bg-primary-subtle text-primary border-primary-subtle',
-            'Layak'           => 'bg-success-subtle text-success border-success-subtle',
-            'Tidak Layak'     => 'bg-danger-subtle text-danger border-danger-subtle',
-          ];
-        ?>
-        <span class="badge <?= $badgeMap[$statusProposal] ?? 'bg-secondary' ?> border fs-6 px-3 py-2 rounded-pill">
-          Status Saat Ini: <strong><?= esc($statusProposal) ?></strong>
-        </span>
-      </div>
-    </div>
-
-    <!-- Stepper 4 Tahap Evaluasi -->
-    <?php
-      $stepIndex = 1;
-      if ($statusProposal === 'Sedang Ditinjau') $stepIndex = 2;
-      elseif ($statusProposal === 'Sudah Ditinjau') $stepIndex = 3;
-      elseif ($statusProposal === 'Layak' || $statusProposal === 'Tidak Layak') $stepIndex = 4;
-    ?>
-    <div class="sipkm-stepper px-2">
-      <!-- Step 1: Diunggah -->
-      <div class="step-item <?= $stepIndex >= 1 ? 'completed' : 'pending' ?>">
-        <div class="step-circle">
-          <?php if ($stepIndex > 1): ?><i class="bi bi-check-lg"></i><?php else: ?>1<?php endif; ?>
-        </div>
-        <div class="step-title">1. Diunggah</div>
-        <div class="step-subtitle"><?= esc($proposal['tglUnggah']) ?></div>
-      </div>
-
-      <!-- Step 2: Sedang Ditinjau -->
-      <div class="step-item <?= $stepIndex > 2 ? 'completed' : ($stepIndex === 2 ? 'active' : 'pending') ?>">
-        <div class="step-circle">
-          <?php if ($stepIndex > 2): ?><i class="bi bi-check-lg"></i><?php else: ?>2<?php endif; ?>
-        </div>
-        <div class="step-title">2. Sedang Ditinjau</div>
-        <div class="step-subtitle"><?= $stepIndex >= 2 ? esc($peninjauan['tglPenugasan']) : 'Menunggu Dosen' ?></div>
-      </div>
-
-      <!-- Step 3: Sudah Ditinjau -->
-      <div class="step-item <?= $stepIndex > 3 ? 'completed' : ($stepIndex === 3 ? 'active' : 'pending') ?>">
-        <div class="step-circle">
-          <?php if ($stepIndex > 3): ?><i class="bi bi-check-lg"></i><?php else: ?>3<?php endif; ?>
-        </div>
-        <div class="step-title">3. Sudah Ditinjau</div>
-        <div class="step-subtitle"><?= $stepIndex >= 3 ? esc($peninjauan['tglSelesaiTinjau'] ?? '14 Nov 2026') : 'Evaluasi Berkas' ?></div>
-      </div>
-
-      <!-- Step 4: Penetapan Kelayakan DKKA -->
-      <div class="step-item <?= $statusProposal === 'Layak' ? 'completed' : ($statusProposal === 'Tidak Layak' ? 'rejected' : ($stepIndex === 4 ? 'active' : 'pending')) ?>">
-        <div class="step-circle">
-          <?php if ($statusProposal === 'Layak'): ?>
-            <i class="bi bi-trophy-fill text-white"></i>
-          <?php elseif ($statusProposal === 'Tidak Layak'): ?>
-            <i class="bi bi-x-lg text-white"></i>
-          <?php else: ?>
-            4
-          <?php endif; ?>
-        </div>
-        <div class="step-title">4. Penetapan DKKA</div>
-        <div class="step-subtitle">
-          <?php if ($statusProposal === 'Layak'): ?>
-            <span class="text-success fw-bold">Layak Didanai</span>
-          <?php elseif ($statusProposal === 'Tidak Layak'): ?>
-            <span class="text-danger fw-bold">Tidak Lolos</span>
-          <?php else: ?>
-            Sidang Pleno
-          <?php endif; ?>
-        </div>
-      </div>
-    </div>
-
-    <!-- Alert Ringkasan Proposal & Dosen Peninjau -->
-    <div class="mt-4 p-3 bg-light rounded-3 border">
-      <div class="row align-items-center">
-        <div class="col-md-8">
-          <small class="text-muted d-block">Judul Proposal:</small>
-          <h6 class="fw-bold text-dark mb-1"><?= esc($proposal['judulProposal']) ?></h6>
-          <div class="small text-muted">
-            Dosen Peninjau: <strong><?= esc($dosen['namaDosen']) ?></strong> (NIP: <?= esc($dosen['nipDosen']) ?>)
-          </div>
-        </div>
-        <div class="col-md-4 text-md-end mt-2 mt-md-0">
-          <a href="<?= esc($proposal['tautanGoogleDocs']) ?>" target="_blank" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-google me-1"></i> Buka Berkas Google Docs
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2 CARD CATATAN PENINJAUAN (WAJIB SESUAI SPESIFIKASI PROMPT) -->
+<?php else: ?>
+  <!-- DUAL STEPPER BERDAMPINGAN -->
   <div class="row g-4 mb-4">
-    <!-- CARD 1: Catatan Administrasi -->
+    <!-- Stepper 1: Progres Proposal -->
     <div class="col-lg-6">
-      <div class="sipkm-card card-catatan-admin p-4 h-100 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-          <div class="d-flex align-items-center gap-2">
-            <div class="bg-primary text-white p-2 rounded-3">
-              <i class="bi bi-file-earmark-check-fill fs-5"></i>
-            </div>
-            <div>
-              <h5 class="fw-bold text-dark mb-0">Card 1: Catatan Administrasi</h5>
-              <small class="text-muted">Format, Margin, Lembar Pengesahan, & Sistematika</small>
-            </div>
-          </div>
-          <?php if (!empty($peninjauan['catatanAdministrasi'])): ?>
-            <button class="btn btn-outline-primary btn-sm" onclick="copySipkmText(this, document.getElementById('textCatatanAdmin').innerText)">
-              <i class="bi bi-clipboard me-1"></i> Salin Catatan
-            </button>
-          <?php endif; ?>
+      <div class="clean-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Jalur 1: Progres Proposal</h6>
+          <span class="badge-pastel badge-pastel-blue"><span class="pulse-dot"></span> <?= esc($statusProp) ?></span>
         </div>
 
-        <?php if (!empty($peninjauan['catatanAdministrasi']) && in_array($statusProposal, ['Sudah Ditinjau', 'Layak', 'Tidak Layak'])): ?>
-          <div class="bg-white p-3 rounded-3 border mb-3">
-            <pre class="mb-0 text-dark" id="textCatatanAdmin" style="white-space: pre-wrap; font-family: inherit; font-size: 0.92rem; line-height: 1.6;"><?= esc($peninjauan['catatanAdministrasi']) ?></pre>
-          </div>
-          <div class="d-flex align-items-center gap-2 small text-muted">
-            <i class="bi bi-person-check-fill text-primary"></i>
-            <span>Ditinjau oleh: <strong><?= esc($dosen['namaDosen']) ?></strong></span>
-          </div>
-        <?php else: ?>
-          <div class="text-center py-4 text-muted">
-            <i class="bi bi-hourglass-split display-6 text-secondary mb-2 d-block"></i>
-            <span class="small">Catatan administrasi belum diisi atau masih dalam proses peninjauan oleh Dosen.</span>
-          </div>
-        <?php endif; ?>
+        <div class="sipkm-stepper">
+          <?php
+            $propSteps = [
+                1 => 'Diunggah',
+                2 => 'Ditinjau',
+                3 => 'Perlu Revisi',
+                4 => 'Revisi Final',
+                5 => ($statusProp === 'Tidak Layak' ? 'Tidak Layak' : 'Layak'),
+            ];
+          ?>
+          <?php foreach ($propSteps as $idx => $label): ?>
+            <?php
+              $cls = '';
+              if ($idx < $curPropIdx || ($idx === 5 && $statusProp === 'Layak')) {
+                  $cls = 'done';
+              } elseif ($idx === 5 && $statusProp === 'Tidak Layak') {
+                  $cls = 'failed';
+              } elseif ($idx === $curPropIdx) {
+                  $cls = 'active';
+              }
+            ?>
+            <div class="sipkm-step <?= $cls ?>">
+              <div class="sipkm-step-dot"><?= $cls === 'done' ? '<i class="bi bi-check-lg"></i>' : $idx ?></div>
+              <div class="sipkm-step-label"><?= esc($label) ?></div>
+            </div>
+          <?php endforeach; ?>
+        </div>
       </div>
     </div>
 
-    <!-- CARD 2: Catatan Substansi -->
+    <!-- Stepper 2: Progres Surat Revisi -->
     <div class="col-lg-6">
-      <div class="sipkm-card card-catatan-substansi p-4 h-100 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-          <div class="d-flex align-items-center gap-2">
-            <div class="bg-warning text-dark p-2 rounded-3">
-              <i class="bi bi-journal-text fs-5"></i>
-            </div>
-            <div>
-              <h5 class="fw-bold text-dark mb-0">Card 2: Catatan Substansi</h5>
-              <small class="text-muted">Metodologi, Latar Belakang Masalah, & Plafon Anggaran</small>
-            </div>
-          </div>
-          <?php if (!empty($peninjauan['catatanSubstansi'])): ?>
-            <button class="btn btn-outline-warning text-dark btn-sm" onclick="copySipkmText(this, document.getElementById('textCatatanSubstansi').innerText)">
-              <i class="bi bi-clipboard me-1"></i> Salin Catatan
-            </button>
-          <?php endif; ?>
+      <div class="clean-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Jalur 2: Pengesahan Surat Revisi</h6>
+          <span class="badge-pastel <?= $statusSurat === 'Disetujui & Ber-TTD' ? 'badge-pastel-green' : 'badge-pastel-yellow' ?>">
+            <?php if ($statusSurat !== 'Disetujui & Ber-TTD'): ?><span class="pulse-dot"></span><?php endif; ?> <?= esc($statusSurat) ?>
+          </span>
         </div>
 
-        <?php if (!empty($peninjauan['catatanSubstansi']) && in_array($statusProposal, ['Sudah Ditinjau', 'Layak', 'Tidak Layak'])): ?>
-          <div class="bg-white p-3 rounded-3 border mb-3">
-            <pre class="mb-0 text-dark" id="textCatatanSubstansi" style="white-space: pre-wrap; font-family: inherit; font-size: 0.92rem; line-height: 1.6;"><?= esc($peninjauan['catatanSubstansi']) ?></pre>
-          </div>
-          <div class="d-flex align-items-center gap-2 small text-muted">
-            <i class="bi bi-person-check-fill text-warning"></i>
-            <span>Ditinjau oleh: <strong><?= esc($dosen['namaDosen']) ?></strong></span>
-          </div>
-        <?php else: ?>
-          <div class="text-center py-4 text-muted">
-            <i class="bi bi-hourglass-split display-6 text-secondary mb-2 d-block"></i>
-            <span class="small">Catatan substansi belum diisi atau masih dalam proses peninjauan oleh Dosen.</span>
-          </div>
-        <?php endif; ?>
+        <div class="sipkm-stepper">
+          <?php
+            $suratSteps = [
+                1 => 'Belum Ada',
+                2 => 'Tersedia',
+                3 => 'Menunggu TTD',
+                4 => 'Ber-TTD',
+            ];
+          ?>
+          <?php foreach ($suratSteps as $idx => $label): ?>
+            <?php
+              $cls = ($idx < $curSuratIdx || ($idx === 4 && $statusSurat === 'Disetujui & Ber-TTD'))
+                  ? 'done'
+                  : ($idx === $curSuratIdx ? 'active' : '');
+            ?>
+            <div class="sipkm-step <?= $cls ?>">
+              <div class="sipkm-step-dot"><?= $cls === 'done' ? '<i class="bi bi-check-lg"></i>' : $idx ?></div>
+              <div class="sipkm-step-label"><?= esc($label) ?></div>
+            </div>
+          <?php endforeach; ?>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Petunjuk Tindak Lanjut Revisi -->
-  <div class="sipkm-card p-4 shadow-sm border-start border-success border-4">
-    <h5 class="fw-bold text-dark mb-2">
-      <i class="bi bi-arrow-repeat text-success me-2"></i>Panduan Revisi Mandiri Mahasiswa
-    </h5>
-    <p class="text-muted small mb-3">
-      Karena proposal disimpan dalam tautan Google Docs/Drive, tim kamu cukup melakukan perbaikan langsung pada dokumen tersebut:
-    </p>
-    <div class="row g-3 small">
-      <div class="col-md-4">
-        <div class="p-3 bg-light rounded-3 h-100">
-          <div class="fw-bold text-primary mb-1">Langkah 1: Salin Catatan</div>
-          <p class="text-muted mb-0">Gunakan tombol <strong>Salin Catatan</strong> pada Card 1 dan Card 2 di atas untuk mencatat daftar koreksi Dosen.</p>
+  <!-- Detail Proposal & Catatan Evaluasi -->
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="clean-card p-4 h-100">
+        <h6 class="fw-bold mb-3">Informasi Berkas &amp; Pembimbing</h6>
+        <div class="mb-3">
+          <small class="text-muted d-block">Judul Proposal</small>
+          <div class="fw-semibold text-dark"><?= esc($tracking['judul_proposal']) ?></div>
+        </div>
+        <div class="mb-2 d-flex justify-content-between small">
+          <span class="text-muted">Skema:</span>
+          <strong><?= esc($tracking['jenis_pkm']) ?></strong>
+        </div>
+        <div class="mb-2 d-flex justify-content-between small">
+          <span class="text-muted">Dosen Pembimbing:</span>
+          <strong><?= esc($tracking['nama_pembimbing'] ?? '-') ?></strong>
+        </div>
+        <div class="mb-3 d-flex justify-content-between small">
+          <span class="text-muted">Dosen Peninjau:</span>
+          <strong><?= esc($tracking['nama_peninjau'] ?? 'Menunggu Plotting') ?></strong>
+        </div>
+        <div class="d-grid gap-2">
+          <a href="<?= base_url('mahasiswa/proposal') ?>" class="btn btn-navy btn-sm rounded-pill">Buka Aksi Proposal &amp; Revisi</a>
+          <?php if ($statusSurat === 'Disetujui & Ber-TTD'): ?>
+            <a href="<?= base_url('mahasiswa/proposal/cetak-surat-revisi') ?>" target="_blank" class="btn btn-outline-success btn-sm rounded-pill">
+              <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Surat Revisi Ber-TTD
+            </a>
+          <?php endif; ?>
         </div>
       </div>
-      <div class="col-md-4">
-        <div class="p-3 bg-light rounded-3 h-100">
-          <div class="fw-bold text-primary mb-1">Langkah 2: Perbaiki di Google Docs</div>
-          <p class="text-muted mb-0">Buka berkas proposal melalui tautan Google Docs dan sesuaikan format margin, sitasi, serta metodologi.</p>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="clean-card p-4 h-100">
+        <h6 class="fw-bold mb-3">Catatan Evaluasi Dosen Peninjau</h6>
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="fw-bold small text-primary mb-1">Card 1 — Catatan Administrasi</div>
+          <div class="small text-dark" style="white-space: pre-line;"><?= esc($tracking['catatan_administrasi'] ?? 'Belum ada catatan administrasi.') ?></div>
         </div>
-      </div>
-      <div class="col-md-4">
-        <div class="p-3 bg-light rounded-3 h-100">
-          <div class="fw-bold text-primary mb-1">Langkah 3: Sinkronisasi Otomatis</div>
-          <p class="text-muted mb-0">Perubahan tersimpan otomatis di awan sehingga Dosen & Admin DKKA dapat langsung melihat versi termutakhir.</p>
+        <div class="p-3 bg-light rounded-3 border">
+          <div class="fw-bold small text-warning-emphasis mb-1">Card 2 — Catatan Substansi</div>
+          <div class="small text-dark" style="white-space: pre-line;"><?= esc($tracking['catatan_substansi'] ?? 'Belum ada catatan substansi.') ?></div>
         </div>
       </div>
     </div>
   </div>
-</div>
+<?php endif; ?>
 <?= $this->endSection() ?>
