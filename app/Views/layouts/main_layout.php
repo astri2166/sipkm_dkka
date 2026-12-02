@@ -11,13 +11,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <link href="<?= base_url('assets/css/sipkm-clean.css?v=3.0') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/sipkm-clean.css?v=3.1') ?>" rel="stylesheet">
   <?= $this->renderSection('styles') ?>
 </head>
 <body>
 <?php
   $activeRole = $role ?? session()->get('role') ?? 'Member';
   $activeMenu = $activeMenu ?? 'dashboard';
+  $curPropTab = $active_tab ?? ($_GET['tab'] ?? 'awal');
   $displayName = $userName ?? session()->get('nama_lengkap') ?? 'Pengguna';
 
   $roleLabelMap = [
@@ -75,9 +76,37 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link <?= $activeMenu === 'proposal' ? 'active' : '' ?>" href="<?= base_url('superadmin/proposal') ?>">
-              <i class="bi bi-file-earmark-text"></i> Proposal PKM
+            <?php $saPropOpen = ($activeMenu === 'proposal'); ?>
+            <a
+              class="nav-link justify-content-between <?= $saPropOpen ? 'parent-open' : 'collapsed' ?>"
+              data-bs-toggle="collapse"
+              href="#submenuProposalSa"
+              role="button"
+              aria-expanded="<?= $saPropOpen ? 'true' : 'false' ?>"
+              aria-controls="submenuProposalSa"
+            >
+              <span class="d-flex align-items-center gap-2"><i class="bi bi-file-earmark-text"></i> Proposal PKM</span>
+              <i class="bi bi-chevron-down small sidebar-chevron"></i>
             </a>
+            <div class="collapse <?= $saPropOpen ? 'show' : '' ?>" id="submenuProposalSa">
+              <ul class="nav flex-column sipkm-submenu">
+                <li class="nav-item">
+                  <a class="nav-link <?= ($saPropOpen && $curPropTab === 'awal') ? 'active' : '' ?>" href="<?= base_url('superadmin/proposal?tab=awal') ?>">
+                    1. Proposal Awal &amp; Plotting
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link <?= ($saPropOpen && $curPropTab === 'revisi') ? 'active' : '' ?>" href="<?= base_url('superadmin/proposal?tab=revisi') ?>">
+                    2. Pengumpulan Revisi Final
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link <?= ($saPropOpen && $curPropTab === 'kelayakan') ? 'active' : '' ?>" href="<?= base_url('superadmin/proposal?tab=kelayakan') ?>">
+                    3. Penetapan Kelayakan
+                  </a>
+                </li>
+              </ul>
+            </div>
           </li>
           <li class="nav-item">
             <a class="nav-link <?= $activeMenu === 'lomba' ? 'active' : '' ?>" href="<?= base_url('superadmin/lomba') ?>">
@@ -107,9 +136,37 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link <?= $activeMenu === 'proposal' ? 'active' : '' ?>" href="<?= base_url('admin/proposal') ?>">
-              <i class="bi bi-file-earmark-text"></i> Proposal PKM
+            <?php $admPropOpen = ($activeMenu === 'proposal'); ?>
+            <a
+              class="nav-link justify-content-between <?= $admPropOpen ? 'parent-open' : 'collapsed' ?>"
+              data-bs-toggle="collapse"
+              href="#submenuProposalAdmin"
+              role="button"
+              aria-expanded="<?= $admPropOpen ? 'true' : 'false' ?>"
+              aria-controls="submenuProposalAdmin"
+            >
+              <span class="d-flex align-items-center gap-2"><i class="bi bi-file-earmark-text"></i> Proposal PKM</span>
+              <i class="bi bi-chevron-down small sidebar-chevron"></i>
             </a>
+            <div class="collapse <?= $admPropOpen ? 'show' : '' ?>" id="submenuProposalAdmin">
+              <ul class="nav flex-column sipkm-submenu">
+                <li class="nav-item">
+                  <a class="nav-link <?= ($admPropOpen && $curPropTab === 'awal') ? 'active' : '' ?>" href="<?= base_url('admin/proposal?tab=awal') ?>">
+                    1. Proposal Awal &amp; Plotting
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link <?= ($admPropOpen && $curPropTab === 'revisi') ? 'active' : '' ?>" href="<?= base_url('admin/proposal?tab=revisi') ?>">
+                    2. Pengumpulan Revisi Final
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link <?= ($admPropOpen && $curPropTab === 'kelayakan') ? 'active' : '' ?>" href="<?= base_url('admin/proposal?tab=kelayakan') ?>">
+                    3. Penetapan Kelayakan
+                  </a>
+                </li>
+              </ul>
+            </div>
           </li>
           <li class="nav-item">
             <a class="nav-link <?= $activeMenu === 'lomba' ? 'active' : '' ?>" href="<?= base_url('admin/lomba') ?>">

@@ -397,6 +397,7 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
   z-index: 1045;
   transition: transform 0.25s ease;
 }
@@ -424,6 +425,47 @@ body {
   color: #FFFFFF;
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.sipkm-sidebar .nav-link.parent-open {
+  background: rgba(255, 255, 255, 0.09);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.sipkm-sidebar .sidebar-chevron {
+  transition: transform 0.2s ease;
+}
+
+.sipkm-sidebar .nav-link.collapsed .sidebar-chevron {
+  transform: rotate(-90deg);
+}
+
+.sipkm-submenu {
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  margin-left: 18px;
+  padding-left: 10px;
+  margin-bottom: 6px;
+}
+
+.sipkm-submenu .nav-link {
+  font-size: 12.8px;
+  padding: 7px 11px;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  color: #94A3B8;
+}
+
+.sipkm-submenu .nav-link:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sipkm-submenu .nav-link.active {
+  background: #2563EB;
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
 }
 
 .sipkm-main-area {

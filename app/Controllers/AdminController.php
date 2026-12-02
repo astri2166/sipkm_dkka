@@ -501,6 +501,9 @@ class AdminController extends BaseController
     {
         $admin     = $this->getCurrentUser($this->userModel);
         $activeTab = trim((string) ($this->request->getGet('tab') ?? 'awal'));
+        if (! in_array($activeTab, ['awal', 'revisi', 'kelayakan'], true)) {
+            $activeTab = 'awal';
+        }
 
         return view('admin/kelola_proposal', [
             'title'                   => 'Kelola Proposal PKM (3 Tahap) | SIPKM-DKKA',
