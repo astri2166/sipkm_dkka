@@ -166,7 +166,10 @@ class SuperAdminController extends BaseController
             $updateData['password'] = password_hash($passwordBaru, PASSWORD_BCRYPT);
         }
 
-        $this->userModel->update($idAdmin, $updateData);
+        if (! $this->userModel->skipValidation(true)->update($idAdmin, $updateData)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Gagal memperbarui data Administrator: ' . implode(' ', $this->userModel->errors()));
+        }
 
         return redirect()->to(base_url('superadmin/kelola-admin'))
                          ->with('success', 'Data Administrator berhasil diperbarui.');

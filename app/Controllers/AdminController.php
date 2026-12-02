@@ -224,7 +224,10 @@ class AdminController extends BaseController
             $updateData['password'] = password_hash($password, PASSWORD_BCRYPT);
         }
 
-        $this->userModel->update($idDosen, $updateData);
+        if (! $this->userModel->skipValidation(true)->update($idDosen, $updateData)) {
+            return redirect()->back()->withInput()
+                             ->with('error', 'Gagal memperbarui data Dosen Peninjau: ' . implode(' ', $this->userModel->errors()));
+        }
 
         return redirect()->to(base_url($this->getModulePrefix() . '/dosen'))
                          ->with('success', "Data Dosen Peninjau {$namaLengkap} berhasil diperbarui.");

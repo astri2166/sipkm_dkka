@@ -212,7 +212,9 @@ abstract class BaseController extends Controller
             $updateData['password'] = password_hash($password, PASSWORD_BCRYPT);
         }
 
-        $userModel->update($idPembimbing, $updateData);
+        if (! $userModel->skipValidation(true)->update($idPembimbing, $updateData)) {
+            return ['ok' => false, 'message' => 'Gagal memperbarui data Dosen Pembimbing: ' . implode(' ', $userModel->errors())];
+        }
 
         return ['ok' => true, 'message' => "Data Dosen Pembimbing {$namaLengkap} berhasil diperbarui."];
     }
