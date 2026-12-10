@@ -10,37 +10,32 @@ class CreateSipkmFinalTables extends Migration
     {
         $this->db->disableForeignKeyChecks();
 
-        // 1. Tabel: users (Single Table untuk 6 Role) — dibuat tanpa FK melingkar terlebih dahulu
+        // 1. Tabel: user (6 Role: SuperAdmin, Admin, Dosen, Pembimbing, Ketua, Member)
         $this->forge->addField([
-            'id_user' => [
+            'idUser' => [
                 'type'           => 'INT',
                 'constraint'     => 11,
                 'unsigned'       => true,
                 'auto_increment' => true,
             ],
-            'id_kelompok' => [
+            'idKelompok' => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
                 'null'       => true,
             ],
-            'username' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 50,
-                'unique'     => true,
-            ],
             'email' => [
                 'type'       => 'VARCHAR',
-                'constraint' => 100,
+                'constraint' => 60,
                 'unique'     => true,
             ],
             'password' => [
                 'type'       => 'VARCHAR',
-                'constraint' => 255,
+                'constraint' => 60,
             ],
-            'nama_lengkap' => [
+            'namaLengkap' => [
                 'type'       => 'VARCHAR',
-                'constraint' => 100,
+                'constraint' => 60,
             ],
             'role' => [
                 'type'       => 'ENUM',
@@ -48,244 +43,308 @@ class CreateSipkmFinalTables extends Migration
                 'default'    => 'Member',
             ],
             'nim' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 20,
+                'type'       => 'CHAR',
+                'constraint' => 10,
                 'null'       => true,
                 'unique'     => true,
             ],
             'nip' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 30,
+                'type'       => 'CHAR',
+                'constraint' => 6,
                 'null'       => true,
                 'unique'     => true,
             ],
-            'program_studi' => [
+            'programStudi' => [
                 'type'       => 'VARCHAR',
-                'constraint' => 100,
+                'constraint' => 40,
                 'null'       => true,
             ],
-            'jabatan' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 50,
+            'kuotaBimbingan' => [
+                'type'       => 'TINYINT',
+                'constraint' => 4,
+                'unsigned'   => true,
                 'null'       => true,
             ],
-            'kuota_bimbingan' => [
-                'type'       => 'INT',
-                'constraint' => 11,
-                'null'       => true,
-                'default'    => 2,
-            ],
-            'status_akun' => [
+            'statusAkun' => [
                 'type'       => 'ENUM',
                 'constraint' => ['Aktif', 'Nonaktif'],
                 'default'    => 'Aktif',
             ],
         ]);
-        $this->forge->addKey('id_user', true);
-        $this->forge->addKey('id_kelompok');
+        $this->forge->addKey('idUser', true);
+        $this->forge->addKey('idKelompok');
         $this->forge->addKey('role');
-        $this->forge->createTable('users', true);
+        $this->forge->createTable('user', true);
 
-        // 2. Tabel: kelompok_pkm — dibuat tanpa FK melingkar terlebih dahulu
+        // 2. Tabel: kelompok_pkm
         $this->forge->addField([
-            'id_kelompok' => [
+            'idKelompok' => [
                 'type'           => 'INT',
                 'constraint'     => 11,
                 'unsigned'       => true,
                 'auto_increment' => true,
             ],
-            'id_user' => [
+            'idPembimbing' => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
             ],
-            'nama_kelompok' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 100,
-            ],
-            'tahun_periode' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 10,
-            ],
-            'nim_ketua' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 20,
-            ],
-            'jumlah_anggota' => [
-                'type'       => 'INT',
-                'constraint' => 11,
-                'default'    => 1,
-            ],
-        ]);
-        $this->forge->addKey('id_kelompok', true);
-        $this->forge->addKey('id_user');
-        $this->forge->createTable('kelompok_pkm', true);
-
-        // Tambahkan Constraint Foreign Key Sirkular (users <-> kelompok_pkm) via ALTER TABLE
-        $usersTable    = $this->db->prefixTable('users');
-        $kelompokTable = $this->db->prefixTable('kelompok_pkm');
-
-        $this->db->query(
-            "ALTER TABLE `{$usersTable}`
-             ADD CONSTRAINT `fk_users_kelompok`
-             FOREIGN KEY (`id_kelompok`) REFERENCES `{$kelompokTable}` (`id_kelompok`)
-             ON DELETE SET NULL ON UPDATE CASCADE"
-        );
-
-        $this->db->query(
-            "ALTER TABLE `{$kelompokTable}`
-             ADD CONSTRAINT `fk_kelompok_pembimbing`
-             FOREIGN KEY (`id_user`) REFERENCES `{$usersTable}` (`id_user`)
-             ON DELETE RESTRICT ON UPDATE CASCADE"
-        );
-
-        // 3. Tabel: proposal_pkm
-        $this->forge->addField([
-            'id_proposal' => [
-                'type'           => 'INT',
-                'constraint'     => 11,
-                'unsigned'       => true,
-                'auto_increment' => true,
-            ],
-            'id_kelompok' => [
-                'type'       => 'INT',
-                'constraint' => 11,
-                'unsigned'   => true,
-                'unique'     => true,
-            ],
-            'judul_proposal' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 255,
-            ],
-            'jenis_pkm' => [
+            'namaKelompok' => [
                 'type'       => 'VARCHAR',
                 'constraint' => 50,
             ],
-            'tautan_google_docs' => [
-                'type' => 'TEXT',
-            ],
-            'tautan_proposal_revisi' => [
-                'type' => 'TEXT',
-                'null' => true,
-            ],
-            'tautan_revisi_final' => [
-                'type' => 'TEXT',
-                'null' => true,
-            ],
-            'status_proposal' => [
-                'type'       => 'ENUM',
-                'constraint' => ['Diunggah', 'Sedang Ditinjau', 'Perlu Revisi', 'Revisi Final Diunggah', 'Layak', 'Tidak Layak'],
-                'default'    => 'Diunggah',
-            ],
-            'tgl_unggah' => [
-                'type' => 'DATE',
-            ],
-            'tgl_unggah_revisi' => [
-                'type' => 'DATE',
-                'null' => true,
+            'tahunPeriode' => [
+                'type'       => 'CHAR',
+                'constraint' => 4,
             ],
         ]);
-        $this->forge->addKey('id_proposal', true);
-        $this->forge->addForeignKey('id_kelompok', 'kelompok_pkm', 'id_kelompok', 'CASCADE', 'CASCADE', 'fk_proposal_kelompok');
-        $this->forge->createTable('proposal_pkm', true);
+        $this->forge->addKey('idKelompok', true);
+        $this->forge->addKey('idPembimbing');
+        $this->forge->createTable('kelompok_pkm', true);
 
-        // 4. Tabel: peninjauan_proposal
+        // 3. Tabel: bimbingan
         $this->forge->addField([
-            'id_peninjauan' => [
+            'idBimbingan' => [
                 'type'           => 'INT',
                 'constraint'     => 11,
                 'unsigned'       => true,
                 'auto_increment' => true,
             ],
-            'id_proposal' => [
+            'idKelompok' => [
+                'type'       => 'INT',
+                'constraint' => 11,
+                'unsigned'   => true,
+            ],
+            'tglBimbingan' => [
+                'type' => 'DATE',
+            ],
+            'topikBimbingan' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
+            ],
+            'tautanDraftDocs' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+            ],
+            'progresMahasiswa' => [
+                'type' => 'TEXT',
+            ],
+            'catatanPembimbing' => [
+                'type' => 'TEXT',
+                'null' => true,
+            ],
+            'statusBimbingan' => [
+                'type'       => 'ENUM',
+                'constraint' => ['Menunggu Review', 'Perlu Perbaikan', 'Disetujui'],
+                'default'    => 'Menunggu Review',
+            ],
+        ]);
+        $this->forge->addKey('idBimbingan', true);
+        $this->forge->addKey('idKelompok');
+        $this->forge->createTable('bimbingan', true);
+
+        // 4. Tabel: proposal_pkm
+        $this->forge->addField([
+            'idProposal' => [
+                'type'           => 'INT',
+                'constraint'     => 11,
+                'unsigned'       => true,
+                'auto_increment' => true,
+            ],
+            'idKelompok' => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
                 'unique'     => true,
             ],
-            'id_user' => [
+            'judulProposal' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+            ],
+            'jenisPKM' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+            ],
+            'tautanGoogleDocs' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+            ],
+            'tautanRevisiFinal' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+                'null'       => true,
+            ],
+            'statusProposal' => [
+                'type'       => 'ENUM',
+                'constraint' => ['Diunggah', 'Sedang Ditinjau', 'Revisi', 'Revisi Final Terkirim', 'Layak', 'Tidak Layak'],
+                'default'    => 'Diunggah',
+            ],
+            'tglUnggah' => [
+                'type' => 'DATE',
+            ],
+            'tglUnggahRevisi' => [
+                'type' => 'DATE',
+                'null' => true,
+            ],
+        ]);
+        $this->forge->addKey('idProposal', true);
+        $this->forge->createTable('proposal_pkm', true);
+
+        // 5. Tabel: peninjauan_proposal
+        $this->forge->addField([
+            'idPeninjauan' => [
+                'type'           => 'INT',
+                'constraint'     => 11,
+                'unsigned'       => true,
+                'auto_increment' => true,
+            ],
+            'idProposal' => [
+                'type'       => 'INT',
+                'constraint' => 11,
+                'unsigned'   => true,
+                'unique'     => true,
+            ],
+            'idPeninjau' => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
             ],
-            'catatan_administrasi' => [
+            'catatanAdministrasi' => [
                 'type' => 'TEXT',
                 'null' => true,
             ],
-            'catatan_substansi' => [
+            'catatanSubstansi' => [
                 'type' => 'TEXT',
                 'null' => true,
             ],
-            'status_penugasan' => [
+            'statusSuratRevisi' => [
+                'type'       => 'ENUM',
+                'constraint' => ['Belum Terbit', 'Terkirim ke Mahasiswa', 'Diajukan ke Pembimbing', 'Ditolak Pembimbing', 'Disetujui & Ber-TTD'],
+                'default'    => 'Belum Terbit',
+            ],
+            'catatanPenolakanPembimbing' => [
+                'type' => 'TEXT',
+                'null' => true,
+            ],
+            'ttdPeninjau' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
+                'null'       => true,
+            ],
+            'ttdPembimbing' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
+                'null'       => true,
+            ],
+            'tglTtdPembimbing' => [
+                'type' => 'DATE',
+                'null' => true,
+            ],
+            'statusPenugasan' => [
                 'type'       => 'ENUM',
                 'constraint' => ['Belum Ditinjau', 'Selesai'],
                 'default'    => 'Belum Ditinjau',
             ],
-            'status_surat_revisi' => [
-                'type'       => 'ENUM',
-                'constraint' => ['Belum Ada', 'Tersedia', 'Menunggu TTD Pembimbing', 'Disetujui & Ber-TTD'],
-                'default'    => 'Belum Ada',
-            ],
-            'ttd_pembimbing' => [
-                'type' => 'LONGTEXT',
-                'null' => true,
-            ],
-            'tgl_penugasan' => [
+            'tglPenugasan' => [
                 'type' => 'DATE',
             ],
-            'tgl_selesai_tinjau' => [
-                'type' => 'DATE',
-                'null' => true,
-            ],
-            'tgl_ttd_pembimbing' => [
+            'tglSelesaiTinjau' => [
                 'type' => 'DATE',
                 'null' => true,
             ],
         ]);
-        $this->forge->addKey('id_peninjauan', true);
-        $this->forge->addForeignKey('id_proposal', 'proposal_pkm', 'id_proposal', 'CASCADE', 'CASCADE', 'fk_peninjauan_proposal');
-        $this->forge->addForeignKey('id_user', 'users', 'id_user', 'CASCADE', 'RESTRICT', 'fk_peninjauan_peninjau');
+        $this->forge->addKey('idPeninjauan', true);
+        $this->forge->addKey('idPeninjau');
         $this->forge->createTable('peninjauan_proposal', true);
 
-        // 5. Tabel: informasi_lomba
+        // 6. Tabel: informasi_lomba
         $this->forge->addField([
-            'id_lomba' => [
+            'idLomba' => [
                 'type'           => 'INT',
                 'constraint'     => 11,
                 'unsigned'       => true,
                 'auto_increment' => true,
             ],
-            'id_user' => [
+            'idAdmin' => [
                 'type'       => 'INT',
                 'constraint' => 11,
                 'unsigned'   => true,
             ],
-            'judul_lomba' => [
-                'type'       => 'VARCHAR',
-                'constraint' => 200,
-            ],
-            'kategori_lomba' => [
+            'judulLomba' => [
                 'type'       => 'VARCHAR',
                 'constraint' => 100,
             ],
-            'deskripsi_lomba' => [
+            'kategoriLomba' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 30,
+            ],
+            'deskripsiLomba' => [
                 'type' => 'TEXT',
             ],
-            'timeline_mulai' => [
-                'type' => 'DATE',
-            ],
-            'timeline_selesai' => [
-                'type' => 'DATE',
-            ],
-            'poster_banner' => [
+            'tautanPendaftaran' => [
                 'type'       => 'VARCHAR',
-                'constraint' => 255,
+                'constraint' => 150,
+                'null'       => true,
+            ],
+            'timelineMulai' => [
+                'type' => 'DATE',
+            ],
+            'timelineSelesai' => [
+                'type' => 'DATE',
+            ],
+            'posterBanner' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
                 'null'       => true,
             ],
         ]);
-        $this->forge->addKey('id_lomba', true);
-        $this->forge->addForeignKey('id_user', 'users', 'id_user', 'CASCADE', 'RESTRICT', 'fk_lomba_admin');
+        $this->forge->addKey('idLomba', true);
+        $this->forge->addKey('idAdmin');
         $this->forge->createTable('informasi_lomba', true);
+
+        // 7. Tabel: template_penilaian
+        $this->forge->addField([
+            'idTemplate' => [
+                'type'           => 'INT',
+                'constraint'     => 11,
+                'unsigned'       => true,
+                'auto_increment' => true,
+            ],
+            'idAdmin' => [
+                'type'       => 'INT',
+                'constraint' => 11,
+                'unsigned'   => true,
+            ],
+            'jenisTemplate' => [
+                'type'       => 'ENUM',
+                'constraint' => ['Administrasi', 'Substansi'],
+            ],
+            'jenisPKM' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+                'null'       => true,
+            ],
+            'isiTemplate' => [
+                'type' => 'TEXT',
+            ],
+            'tahunBerlaku' => [
+                'type'       => 'CHAR',
+                'constraint' => 4,
+            ],
+        ]);
+        $this->forge->addKey('idTemplate', true);
+        $this->forge->addKey('idAdmin');
+        $this->forge->createTable('template_penilaian', true);
+
+        // Relasi Foreign Key 3NF
+        $this->db->query('ALTER TABLE `user` ADD CONSTRAINT `fk_user_kelompok` FOREIGN KEY (`idKelompok`) REFERENCES `kelompok_pkm`(`idKelompok`) ON DELETE SET NULL ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `kelompok_pkm` ADD CONSTRAINT `fk_kelompok_pembimbing` FOREIGN KEY (`idPembimbing`) REFERENCES `user`(`idUser`) ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `bimbingan` ADD CONSTRAINT `fk_bimbingan_kelompok` FOREIGN KEY (`idKelompok`) REFERENCES `kelompok_pkm`(`idKelompok`) ON DELETE CASCADE ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `proposal_pkm` ADD CONSTRAINT `fk_proposal_kelompok` FOREIGN KEY (`idKelompok`) REFERENCES `kelompok_pkm`(`idKelompok`) ON DELETE CASCADE ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `peninjauan_proposal` ADD CONSTRAINT `fk_peninjauan_proposal` FOREIGN KEY (`idProposal`) REFERENCES `proposal_pkm`(`idProposal`) ON DELETE CASCADE ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `peninjauan_proposal` ADD CONSTRAINT `fk_peninjauan_peninjau` FOREIGN KEY (`idPeninjau`) REFERENCES `user`(`idUser`) ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `informasi_lomba` ADD CONSTRAINT `fk_lomba_admin` FOREIGN KEY (`idAdmin`) REFERENCES `user`(`idUser`) ON UPDATE CASCADE');
+        $this->db->query('ALTER TABLE `template_penilaian` ADD CONSTRAINT `fk_template_admin` FOREIGN KEY (`idAdmin`) REFERENCES `user`(`idUser`) ON UPDATE CASCADE');
 
         $this->db->enableForeignKeyChecks();
     }
@@ -293,13 +352,13 @@ class CreateSipkmFinalTables extends Migration
     public function down()
     {
         $this->db->disableForeignKeyChecks();
-
+        $this->forge->dropTable('template_penilaian', true);
         $this->forge->dropTable('informasi_lomba', true);
         $this->forge->dropTable('peninjauan_proposal', true);
         $this->forge->dropTable('proposal_pkm', true);
+        $this->forge->dropTable('bimbingan', true);
         $this->forge->dropTable('kelompok_pkm', true);
-        $this->forge->dropTable('users', true);
-
+        $this->forge->dropTable('user', true);
         $this->db->enableForeignKeyChecks();
     }
 }
