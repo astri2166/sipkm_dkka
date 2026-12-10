@@ -9,7 +9,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 class RoleFilter implements FilterInterface
 {
     /**
-     * Normalisasi label role ke nilai ENUM database (6 Role)
+     * Normalisasi label role ke nilai ENUM database (6 Role).
      */
     public static function normalizeRole(?string $role): string
     {
@@ -19,13 +19,13 @@ class RoleFilter implements FilterInterface
             'Dosen Peninjau', 'Dosen'   => 'Dosen',
             'Dosen Pembimbing', 'Pembimbing' => 'Pembimbing',
             'Ketua Kelompok', 'Ketua'    => 'Ketua',
-            'Anggota Kelompok', 'Anggota', 'Member' => 'Member',
+            'Mahasiswa', 'Anggota Kelompok', 'Anggota', 'Member' => 'Member',
             default => trim((string) $role),
         };
     }
 
     /**
-     * Mendapatkan URL dashboard sesuai role sah pengguna
+     * Mendapatkan URL dasbor sesuai role sah pengguna.
      */
     public static function dashboardUrlByRole(string $role): string
     {
@@ -39,19 +39,13 @@ class RoleFilter implements FilterInterface
         };
     }
 
-    /**
-     * Proteksi RBAC ketat berbasis session()->get('role') dan status login
-     *
-     * @param array|null $arguments Daftar role yang diizinkan
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     */
     public function before(RequestInterface $request, $arguments = null)
     {
         $session = session();
 
         $isLoggedIn = (bool) ($session->get('logged_in') ?? $session->get('isLoggedIn'));
-        if (! $isLoggedIn) {
-            $session->setFlashdata('error', 'Silakan masuk (login) terlebih dahulu untuk mengakses halaman ini.');
+        if (! $isLoggedIn || (int) $session->get('idUser') <= 0) {
+            $session->setFlashdata('error', 'Silakan masuk terlebih dahulu untuk mengakses halaman ini.');
             return redirect()->to(base_url('login'));
         }
 
@@ -61,7 +55,7 @@ class RoleFilter implements FilterInterface
 
             if (! in_array($userRole, $allowedRoles, true)) {
                 if ($userRole === 'Admin' && in_array('SuperAdmin', $allowedRoles, true)) {
-                    $session->setFlashdata('error', 'Akses ditolak: Halaman ini khusus Super Admin.');
+                    $session->setFlashdata('error', 'Akses ditolak: Halaman ini khusus Super Admin DKKA.');
                     return redirect()->to(base_url('admin/dashboard'));
                 }
 
@@ -78,6 +72,6 @@ class RoleFilter implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        // Tidak ada aksi setelah request
+        // Tidak ada aksi tambahan
     }
 }

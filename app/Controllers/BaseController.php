@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\SipkmHelper;
 use App\Models\UserModel;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
@@ -11,7 +12,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * BaseController menyediakan helper bersama untuk seluruh Controller SIPKM-DKKA.
+ * BaseController: helper bersama seluruh Controller SIPKM-DKKA.
  */
 abstract class BaseController extends Controller
 {
@@ -24,16 +25,28 @@ abstract class BaseController extends Controller
     }
 
     /**
-     * Mengambil data pengguna aktif dari sesi login yang sedang berjalan.
+     * Ambil baris user aktif dari database serta sinkronkan perubahan idKelompok/role sesi secara real-time.
      */
     protected function getCurrentUser(UserModel $userModel): ?array
     {
-        $idUser = (int) session()->get('id_user');
+        $idUser = (int) session()->get('idUser');
         if ($idUser <= 0) {
             return null;
         }
 
-        return $userModel->findByUserId($idUser);
+        $user = $userModel->findByUserId($idUser);
+        if ($user) {
+            $idKelDb = $user['idKelompok'] !== null ? (int) $user['idKelompok'] : null;
+            if (session()->get('role') !== $user['role'] || session()->get('idKelompok') !== $idKelDb) {
+                session()->set([
+                    'role'       => $user['role'],
+                    'idKelompok' => $idKelDb,
+                    'namaLengkap'=> $user['namaLengkap'],
+                ]);
+            }
+        }
+
+        return $user;
     }
 
     /**
@@ -49,7 +62,7 @@ abstract class BaseController extends Controller
     }
 
     /**
-     * Mengubah tautan Google Docs/Drive menjadi URL embed /preview untuk iframe 1-tab.
+     * Konversi tautan Google Docs / Drive ke URL /preview untuk Split-Screen iframe.
      *
      * @return array{original_url: string, embed_url: string, is_embeddable: bool}
      */
@@ -57,32 +70,20 @@ abstract class BaseController extends Controller
     {
         $original = trim((string) $url);
         if ($original === '' || $original === '#') {
-            return [
-                'original_url'  => '#',
-                'embed_url'     => '',
-                'is_embeddable' => false,
-            ];
+            return ['original_url' => '#', 'embed_url' => '', 'is_embeddable' => false];
         }
 
         $embedUrl     = $original;
         $isEmbeddable = true;
 
-        // 1. Google Docs / Slides / Sheets: /document/d/{id}/edit... -> /document/d/{id}/preview
         if (preg_match('#^https://docs\.google\.com/(document|spreadsheets|presentation)/d/([a-zA-Z0-9_-]+)#i', $original, $m)) {
             $type     = strtolower($m[1]);
-            $docId    = $m[2];
-            $embedUrl = "https://docs.google.com/{$type}/d/{$docId}/preview";
-        }
-        // 2. Google Drive File: /file/d/{id}/view... atau /file/u/0/d/{id}/view -> /file/d/{id}/preview
-        elseif (preg_match('#^https://drive\.google\.com/file/(?:u/\d+/)?d/([a-zA-Z0-9_-]+)#i', $original, $m)) {
+            $embedUrl = "https://docs.google.com/{$type}/d/{$m[2]}/preview";
+        } elseif (preg_match('#^https://drive\.google\.com/file/(?:u/\d+/)?d/([a-zA-Z0-9_-]+)#i', $original, $m)) {
             $embedUrl = "https://drive.google.com/file/d/{$m[1]}/preview";
-        }
-        // 3. Google Drive Open link: ?id={id} -> /file/d/{id}/preview
-        elseif (preg_match('#^https://drive\.google\.com/open\?id=([a-zA-Z0-9_-]+)#i', $original, $m)) {
+        } elseif (preg_match('#^https://drive\.google\.com/open\?id=([a-zA-Z0-9_-]+)#i', $original, $m)) {
             $embedUrl = "https://drive.google.com/file/d/{$m[1]}/preview";
-        }
-        // 4. Google Drive Folder: gunakan embeddedfolderview
-        elseif (preg_match('#^https://drive\.google\.com/drive/(?:u/\d+/)?folders/([a-zA-Z0-9_-]+)#i', $original, $m)) {
+        } elseif (preg_match('#^https://drive\.google\.com/drive/(?:u/\d+/)?folders/([a-zA-Z0-9_-]+)#i', $original, $m)) {
             $embedUrl = "https://drive.google.com/embeddedfolderview?id={$m[1]}#list";
         } else {
             $isEmbeddable = false;
@@ -96,156 +97,129 @@ abstract class BaseController extends Controller
     }
 
     /**
-     * Helper bersama CRUD Akun Dosen Pembimbing (digunakan oleh SuperAdminController & AdminController)
+     * Prefix route aktif berdasarkan role (`superadmin` atau `admin`).
      */
-    protected function createPembimbingAccount(UserModel $userModel): array
+    protected function getPanelPrefix(): string
     {
-        $nip           = trim((string) ($this->request->getPost('nip') ?? $this->request->getPost('nipDosen') ?? ''));
-        $namaLengkap   = trim((string) ($this->request->getPost('nama_lengkap') ?? $this->request->getPost('namaPembimbing') ?? ''));
-        $username      = trim((string) ($this->request->getPost('username') ?? $nip));
-        $email         = trim((string) $this->request->getPost('email'));
-        $password      = (string) $this->request->getPost('password');
-        $kuotaInput    = (int) ($this->request->getPost('kuota_bimbingan') ?? 2);
-        $kuota         = max(1, min(10, $kuotaInput));
-
-        $rules = [
-            'nip'             => 'required|min_length[5]|max_length[30]|is_unique[users.nip]',
-            'nama_lengkap'    => 'required|min_length[3]|max_length[100]',
-            'username'        => 'required|min_length[4]|max_length[50]|is_unique[users.username]',
-            'email'           => 'required|valid_email|max_length[100]|is_unique[users.email]',
-            'password'        => 'required|min_length[6]',
-            'kuota_bimbingan' => 'permit_empty|integer|greater_than_equal_to[1]|less_than_equal_to[10]',
-        ];
-
-        $dataToValidate = [
-            'nip'             => $nip,
-            'nama_lengkap'    => $namaLengkap,
-            'username'        => $username,
-            'email'           => $email,
-            'password'        => $password,
-            'kuota_bimbingan' => $kuota,
-        ];
-
-        $validation = \Config\Services::validation();
-        $validation->setRules($rules);
-        if (! $validation->run($dataToValidate)) {
-            return ['ok' => false, 'message' => implode(' ', $validation->getErrors())];
-        }
-
-        $inserted = $userModel->insert([
-            'id_kelompok'     => null,
-            'username'        => $username,
-            'email'           => $email,
-            'password'        => password_hash($password, PASSWORD_BCRYPT),
-            'nama_lengkap'    => $namaLengkap,
-            'role'            => 'Pembimbing',
-            'nim'             => null,
-            'nip'             => $nip,
-            'program_studi'   => null,
-            'jabatan'         => 'Dosen Pembimbing PKM',
-            'kuota_bimbingan' => $kuota,
-            'status_akun'     => 'Aktif',
-        ]);
-
-        if (! $inserted) {
-            return ['ok' => false, 'message' => 'Gagal menyimpan akun Dosen Pembimbing ke database.'];
-        }
-
-        return ['ok' => true, 'message' => "Dosen Pembimbing {$namaLengkap} berhasil ditambahkan (kuota: {$kuota} kelompok)."];
+        return session()->get('role') === 'SuperAdmin' ? 'superadmin' : 'admin';
     }
 
-    protected function updatePembimbingAccount(UserModel $userModel, int $idPembimbing): array
+    /**
+     * Helper bersama tambah Dosen (Peninjau atau Pembimbing) dengan NIP 6 digit & Kata Sandi 4 aturan.
+     */
+    protected function createDosenOrPembimbing(UserModel $userModel, string $targetRole): array
     {
-        $existing = $userModel->findByUserId($idPembimbing);
-        if (! $existing || $existing['role'] !== 'Pembimbing') {
-            return ['ok' => false, 'message' => 'Data Dosen Pembimbing tidak ditemukan.'];
+        $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
+        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
+        $kuota       = $targetRole === 'Pembimbing'
+            ? max(1, min(10, (int) ($this->request->getPost('kuotaBimbingan') ?? 2)))
+            : null;
+
+        if (! preg_match('/^\d{6}$/', $nip)) {
+            return ['ok' => false, 'message' => 'NIP wajib tepat 6 digit angka.'];
         }
 
-        $nip         = trim((string) ($this->request->getPost('nip') ?? $this->request->getPost('nipDosen') ?? ''));
-        $namaLengkap = trim((string) ($this->request->getPost('nama_lengkap') ?? $this->request->getPost('namaPembimbing') ?? ''));
-        $username    = trim((string) ($this->request->getPost('username') ?? $existing['username']));
-        $email       = trim((string) $this->request->getPost('email'));
-        $kuota       = max(1, min(10, (int) ($this->request->getPost('kuota_bimbingan') ?? $existing['kuota_bimbingan'] ?? 2)));
-        $password    = (string) $this->request->getPost('password');
-
-        $rules = [
-            'nip'             => "required|min_length[5]|max_length[30]|is_unique[users.nip,id_user,{$idPembimbing}]",
-            'nama_lengkap'    => 'required|min_length[3]|max_length[100]',
-            'username'        => "required|min_length[4]|max_length[50]|is_unique[users.username,id_user,{$idPembimbing}]",
-            'email'           => "required|valid_email|max_length[100]|is_unique[users.email,id_user,{$idPembimbing}]",
-            'kuota_bimbingan' => 'required|integer|greater_than_equal_to[1]|less_than_equal_to[10]',
-        ];
-
-        $dataToValidate = [
-            'nip'             => $nip,
-            'nama_lengkap'    => $namaLengkap,
-            'username'        => $username,
-            'email'           => $email,
-            'kuota_bimbingan' => $kuota,
-        ];
-
-        if ($password !== '') {
-            $rules['password']          = 'min_length[6]';
-            $dataToValidate['password'] = $password;
+        $pwCheck = SipkmHelper::validatePasswordStrength($password);
+        if (! $pwCheck['valid']) {
+            return ['ok' => false, 'message' => implode(' ', $pwCheck['errors'])];
         }
 
         $validation = \Config\Services::validation();
-        $validation->setRules($rules);
-        if (! $validation->run($dataToValidate)) {
+        $validation->setRules([
+            'nip'         => 'required|exact_length[6]|is_unique[user.nip]',
+            'namaLengkap' => 'required|min_length[3]|max_length[60]',
+            'email'       => 'required|valid_email|max_length[60]|is_unique[user.email]',
+        ]);
+
+        if (! $validation->run(['nip' => $nip, 'namaLengkap' => $namaLengkap, 'email' => $email])) {
             return ['ok' => false, 'message' => implode(' ', $validation->getErrors())];
         }
 
-        $quotaInfo = $userModel->getSinglePembimbingQuota($idPembimbing);
-        if ($kuota < $quotaInfo['jumlah_bimbingan']) {
-            return ['ok' => false, 'message' => "Kuota tidak boleh kurang dari jumlah kelompok yang sedang dibimbing ({$quotaInfo['jumlah_bimbingan']} kelompok)."];
+        $ok = $userModel->insert([
+            'idKelompok'     => null,
+            'email'          => $email,
+            'password'       => password_hash($password, PASSWORD_BCRYPT),
+            'namaLengkap'    => $namaLengkap,
+            'role'           => $targetRole,
+            'nim'            => null,
+            'nip'            => $nip,
+            'programStudi'   => null,
+            'kuotaBimbingan' => $kuota,
+            'statusAkun'     => 'Aktif',
+        ]);
+
+        if (! $ok) {
+            return ['ok' => false, 'message' => 'Gagal menyimpan akun ke database.'];
+        }
+
+        $label = $targetRole === 'Pembimbing' ? 'Dosen Pembimbing' : 'Dosen Peninjau';
+        return ['ok' => true, 'message' => "{$label} {$namaLengkap} (NIP {$nip}) berhasil ditambahkan."];
+    }
+
+    /**
+     * Helper bersama edit Dosen (Peninjau atau Pembimbing).
+     */
+    protected function updateDosenOrPembimbing(UserModel $userModel, int $idUser, string $targetRole): array
+    {
+        $existing = $userModel->findByUserId($idUser);
+        if (! $existing || $existing['role'] !== $targetRole) {
+            return ['ok' => false, 'message' => 'Data akun tidak ditemukan.'];
+        }
+
+        $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
+        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
+        $kuota       = $targetRole === 'Pembimbing'
+            ? max(1, min(10, (int) ($this->request->getPost('kuotaBimbingan') ?? $existing['kuotaBimbingan'] ?? 2)))
+            : null;
+
+        if (! preg_match('/^\d{6}$/', $nip)) {
+            return ['ok' => false, 'message' => 'NIP wajib tepat 6 digit angka.'];
+        }
+
+        if ($password !== '') {
+            $pwCheck = SipkmHelper::validatePasswordStrength($password);
+            if (! $pwCheck['valid']) {
+                return ['ok' => false, 'message' => implode(' ', $pwCheck['errors'])];
+            }
+        }
+
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'nip'         => "required|exact_length[6]|is_unique[user.nip,idUser,{$idUser}]",
+            'namaLengkap' => 'required|min_length[3]|max_length[60]',
+            'email'       => "required|valid_email|max_length[60]|is_unique[user.email,idUser,{$idUser}]",
+        ]);
+
+        if (! $validation->run(['nip' => $nip, 'namaLengkap' => $namaLengkap, 'email' => $email])) {
+            return ['ok' => false, 'message' => implode(' ', $validation->getErrors())];
+        }
+
+        if ($targetRole === 'Pembimbing') {
+            $aktifDibimbing = $userModel->countBimbinganByPembimbing($idUser);
+            if ($kuota < $aktifDibimbing) {
+                return ['ok' => false, 'message' => "Kuota tidak boleh kurang dari jumlah kelompok aktif saat ini ({$aktifDibimbing} kelompok)."];
+            }
         }
 
         $updateData = [
-            'username'        => $username,
-            'email'           => $email,
-            'nama_lengkap'    => $namaLengkap,
-            'nip'             => $nip,
-            'kuota_bimbingan' => $kuota,
+            'email'          => $email,
+            'namaLengkap'    => $namaLengkap,
+            'nip'            => $nip,
+            'kuotaBimbingan' => $kuota,
         ];
 
         if ($password !== '') {
             $updateData['password'] = password_hash($password, PASSWORD_BCRYPT);
         }
 
-        if (! $userModel->skipValidation(true)->update($idPembimbing, $updateData)) {
-            return ['ok' => false, 'message' => 'Gagal memperbarui data Dosen Pembimbing: ' . implode(' ', $userModel->errors())];
+        if (! $userModel->skipValidation(true)->update($idUser, $updateData)) {
+            return ['ok' => false, 'message' => 'Gagal memperbarui data akun.'];
         }
 
-        return ['ok' => true, 'message' => "Data Dosen Pembimbing {$namaLengkap} berhasil diperbarui."];
-    }
-
-    protected function togglePembimbingStatus(UserModel $userModel, int $idPembimbing): array
-    {
-        $existing = $userModel->findByUserId($idPembimbing);
-        if (! $existing || $existing['role'] !== 'Pembimbing') {
-            return ['ok' => false, 'message' => 'Data Dosen Pembimbing tidak ditemukan.'];
-        }
-
-        $newStatus = ($existing['status_akun'] === 'Aktif') ? 'Nonaktif' : 'Aktif';
-        $userModel->update($idPembimbing, ['status_akun' => $newStatus]);
-
-        return ['ok' => true, 'message' => "Status akun {$existing['nama_lengkap']} diubah menjadi {$newStatus}."];
-    }
-
-    protected function deletePembimbingAccount(UserModel $userModel, int $idPembimbing): array
-    {
-        $existing = $userModel->findByUserId($idPembimbing);
-        if (! $existing || $existing['role'] !== 'Pembimbing') {
-            return ['ok' => false, 'message' => 'Data Dosen Pembimbing tidak ditemukan.'];
-        }
-
-        $quotaInfo = $userModel->getSinglePembimbingQuota($idPembimbing);
-        if ($quotaInfo['jumlah_bimbingan'] > 0) {
-            return ['ok' => false, 'message' => "Tidak dapat menghapus Dosen Pembimbing karena masih membimbing {$quotaInfo['jumlah_bimbingan']} kelompok PKM aktif. Alihkan kelompok terlebih dahulu atau nonaktifkan akun."];
-        }
-
-        $userModel->delete($idPembimbing);
-
-        return ['ok' => true, 'message' => "Akun Dosen Pembimbing {$existing['nama_lengkap']} berhasil dihapus."];
+        return ['ok' => true, 'message' => "Data {$namaLengkap} berhasil diperbarui."];
     }
 }
