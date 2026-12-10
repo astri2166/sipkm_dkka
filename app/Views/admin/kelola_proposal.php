@@ -1,260 +1,205 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<?php
-  $prefix = $routePrefix ?? 'admin';
-  $tab    = $active_tab ?? 'awal';
-
-  $stageMeta = [
-      'awal' => [
-          'title' => '1. Proposal Awal & Plotting Dosen Peninjau',
-          'desc'  => 'Daftar proposal awal yang diunggah kelompok PKM untuk di-plotting ke Dosen Peninjau.',
-          'count' => count($tab_proposal_awal ?? []),
-          'badge' => 'badge-pastel-yellow',
-      ],
-      'revisi' => [
-          'title' => '2. Pengumpulan Revisi Final',
-          'desc'  => 'Pantau link Folder Google Drive Revisi Final (berisi proposal revisi + PDF Surat Ber-TTD) yang dikirim mahasiswa.',
-          'count' => count($tab_revisi_final ?? []),
-          'badge' => 'badge-pastel-blue',
-      ],
-      'kelayakan' => [
-          'title' => '3. Penetapan Kelayakan Akhir',
-          'desc'  => 'Tetapkan keputusan akhir Layak atau Tidak Layak bagi proposal yang sudah mengumpulkan Revisi Final.',
-          'count' => count($tab_penetapan_kelayakan ?? []),
-          'badge' => 'badge-pastel-green',
-      ],
-  ];
-  $curMeta = $stageMeta[$tab] ?? $stageMeta['awal'];
-?>
-
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1"><?= esc($curMeta['title']) ?></h5>
-    <p class="text-muted small mb-0"><?= esc($curMeta['desc']) ?></p>
-  </div>
-  <span class="badge-pastel <?= esc($curMeta['badge']) ?> px-3 py-2">
-    <?= esc($curMeta['count']) ?> Proposal
-  </span>
+<!-- 2 TAB KELOLA PROPOSAL SESUAI SPESIFIKASI -->
+<div class="flex flex-wrap items-center gap-2">
+  <a href="<?= base_url($panelPrefix . '/proposal?tab=tab1') ?>"
+     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab !== 'tab2' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+    Tab 1: Proposal Awal & Plotting Peninjau (<?= (int) $tab1Count ?>)
+  </a>
+  <a href="<?= base_url($panelPrefix . '/proposal?tab=tab2') ?>"
+     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab === 'tab2' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+    Tab 2: Revisi Final & Penetapan Kelayakan (<?= (int) $tab2Count ?>)
+  </a>
 </div>
 
-<?php if ($tab === 'awal'): ?>
-  <!-- ====================================================================== -->
-  <!-- TAHAP 1: PROPOSAL AWAL & PLOTTING DOSEN PENINJAU                       -->
-  <!-- ====================================================================== -->
-  <div class="clean-card p-3">
-    <!-- Bulk Plotting Bar -->
-    <form action="<?= base_url($prefix . '/proposal/bulk-plotting') ?>" method="post" class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" id="formBulkPlotting">
-      <?= csrf_field() ?>
-      <input type="hidden" name="selectedProposals" id="bulkProposalIds" value="">
-      <div class="small text-muted">
-        Centang proposal awal lalu pilih Dosen Peninjau untuk plotting massal.
-      </div>
-      <div class="d-flex gap-2">
-        <select name="id_user" class="form-select form-select-sm" style="min-width: 220px;" required>
-          <option value="">-- Pilih Dosen Peninjau --</option>
-          <?php foreach (($daftar_dosen ?? []) as $d): ?>
-            <option value="<?= esc($d['id_user']) ?>"><?= esc($d['nama_lengkap']) ?></option>
-          <?php endforeach; ?>
-        </select>
-        <button type="submit" class="btn btn-navy btn-sm px-3" onclick="return prepareBulkIds();">
-          Plotting Massal
-        </button>
-      </div>
-    </form>
+<!-- KARTU FILTER PER JENIS PKM + SHORTCUT TAMBAH SKEMA -->
+<?php $curCounts = ($activeTab === 'tab2') ? $countsTab2 : $countsTab1; ?>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+  <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab)) ?>"
+     class="p-3 rounded-2xl border transition <?= $selectedPkm === '' ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+    <p class="text-xs font-extrabold">Semua PKM</p>
+    <p class="text-[11px] <?= $selectedPkm === '' ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $activeTab === 'tab2' ? $tab2Count : $tab1Count ?> Berkas</p>
+  </a>
+  <?php foreach ($pkmList as $pkm):
+    $cnt = (int) ($curCounts[$pkm] ?? 0);
+    $isSel = $selectedPkm === $pkm;
+  ?>
+    <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab) . '&pkm=' . urlencode($pkm)) ?>"
+       class="p-3 rounded-2xl border transition <?= $isSel ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+      <p class="text-xs font-extrabold"><?= esc($pkm) ?></p>
+      <p class="text-[11px] <?= $isSel ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $cnt ?> Proposal</p>
+    </a>
+  <?php endforeach; ?>
+  <a href="<?= base_url($panelPrefix . '/template?tab=substansi') ?>"
+     class="p-3 rounded-2xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5] text-[#112250] hover:border-[#112250] flex items-center justify-center text-center text-[11px] font-extrabold">
+    + Tambah Kartu Jenis PKM
+  </a>
+</div>
 
-    <div class="table-responsive">
-      <table class="table clean-table mb-0">
+<?php if ($activeTab !== 'tab2'): ?>
+<!-- TAB 1: PROPOSAL AWAL & PLOTTING PENINJAU -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <input type="text" id="searchTab1" placeholder="Cari kelompok, ketua, atau judul proposal..." class="w-full lg:w-80 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+
+    <form id="bulkPlotForm" action="<?= base_url($panelPrefix . '/proposal/bulk-plotting') ?>" method="post" class="flex flex-wrap items-center gap-2">
+      <?= csrf_field() ?>
+      <select name="idPeninjau" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+        <option value="">-- Plotting Massal ke Peninjau --</option>
+        <?php foreach ($daftarPeninjau as $dp): ?>
+          <option value="<?= (int) $dp['idUser'] ?>"><?= esc($dp['namaLengkap']) ?> (NIP <?= esc($dp['nip']) ?>)</option>
+        <?php endforeach; ?>
+      </select>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D]">Terapkan Massal</button>
+    </form>
+  </div>
+
+  <?php if (empty($tab1List)): ?>
+    <div class="p-10 text-center text-xs font-semibold text-slate-500">Tidak ada proposal pada kategori ini.</div>
+  <?php else: ?>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
         <thead>
-          <tr>
-            <th style="width: 36px;"><input type="checkbox" class="form-check-input" id="checkAllAwal"></th>
-            <th>Kelompok &amp; Judul Proposal</th>
-            <th>Skema</th>
-            <th>Status</th>
-            <th>Dosen Peninjau</th>
-            <th class="text-end">Plotting Satuan</th>
+          <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
+            <th class="py-3.5 px-4 w-10"><input type="checkbox" onclick="document.querySelectorAll('.chk-bulk').forEach(c => c.checked = this.checked)"></th>
+            <th class="py-3.5 px-4">Kelompok & Judul</th>
+            <th class="py-3.5 px-4">Skema</th>
+            <th class="py-3.5 px-4">Status</th>
+            <th class="py-3.5 px-4">Plotting Dosen Peninjau</th>
           </tr>
         </thead>
-        <tbody>
-          <?php if (! empty($tab_proposal_awal)): ?>
-            <?php foreach ($tab_proposal_awal as $p): ?>
-              <tr>
-                <td><input type="checkbox" class="form-check-input chk-proposal-awal" value="<?= esc($p['id_proposal']) ?>"></td>
-                <td>
-                  <div class="fw-semibold text-dark"><?= esc($p['judul_proposal']) ?></div>
-                  <small class="text-muted"><?= esc($p['nama_kelompok']) ?> &bull; Ketua: <?= esc($p['nama_ketua'] ?? '-') ?></small>
-                </td>
-                <td><span class="badge-pastel badge-pastel-blue"><?= esc($p['jenis_pkm']) ?></span></td>
-                <td>
-                  <span class="badge-pastel <?= $p['status_proposal'] === 'Diunggah' ? 'badge-pastel-yellow' : 'badge-pastel-blue' ?>">
-                    <?= esc($p['status_proposal']) ?>
-                  </span>
-                </td>
-                <td class="small"><?= esc($p['nama_peninjau'] ?? 'Belum di-plotting') ?></td>
-                <td class="text-end">
-                  <form action="<?= base_url($prefix . '/proposal/plotting') ?>" method="post" class="d-inline-flex gap-1">
+        <tbody id="tbodyTab1" class="divide-y divide-slate-100">
+          <?php foreach ($tab1List as $row): ?>
+            <tr data-row class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 align-top">
+                <input type="checkbox" form="bulkPlotForm" name="proposal_ids[]" value="<?= (int) $row['idProposal'] ?>" class="chk-bulk rounded border-slate-300">
+              </td>
+              <td class="py-3.5 px-4 align-top max-w-md">
+                <p class="font-bold text-[#112250] leading-snug"><?= esc($row['judulProposal']) ?></p>
+                <p class="text-[11px] text-slate-500 mt-1"><?= esc($row['namaKelompok']) ?> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?></p>
+                <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[11px] font-bold text-[#3C507D] hover:underline">Buka Tautan Proposal Awal &#8599;</a>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <span class="px-2.5 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold"><?= esc($row['jenisPKM']) ?></span>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $row['statusProposal'] === 'Diunggah' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800' ?>">
+                  <?= esc($row['statusProposal']) ?>
+                </span>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <?php if (($row['statusPenugasan'] ?? '') === 'Selesai'): ?>
+                  <span class="text-xs font-bold text-emerald-700"><?= esc($row['namaPeninjau']) ?> (Selesai Tinjau)</span>
+                <?php else: ?>
+                  <form action="<?= base_url($panelPrefix . '/proposal/plotting') ?>" method="post" class="flex items-center gap-1.5">
                     <?= csrf_field() ?>
-                    <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
-                    <select name="id_user" class="form-select form-select-sm" style="width: 180px;" required>
+                    <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
+                    <select name="idPeninjau" required class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
                       <option value="">-- Pilih Peninjau --</option>
-                      <?php foreach (($daftar_dosen ?? []) as $d): ?>
-                        <option value="<?= esc($d['id_user']) ?>" <?= (int) ($p['id_peninjau'] ?? 0) === (int) $d['id_user'] ? 'selected' : '' ?>>
-                          <?= esc($d['nama_lengkap']) ?>
+                      <?php foreach ($daftarPeninjau as $dp): ?>
+                        <option value="<?= (int) $dp['idUser'] ?>" <?= ((int) ($row['idPeninjau'] ?? 0) === (int) $dp['idUser']) ? 'selected' : '' ?>>
+                          <?= esc($dp['namaLengkap']) ?>
                         </option>
                       <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-navy">Plot</button>
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">
+                      <?= ! empty($row['idPeninjau']) ? 'Ubah' : 'Simpan' ?>
+                    </button>
                   </form>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          <?php else: ?>
-            <tr><td colspan="6" class="text-center py-4 text-muted small">Tidak ada proposal awal pada tahap ini.</td></tr>
-          <?php endif; ?>
+                <?php endif; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
         </tbody>
       </table>
     </div>
-  </div>
-
-<?php elseif ($tab === 'revisi'): ?>
-  <!-- ====================================================================== -->
-  <!-- TAHAP 2: PENGUMPULAN REVISI FINAL (FOLDER DRIVE DARI MAHASISWA)        -->
-  <!-- ====================================================================== -->
-  <div class="clean-card p-3">
-    <div class="table-responsive">
-      <table class="table clean-table mb-0">
-        <thead>
-          <tr>
-            <th>Kelompok &amp; Judul Proposal</th>
-            <th>Dosen Pembimbing</th>
-            <th>Status Surat Revisi</th>
-            <th>Tgl Unggah Revisi</th>
-            <th class="text-end">Folder Drive Revisi Final</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php if (! empty($tab_revisi_final)): ?>
-            <?php foreach ($tab_revisi_final as $p): ?>
-              <tr>
-                <td>
-                  <div class="fw-semibold text-dark"><?= esc($p['judul_proposal']) ?></div>
-                  <small class="text-muted"><?= esc($p['nama_kelompok']) ?> &bull; <?= esc($p['jenis_pkm']) ?></small>
-                </td>
-                <td class="small"><?= esc($p['nama_pembimbing'] ?? '-') ?></td>
-                <td>
-                  <span class="badge-pastel <?= ($p['status_surat_revisi'] ?? '') === 'Disetujui & Ber-TTD' ? 'badge-pastel-green' : 'badge-pastel-yellow' ?>">
-                    <?= esc($p['status_surat_revisi'] ?? '-') ?>
-                  </span>
-                </td>
-                <td class="small"><?= esc($p['tgl_unggah_revisi'] ?? 'Belum diunggah') ?></td>
-                <td class="text-end">
-                  <?php if (! empty($p['tautan_revisi_final'])): ?>
-                    <a href="<?= esc($p['tautan_revisi_final']) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-navy rounded-pill px-3">
-                      <i class="bi bi-folder2-open me-1"></i> Buka Folder Drive
-                    </a>
-                  <?php else: ?>
-                    <span class="badge-pastel badge-pastel-slate">Menunggu Mahasiswa</span>
-                  <?php endif; ?>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          <?php else: ?>
-            <tr><td colspan="5" class="text-center py-4 text-muted small">Belum ada berkas Revisi Final yang dikumpulkan mahasiswa.</td></tr>
-          <?php endif; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
+    <div id="pagerTab1" class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"></div>
+  <?php endif; ?>
+</div>
 
 <?php else: ?>
-  <!-- ====================================================================== -->
-  <!-- TAHAP 3: PENETAPAN KELAYAKAN AKHIR (LAYAK / TIDAK LAYAK)               -->
-  <!-- ====================================================================== -->
-  <div class="clean-card p-3">
-    <div class="table-responsive">
-      <table class="table clean-table mb-0">
+<!-- TAB 2: REVISI FINAL & PENETAPAN KELAYAKAN (LAYAK / TIDAK LAYAK) -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100">
+    <input type="text" id="searchTab2" placeholder="Cari kelompok, judul proposal, atau status TTD..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+  </div>
+
+  <?php if (empty($tab2List)): ?>
+    <div class="p-10 text-center text-xs font-semibold text-slate-500">Belum ada berkas Revisi Final yang masuk dari mahasiswa.</div>
+  <?php else: ?>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs sm:text-sm">
         <thead>
-          <tr>
-            <th>Kelompok &amp; Judul Proposal</th>
-            <th>Berkas Final</th>
-            <th>Status Akhir</th>
-            <th class="text-end">Penetapan Kelayakan</th>
+          <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
+            <th class="py-3.5 px-4">Kelompok & Judul</th>
+            <th class="py-3.5 px-4">Status Surat & TTD</th>
+            <th class="py-3.5 px-4">Folder Revisi Final</th>
+            <th class="py-3.5 px-4">Status Kelayakan</th>
+            <th class="py-3.5 px-4 text-right">Tetapkan Hasil</th>
           </tr>
         </thead>
-        <tbody>
-          <?php if (! empty($tab_penetapan_kelayakan)): ?>
-            <?php foreach ($tab_penetapan_kelayakan as $p): ?>
-              <?php
-                $badgeCls = match ($p['status_proposal']) {
-                    'Layak'       => 'badge-pastel-green',
-                    'Tidak Layak' => 'badge-pastel-red',
-                    default       => 'badge-pastel-blue',
-                };
-              ?>
-              <tr>
-                <td>
-                  <div class="fw-semibold text-dark"><?= esc($p['judul_proposal']) ?></div>
-                  <small class="text-muted"><?= esc($p['nama_kelompok']) ?> &bull; Pembimbing: <?= esc($p['nama_pembimbing'] ?? '-') ?></small>
-                </td>
-                <td>
-                  <?php if (! empty($p['tautan_revisi_final'])): ?>
-                    <a href="<?= esc($p['tautan_revisi_final']) ?>" target="_blank" rel="noopener" class="small text-decoration-none fw-semibold">
-                      <i class="bi bi-box-arrow-up-right me-1"></i> Cek Drive Final
-                    </a>
-                  <?php endif; ?>
-                </td>
-                <td><span class="badge-pastel <?= $badgeCls ?>"><?= esc($p['status_proposal']) ?></span></td>
-                <td class="text-end">
-                  <div class="d-inline-flex gap-1">
-                    <form action="<?= base_url($prefix . '/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai LAYAK?">
-                      <?= csrf_field() ?>
-                      <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
-                      <input type="hidden" name="status_proposal" value="Layak">
-                      <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
-                        <i class="bi bi-check2-circle me-1"></i> Tetapkan Layak
-                      </button>
-                    </form>
-                    <form action="<?= base_url($prefix . '/proposal/kelayakan') ?>" method="post" data-confirm="Tetapkan proposal ini sebagai TIDAK LAYAK?">
-                      <?= csrf_field() ?>
-                      <input type="hidden" name="id_proposal" value="<?= esc($p['id_proposal']) ?>">
-                      <input type="hidden" name="status_proposal" value="Tidak Layak">
-                      <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                        <i class="bi bi-x-circle me-1"></i> Tidak Layak
-                      </button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          <?php else: ?>
-            <tr><td colspan="4" class="text-center py-4 text-muted small">Belum ada proposal yang siap ditetapkan kelayakannya.</td></tr>
-          <?php endif; ?>
+        <tbody id="tbodyTab2" class="divide-y divide-slate-100">
+          <?php foreach ($tab2List as $row):
+            $hasTtdPemb = ! empty($row['ttdPembimbing']);
+          ?>
+            <tr data-row class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 align-top max-w-sm">
+                <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-bold"><?= esc($row['jenisPKM']) ?></span>
+                <p class="font-bold text-[#112250] mt-1"><?= esc($row['judulProposal']) ?></p>
+                <p class="text-[11px] text-slate-500 mt-0.5"><?= esc($row['namaKelompok']) ?> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?></p>
+              </td>
+              <td class="py-3.5 px-4 align-top text-xs">
+                <p class="font-bold text-slate-700"><?= esc($row['statusSuratRevisi'] ?? '-') ?></p>
+                <p class="text-[11px] mt-1 <?= $hasTtdPemb ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold' ?>">
+                  <?= $hasTtdPemb ? 'TTD Pembimbing: Lengkap' : 'Peringatan: Belum TTD Pembimbing' ?>
+                </p>
+              </td>
+              <td class="py-3.5 px-4 align-top text-xs">
+                <?php if (! empty($row['tautanRevisiFinal'])): ?>
+                  <a href="<?= esc($row['tautanRevisiFinal']) ?>" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#FAF8F5] border border-slate-200 text-[#112250] font-bold hover:border-[#112250] inline-block">
+                    Buka Folder Drive &#8599;
+                  </a>
+                  <p class="text-[10px] text-slate-400 mt-1">Dikirim: <?= esc($row['tglUnggahRevisi']) ?></p>
+                <?php else: ?>
+                  <span class="text-slate-400">-</span>
+                <?php endif; ?>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold <?= $row['statusProposal'] === 'Layak' ? 'bg-emerald-100 text-emerald-700' : ($row['statusProposal'] === 'Tidak Layak' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') ?>">
+                  <?= esc($row['statusProposal']) ?>
+                </span>
+              </td>
+              <td class="py-3.5 px-4 align-top text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <form action="<?= base_url($panelPrefix . '/proposal/kelayakan') ?>" method="post" onsubmit="return confirm('Tetapkan proposal ini sebagai LAYAK?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
+                    <input type="hidden" name="statusProposal" value="Layak">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Layak</button>
+                  </form>
+                  <form action="<?= base_url($panelPrefix . '/proposal/kelayakan') ?>" method="post" onsubmit="return confirm('Tetapkan proposal ini sebagai TIDAK LAYAK?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
+                    <input type="hidden" name="statusProposal" value="Tidak Layak">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">Tidak Layak</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
         </tbody>
       </table>
     </div>
-  </div>
+    <div id="pagerTab2" class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"></div>
+  <?php endif; ?>
+</div>
 <?php endif; ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
-const checkAll = document.getElementById('checkAllAwal');
-if (checkAll) {
-  checkAll.addEventListener('change', () => {
-    document.querySelectorAll('.chk-proposal-awal').forEach((chk) => {
-      chk.checked = checkAll.checked;
-    });
-  });
-}
-
-function prepareBulkIds() {
-  const checked = Array.from(document.querySelectorAll('.chk-proposal-awal:checked')).map((el) => el.value);
-  if (checked.length === 0) {
-    showSipkmToast('Pilih minimal satu proposal untuk di-plotting massal.', 'warning');
-    return false;
-  }
-  document.getElementById('bulkProposalIds').value = checked.join(',');
-  return true;
-}
+  initTablePagination({ tbodyId: 'tbodyTab1', pagerId: 'pagerTab1', searchId: 'searchTab1', perPage: 20 });
+  initTablePagination({ tbodyId: 'tbodyTab2', pagerId: 'pagerTab2', searchId: 'searchTab2', perPage: 20 });
 </script>
 <?= $this->endSection() ?>
