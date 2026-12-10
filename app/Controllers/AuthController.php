@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Filters\RoleFilter;
+use App\Libraries\SipkmHelper;
 use App\Models\UserModel;
 
 class AuthController extends BaseController
@@ -15,7 +16,7 @@ class AuthController extends BaseController
     }
 
     /**
-     * Halaman Login (GET)
+     * Halaman Masuk (GET)
      */
     public function login()
     {
@@ -23,60 +24,58 @@ class AuthController extends BaseController
             return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('auth/login');
+        return view('auth/login', ['title' => 'Masuk Portal | SIPKM-DKKA']);
     }
 
     /**
-     * Verifikasi Kredensial Login ke Tabel users (POST)
+     * Verifikasi Login Pintu Tunggal: strictly NIM (10 digit) atau NIP (6 digit) + Kata Sandi.
+     * Jika valid langsung diarahkan ke dasbor peran tanpa notifikasi tambahan.
      */
     public function verifikasiLogin()
     {
-        $rules = [
-            'username' => 'required',
-            'password' => 'required',
-        ];
+        $identityRaw = trim((string) ($this->request->getPost('identity') ?? $this->request->getPost('username') ?? ''));
+        $password    = (string) $this->request->getPost('password');
+        $cleanDigits = preg_replace('/\D/', '', $identityRaw);
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Silakan isi username/email dan password.');
+        if ($cleanDigits === '' || $password === '') {
+            return redirect()->back()->withInput()->with('error', 'Masukkan NIM (10 digit) atau NIP (6 digit) beserta Kata Sandi.');
         }
 
-        $loginInput = trim((string) $this->request->getPost('username'));
-        $password   = (string) $this->request->getPost('password');
+        if (! in_array(strlen($cleanDigits), [6, 10], true)) {
+            return redirect()->back()->withInput()->with('error', 'Identitas masuk hanya menerima NIM (10 digit) atau NIP (6 digit).');
+        }
 
-        $user = $this->userModel->findByLogin($loginInput);
-
+        $user = $this->userModel->findByLoginIdentity($cleanDigits);
         if (! $user || ! password_verify($password, $user['password'])) {
-            return redirect()->back()->withInput()->with('error', 'Username/Email atau password yang Anda masukkan salah.');
+            return redirect()->back()->withInput()->with('error', 'NIM/NIP atau Kata Sandi yang Anda masukkan salah.');
         }
 
-        if ($user['status_akun'] !== 'Aktif') {
-            return redirect()->back()->withInput()->with('error', 'Akun Anda berstatus nonaktif. Silakan hubungi Administrator DKKA.');
+        if ($user['statusAkun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Akun Anda berstatus Nonaktif. Hubungi Administrator DKKA.');
         }
 
         $sessionData = [
-            'id_user'       => (int) $user['id_user'],
-            'username'      => $user['username'],
-            'email'         => $user['email'],
-            'nama_lengkap'  => $user['nama_lengkap'],
-            'role'          => $user['role'],
-            'id_kelompok'   => $user['id_kelompok'] ? (int) $user['id_kelompok'] : null,
-            'nim'           => $user['nim'],
-            'nip'           => $user['nip'],
-            'program_studi' => $user['program_studi'],
-            'jabatan'       => $user['jabatan'],
-            'logged_in'     => true,
-            'isLoggedIn'    => true,
+            'idUser'       => (int) $user['idUser'],
+            'email'        => $user['email'],
+            'namaLengkap'  => $user['namaLengkap'],
+            'role'         => $user['role'],
+            'idKelompok'   => $user['idKelompok'] !== null ? (int) $user['idKelompok'] : null,
+            'nim'          => $user['nim'],
+            'nip'          => $user['nip'],
+            'programStudi' => $user['programStudi'],
+            'logged_in'    => true,
+            'isLoggedIn'   => true,
         ];
 
         session()->regenerate(true);
         session()->set($sessionData);
-        session()->setFlashdata('success', 'Selamat datang kembali, ' . esc($user['nama_lengkap']) . '!');
 
+        // Langsung arahkan ke dasbor peran tanpa notifikasi tambahan
         return redirect()->to(RoleFilter::dashboardUrlByRole($user['role']));
     }
 
     /**
-     * Formulir Registrasi Mahasiswa (GET)
+     * Halaman Registrasi Mahasiswa (GET)
      */
     public function register()
     {
@@ -84,47 +83,71 @@ class AuthController extends BaseController
             return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('auth/register');
+        return view('auth/register', [
+            'title'     => 'Daftar Akun Mahasiswa | SIPKM-DKKA',
+            'prodi_map' => SipkmHelper::PRODI_MAP,
+        ]);
     }
 
     /**
-     * Proses Registrasi Mahasiswa Baru (POST)
-     * Seluruh mahasiswa terdaftar sebagai role = 'Member', id_kelompok = NULL, tanpa no_whatsapp
+     * API JSON Parsing NIM 10 digit UBL real-time (dipanggil form Register & admin).
+     */
+    public function parseNimApi()
+    {
+        $nim    = trim((string) ($this->request->getGet('nim') ?? $this->request->getPost('nim') ?? ''));
+        $parsed = SipkmHelper::parseNimUbl($nim);
+
+        return $this->response->setJSON($parsed);
+    }
+
+    /**
+     * Proses Registrasi Mahasiswa Baru (POST).
+     * Otomatis mem-parsing Angkatan & Program Studi dari 10 digit NIM.
+     * Mahasiswa baru selalu mendapat role = 'Member' dan idKelompok = NULL.
      */
     public function prosesRegister()
     {
+        $nim         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nim')));
+        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
+
+        $parsed = SipkmHelper::parseNimUbl($nim);
+        if (! $parsed['valid']) {
+            return redirect()->back()->withInput()->with('error', (string) $parsed['error']);
+        }
+
+        $pwCheck = SipkmHelper::validatePasswordStrength($password);
+        if (! $pwCheck['valid']) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $pwCheck['errors']));
+        }
+
         $rules = [
-            'nim'           => 'required|max_length[20]|is_unique[users.nim]',
-            'nama_lengkap'  => 'required|min_length[3]|max_length[100]',
-            'program_studi' => 'required|in_list[Teknik Informatika,Sistem Komputer,Sistem Informasi,Ilmu Komunikasi,Design Komunikasi Visual,Hubungan Internasional,Kriminologi,Manajemen,Akuntansi,International Program,Manajemen Bencana,Arsitektur,Teknik Elektro,Pariwisata,Sekretari]',
-            'email'         => 'required|valid_email|max_length[100]|is_unique[users.email]',
-            'username'      => 'required|min_length[3]|max_length[50]|is_unique[users.username]',
-            'password'      => 'required|min_length[6]',
+            'nim'         => 'required|exact_length[10]|is_unique[user.nim]',
+            'namaLengkap' => 'required|min_length[3]|max_length[60]',
+            'email'       => 'required|valid_email|max_length[60]|is_unique[user.email]',
         ];
 
         $messages = [
-            'nim'      => ['is_unique' => 'NIM tersebut sudah terdaftar di sistem.'],
-            'email'    => ['is_unique' => 'Email tersebut sudah terdaftar di sistem.'],
-            'username' => ['is_unique' => 'Username ini sudah dipakai oleh pengguna lain.'],
+            'nim'   => ['is_unique' => 'NIM ini sudah terdaftar di sistem SIPKM-DKKA.'],
+            'email' => ['is_unique' => 'Surel (Email) ini sudah terdaftar di sistem SIPKM-DKKA.'],
         ];
 
         if (! $this->validate($rules, $messages)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
         }
 
         $inserted = $this->userModel->insert([
-            'id_kelompok'     => null,
-            'username'        => trim((string) $this->request->getPost('username')),
-            'email'           => trim((string) $this->request->getPost('email')),
-            'password'        => password_hash((string) $this->request->getPost('password'), PASSWORD_BCRYPT),
-            'nama_lengkap'    => trim((string) $this->request->getPost('nama_lengkap')),
-            'role'            => 'Member',
-            'nim'             => trim((string) $this->request->getPost('nim')),
-            'nip'             => null,
-            'program_studi'   => trim((string) $this->request->getPost('program_studi')),
-            'jabatan'         => null,
-            'kuota_bimbingan' => null,
-            'status_akun'     => 'Aktif',
+            'idKelompok'     => null,
+            'email'          => $email,
+            'password'       => password_hash($password, PASSWORD_BCRYPT),
+            'namaLengkap'    => $namaLengkap,
+            'role'           => 'Member',
+            'nim'            => $nim,
+            'nip'            => null,
+            'programStudi'   => $parsed['programStudi'],
+            'kuotaBimbingan' => null,
+            'statusAkun'     => 'Aktif',
         ]);
 
         if (! $inserted) {
@@ -132,55 +155,130 @@ class AuthController extends BaseController
         }
 
         return redirect()->to(base_url('login'))
-                         ->with('success', 'Registrasi berhasil! Silakan masuk untuk mendaftarkan kelompok PKM atau bergabung dalam tim.');
+                         ->with('success', 'Registrasi berhasil! Silakan masuk menggunakan NIM ' . esc($nim) . ' (' . esc($parsed['programStudi']) . ') untuk mendaftarkan kelompok PKM.');
     }
 
     /**
-     * Halaman Lupa / Reset Password Publik (GET)
+     * Langkah 1 Lupa Kata Sandi (GET) — Menampilkan form input Email/NIM/NIP.
      */
-    public function resetPassword()
+    public function forgotPassword()
     {
         if (session()->get('logged_in') || session()->get('isLoggedIn')) {
             return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
-        return view('auth/reset_password');
+        return view('auth/forgot_password', [
+            'title' => 'Lupa Kata Sandi | SIPKM-DKKA',
+        ]);
     }
 
     /**
-     * Proses Reset Password via Username, Email, NIM, atau NIP (POST)
+     * Langkah 2 Lupa Kata Sandi (POST) — Hasilkan Signed Token HMAC-SHA256 (15 menit) & kirim email konfirmasi.
      */
-    public function prosesResetPassword()
+    public function sendResetToken()
     {
-        $rules = [
-            'identity'            => 'required',
-            'password_baru'       => 'required|min_length[6]',
-            'konfirmasi_password' => 'required|matches[password_baru]',
+        $identifier = trim((string) $this->request->getPost('identity'));
+        if ($identifier === '') {
+            return redirect()->back()->withInput()->with('error', 'Masukkan Surel, NIM, atau NIP terdaftar Anda.');
+        }
+
+        $user = $this->userModel->findByResetIdentifier($identifier);
+        if (! $user) {
+            return redirect()->back()->withInput()->with('error', 'Akun dengan identitas tersebut tidak ditemukan.');
+        }
+
+        if ($user['statusAkun'] !== 'Aktif') {
+            return redirect()->back()->withInput()->with('error', 'Akun tersebut sedang Nonaktif. Hubungi Administrator DKKA.');
+        }
+
+        $token     = SipkmHelper::generateResetToken($user, 900);
+        $verifyUrl = base_url('reset-password/verify?token=' . urlencode($token));
+        $rejectUrl = base_url('login?reset=cancelled');
+
+        // Kirim surel konfirmasi dengan tombol "Ya, Ini Saya — Ubah Sandi" / "Bukan Saya"
+        $emailSent = false;
+        $emailCfg  = config('Email');
+        if ($emailCfg->SMTPHost !== '' || ENVIRONMENT === 'production') {
+            try {
+                $mailer = \Config\Services::email();
+                $mailer->setTo($user['email']);
+                $mailer->setFrom('no-reply@dkka.budiluhur.ac.id', 'SIPKM-DKKA Universitas Budi Luhur');
+                $mailer->setSubject('Konfirmasi Atur Ulang Kata Sandi SIPKM-DKKA (Berlaku 15 Menit)');
+                $mailer->setMailType('html');
+                $mailer->setMessage(view('auth/email_reset_confirmation', [
+                    'user'      => $user,
+                    'verifyUrl' => $verifyUrl,
+                    'rejectUrl' => $rejectUrl,
+                ]));
+                $emailSent = @$mailer->send(false);
+            } catch (\Throwable $e) {
+                $emailSent = false;
+            }
+        }
+
+        $flashData = [
+            'reset_sent_email' => $user['email'],
+            'reset_nama'       => $user['namaLengkap'],
+            'reset_email_ok'   => $emailSent,
         ];
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        // Pada lingkungan pengembangan lokal tanpa SMTP aktif, tampilkan tautan konfirmasi uji langsung
+        if (ENVIRONMENT !== 'production') {
+            $flashData['dev_verify_url'] = $verifyUrl;
+            $flashData['dev_reject_url'] = $rejectUrl;
         }
 
-        $identity = trim((string) $this->request->getPost('identity'));
-        $user     = $this->userModel->findByLoginOrIdentifier($identity);
-
-        if (! $user) {
-            return redirect()->back()->withInput()->with('error', 'Akun dengan identitas "' . esc($identity) . '" tidak ditemukan.');
-        }
-
-        if ($user['status_akun'] !== 'Aktif') {
-            return redirect()->back()->withInput()->with('error', 'Akun tersebut sedang nonaktif. Hubungi Administrator DKKA.');
-        }
-
-        $this->userModel->resetUserPassword((int) $user['id_user'], (string) $this->request->getPost('password_baru'));
-
-        return redirect()->to(base_url('login'))
-                         ->with('success', 'Password akun ' . esc($user['nama_lengkap']) . ' (' . esc($user['role']) . ') berhasil direset!');
+        return redirect()->to(base_url('forgot-password'))->with('reset_info', $flashData);
     }
 
     /**
-     * Ganti Password untuk Pengguna yang Sedang Login (POST)
+     * Langkah 3 Lupa Kata Sandi (GET) — Verifikasi Signed Token HMAC-SHA256 & tampilkan form Kata Sandi baru.
+     */
+    public function verifyResetToken()
+    {
+        $token = trim((string) ($this->request->getGet('token') ?? $this->request->getPost('token') ?? ''));
+        $check = SipkmHelper::verifyResetToken($token, fn (int $uid) => $this->userModel->findByUserId($uid));
+
+        if (! $check['valid']) {
+            return redirect()->to(base_url('forgot-password'))->with('error', (string) $check['error']);
+        }
+
+        return view('auth/reset_password_form', [
+            'title' => 'Atur Ulang Kata Sandi | SIPKM-DKKA',
+            'token' => $token,
+            'user'  => $check['user'],
+        ]);
+    }
+
+    /**
+     * Langkah 3B Lupa Kata Sandi (POST) — Simpan Kata Sandi baru setelah token tervalidasi.
+     */
+    public function completePasswordReset()
+    {
+        $token       = trim((string) $this->request->getPost('token'));
+        $newPassword = (string) $this->request->getPost('password_baru');
+
+        $check = SipkmHelper::verifyResetToken($token, fn (int $uid) => $this->userModel->findByUserId($uid));
+        if (! $check['valid']) {
+            return redirect()->to(base_url('forgot-password'))->with('error', (string) $check['error']);
+        }
+
+        $pwCheck = SipkmHelper::validatePasswordStrength($newPassword);
+        if (! $pwCheck['valid']) {
+            return redirect()->back()->with('error', implode(' ', $pwCheck['errors']));
+        }
+
+        $user = $check['user'];
+        $this->userModel->skipValidation(true)->update((int) $user['idUser'], [
+            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
+        ]);
+
+        return redirect()->to(base_url('login'))
+                         ->with('success', 'Kata sandi akun ' . esc($user['namaLengkap']) . ' berhasil diubah. Silakan masuk dengan kata sandi baru.');
+    }
+
+    /**
+     * Ubah Kata Sandi untuk pengguna yang sudah masuk (POST).
      */
     public function ubahPasswordLogin()
     {
@@ -188,34 +286,33 @@ class AuthController extends BaseController
             return redirect()->to(base_url('login'));
         }
 
-        $rules = [
-            'password_lama'       => 'required',
-            'password_baru'       => 'required|min_length[6]',
-            'konfirmasi_password' => 'required|matches[password_baru]',
-        ];
+        $idUser      = (int) session()->get('idUser');
+        $oldPassword = (string) $this->request->getPost('password_lama');
+        $newPassword = (string) $this->request->getPost('password_baru');
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->with('error', implode('<br>', $this->validator->getErrors()));
+        $user = $this->userModel->findByUserId($idUser);
+        if (! $user || ! password_verify($oldPassword, $user['password'])) {
+            return redirect()->back()->with('error', 'Kata sandi lama tidak sesuai.');
         }
 
-        $idUser = (int) session()->get('id_user');
-        $user   = $this->userModel->findByUserId($idUser);
-
-        if (! $user || ! password_verify((string) $this->request->getPost('password_lama'), $user['password'])) {
-            return redirect()->back()->with('error', 'Password lama tidak sesuai.');
+        $pwCheck = SipkmHelper::validatePasswordStrength($newPassword);
+        if (! $pwCheck['valid']) {
+            return redirect()->back()->with('error', implode(' ', $pwCheck['errors']));
         }
 
-        $this->userModel->resetUserPassword($idUser, (string) $this->request->getPost('password_baru'));
+        $this->userModel->skipValidation(true)->update($idUser, [
+            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
+        ]);
 
-        return redirect()->back()->with('success', 'Password Anda berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Kata sandi Anda berhasil diperbarui.');
     }
 
     /**
-     * Logout & Hapus Sesi
+     * Keluar & Hapus Sesi
      */
     public function logout()
     {
         session()->destroy();
-        return redirect()->to(base_url('login'))->with('success', 'Anda telah berhasil keluar dari sistem SIPKM-DKKA.');
+        return redirect()->to(base_url('login'))->with('success', 'Anda telah berhasil keluar dari portal SIPKM-DKKA.');
     }
 }
