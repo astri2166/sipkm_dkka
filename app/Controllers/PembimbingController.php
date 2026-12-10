@@ -2,191 +2,280 @@
 
 namespace App\Controllers;
 
+use App\Libraries\SipkmHelper;
+use App\Models\BimbinganModel;
+use App\Models\KelompokPkmModel;
 use App\Models\PeninjauanProposalModel;
+use App\Models\ProposalPkmModel;
+use App\Models\TemplatePenilaianModel;
 use App\Models\UserModel;
 
 class PembimbingController extends BaseController
 {
     protected UserModel $userModel;
+    protected KelompokPkmModel $kelompokModel;
+    protected BimbinganModel $bimbinganModel;
+    protected ProposalPkmModel $proposalModel;
     protected PeninjauanProposalModel $peninjauanModel;
+    protected TemplatePenilaianModel $templateModel;
 
     public function __construct()
     {
         $this->userModel       = new UserModel();
+        $this->kelompokModel   = new KelompokPkmModel();
+        $this->bimbinganModel  = new BimbinganModel();
+        $this->proposalModel   = new ProposalPkmModel();
         $this->peninjauanModel = new PeninjauanProposalModel();
+        $this->templateModel   = new TemplatePenilaianModel();
     }
 
-    /**
-     * Dashboard Utama Dosen Pembimbing
-     */
     public function dashboard()
     {
-        $pembimbing      = $this->getCurrentUser($this->userModel);
-        $idPembimbing    = (int) ($pembimbing['id_user'] ?? session()->get('id_user'));
-        $quotaInfo       = $this->userModel->getSinglePembimbingQuota($idPembimbing);
-        $daftarBimbingan = $this->peninjauanModel->getDaftarBimbinganByPembimbing($idPembimbing);
+        $user         = $this->getCurrentUser($this->userModel);
+        $idPembimbing = (int) ($user['idUser'] ?? 0);
+        $kuotaMaks    = (int) ($user['kuotaBimbingan'] ?? 2);
+        $kelompokList = $this->kelompokModel->getByPembimbing($idPembimbing);
+        $allBimbingan = $this->bimbinganModel->getByPembimbing($idPembimbing);
+        $pengesahan   = $this->peninjauanModel->getPengesahanByPembimbing($idPembimbing);
 
-        $menungguTtd = count(array_filter($daftarBimbingan, fn($b) => ($b['status_surat_revisi'] ?? '') === 'Menunggu TTD Pembimbing'));
-        $sudahTtd    = count(array_filter($daftarBimbingan, fn($b) => ($b['status_surat_revisi'] ?? '') === 'Disetujui & Ber-TTD'));
+        $bimbinganCounts = ['Menunggu Review' => 0, 'Perlu Perbaikan' => 0, 'Disetujui' => 0];
+        foreach ($allBimbingan as $b) {
+            if (isset($bimbinganCounts[$b['statusBimbingan']])) {
+                $bimbinganCounts[$b['statusBimbingan']]++;
+            }
+        }
+
+        $menungguTtd = count(array_filter($pengesahan, fn ($p) => $p['statusSuratRevisi'] === 'Diajukan ke Pembimbing'));
+        $sudahTtd    = count(array_filter($pengesahan, fn ($p) => $p['statusSuratRevisi'] === 'Disetujui & Ber-TTD'));
 
         return view('pembimbing/dashboard', [
-            'title'            => 'Dashboard Dosen Pembimbing | SIPKM-DKKA',
-            'pageHeader'       => 'Dashboard Dosen Pembimbing PKM',
-            'role'             => 'Pembimbing',
-            'activeMenu'       => 'dashboard',
-            'userName'         => $pembimbing['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'pembimbing'       => $pembimbing,
-            'kuota_maks'       => $quotaInfo['kuota_maks'],
-            'jumlah_bimbingan' => $quotaInfo['jumlah_bimbingan'],
-            'sisa_kuota'       => $quotaInfo['sisa_kuota'],
-            'menunggu_ttd'     => $menungguTtd,
-            'sudah_ttd'        => $sudahTtd,
-            'daftar_bimbingan' => $daftarBimbingan,
+            'title'           => 'Dasbor Dosen Pembimbing | SIPKM-DKKA',
+            'pageHeading'     => 'Dasbor Dosen Pembimbing PKM',
+            'pageSubheading'  => 'Pantau kuota bimbingan, logbook rutin mahasiswa & pengesahan TTD Surat Revisi',
+            'user'            => $user,
+            'kuotaMaks'       => $kuotaMaks,
+            'terpakai'        => count($kelompokList),
+            'kelompokList'    => $kelompokList,
+            'bimbinganCounts' => $bimbinganCounts,
+            'menungguTtd'     => $menungguTtd,
+            'sudahTtd'        => $sudahTtd,
+            'rightSummary'    => [
+                'title'    => 'Kuota & Tugas Pembimbing',
+                'subtitle' => 'Periksa draft mahasiswa melalui Split-Screen sebelum menyetujui sesi atau membubuhkan TTD Digital.',
+                'items'    => [
+                    ['label' => 'Kuota Bimbingan', 'value' => count($kelompokList) . ' / ' . $kuotaMaks . ' Tim'],
+                    ['label' => 'Sesi Menunggu Review', 'value' => $bimbinganCounts['Menunggu Review'] . ' Sesi'],
+                    ['label' => 'Pengajuan TTD Masuk', 'value' => $menungguTtd . ' Surat'],
+                    ['label' => 'Telah Disahkan TTD', 'value' => $sudahTtd . ' Surat'],
+                ],
+            ],
         ]);
     }
 
     /**
-     * Daftar Kelompok Bimbingan & Status Surat Revisi Digital
+     * Level 1 -> Level 2 Drill-Down Logbook Bimbingan Mahasiswa.
      */
     public function daftarBimbingan()
     {
-        $pembimbing      = $this->getCurrentUser($this->userModel);
-        $idPembimbing    = (int) ($pembimbing['id_user'] ?? session()->get('id_user'));
-        $quotaInfo       = $this->userModel->getSinglePembimbingQuota($idPembimbing);
-        $daftarBimbingan = $this->peninjauanModel->getDaftarBimbinganByPembimbing($idPembimbing);
+        $idPembimbing  = (int) session()->get('idUser');
+        $kelompokList  = $this->kelompokModel->getByPembimbing($idPembimbing);
+        $selectedKelId = (int) ($this->request->getGet('kelompok') ?? 0);
 
-        $statusFilter = trim((string) ($this->request->getGet('status') ?? ''));
-        if ($statusFilter !== '') {
-            $daftarBimbingan = array_values(array_filter(
-                $daftarBimbingan,
-                fn($b) => ($b['status_surat_revisi'] ?? 'Belum Ada') === $statusFilter
-            ));
+        $selectedKelompok = null;
+        if ($selectedKelId > 0) {
+            foreach ($kelompokList as $k) {
+                if ((int) $k['idKelompok'] === $selectedKelId) {
+                    $selectedKelompok = $k;
+                    break;
+                }
+            }
         }
 
-        foreach ($daftarBimbingan as &$row) {
-            $row['anggota'] = $this->userModel->getAnggotaByKelompok((int) $row['id_kelompok']);
-        }
+        $sesiList = $selectedKelompok
+            ? $this->bimbinganModel->getByKelompok((int) $selectedKelompok['idKelompok'])
+            : $this->bimbinganModel->getByPembimbing($idPembimbing);
 
         return view('pembimbing/bimbingan', [
-            'title'            => 'Kelompok Bimbingan & Pengesahan | SIPKM-DKKA',
-            'pageHeader'       => 'Daftar Kelompok Bimbingan PKM',
-            'role'             => 'Pembimbing',
-            'activeMenu'       => 'bimbingan',
-            'userName'         => $pembimbing['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'pembimbing'       => $pembimbing,
-            'kuota_maks'       => $quotaInfo['kuota_maks'],
-            'jumlah_bimbingan' => $quotaInfo['jumlah_bimbingan'],
-            'sisa_kuota'       => $quotaInfo['sisa_kuota'],
-            'daftar_bimbingan' => $daftarBimbingan,
-            'status_filter'    => $statusFilter,
+            'title'            => 'Logbook Bimbingan | SIPKM-DKKA',
+            'pageHeading'      => $selectedKelompok ? 'Logbook Bimbingan: ' . $selectedKelompok['namaKelompok'] : 'Daftar Kelompok & Logbook Bimbingan',
+            'pageSubheading'   => 'Klik kartu kelompok untuk memfilter sesi, lalu buka Split-Screen pratinjau Google Docs',
+            'kelompokList'     => $kelompokList,
+            'selectedKelompok' => $selectedKelompok,
+            'sesiList'         => $sesiList,
         ]);
     }
 
     /**
-     * Detail Surat Revisi Digital, Preview Google Docs Revisi Mahasiswa, & Canvas TTD Digital
+     * Full-Page Split-Screen Review 1 Sesi Bimbingan (Kiri: Iframe Docs, Kanan: Catatan & Status).
      */
+    public function detailBimbinganSesi(int $idBimbingan)
+    {
+        $idPembimbing = (int) session()->get('idUser');
+        $sesi         = $this->bimbinganModel->findDetailWithKelompok($idBimbingan);
+
+        if (! $sesi || (int) $sesi['idPembimbing'] !== $idPembimbing) {
+            return redirect()->to(base_url('pembimbing/bimbingan'))->with('error', 'Sesi bimbingan tidak ditemukan atau bukan kelompok bimbingan Anda.');
+        }
+
+        return view('pembimbing/detail_bimbingan', [
+            'title'          => 'Evaluasi Bimbingan (Split-Screen) | SIPKM-DKKA',
+            'pageHeading'    => 'Evaluasi Logbook Bimbingan #' . $idBimbingan,
+            'pageSubheading' => $sesi['namaKelompok'] . ' · Topik: ' . $sesi['topikBimbingan'],
+            'sesi'           => $sesi,
+            'preview'        => $this->convertGoogleDocsPreviewUrl($sesi['tautanDraftDocs']),
+            'isSplitScreen'  => true,
+        ]);
+    }
+
+    public function simpanEvaluasiBimbingan(int $idBimbingan)
+    {
+        $idPembimbing = (int) session()->get('idUser');
+        $sesi         = $this->bimbinganModel->findDetailWithKelompok($idBimbingan);
+
+        if (! $sesi || (int) $sesi['idPembimbing'] !== $idPembimbing) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+
+        $status  = trim((string) $this->request->getPost('statusBimbingan'));
+        $catatan = trim((string) $this->request->getPost('catatanPembimbing'));
+
+        if (! in_array($status, ['Perlu Perbaikan', 'Disetujui'], true)) {
+            return redirect()->back()->with('error', 'Status evaluasi hanya boleh Perlu Perbaikan atau Disetujui.');
+        }
+        if ($status === 'Perlu Perbaikan' && $catatan === '') {
+            return redirect()->back()->with('error', 'Tuliskan catatan perbaikan bagi mahasiswa apabila status Perlu Perbaikan.');
+        }
+
+        $this->bimbinganModel->update($idBimbingan, [
+            'catatanPembimbing' => $catatan !== '' ? $catatan : 'Progres bimbingan disetujui pembimbing.',
+            'statusBimbingan'   => $status,
+        ]);
+
+        return redirect()->to(base_url('pembimbing/bimbingan?kelompok=' . (int) $sesi['idKelompok']))
+                         ->with('success', "Evaluasi sesi bimbingan \"{$sesi['topikBimbingan']}\" disimpan sebagai {$status}.");
+    }
+
+    // =========================================================================
+    // PENGESAHAN TTD DIGITAL SURAT REVISI (PER KARTU JENIS PKM + CANVAS TTD / TOLAK)
+    // =========================================================================
+    public function daftarPengesahanTtd()
+    {
+        $idPembimbing = (int) session()->get('idUser');
+        $selectedPkm  = strtoupper(trim((string) ($this->request->getGet('pkm') ?? '')));
+        $allItems     = $this->peninjauanModel->getPengesahanByPembimbing($idPembimbing, null);
+
+        $pkmCounts = [];
+        foreach ($allItems as $item) {
+            $pkmCounts[$item['jenisPKM']] = ($pkmCounts[$item['jenisPKM']] ?? 0) + 1;
+        }
+
+        $filtered = $selectedPkm !== ''
+            ? array_values(array_filter($allItems, fn ($r) => strtoupper($r['jenisPKM']) === $selectedPkm))
+            : $allItems;
+
+        return view('pembimbing/pengesahan', [
+            'title'        => 'Pengesahan TTD Surat Revisi | SIPKM-DKKA',
+            'pageHeading'  => 'Pengesahan TTD Digital Surat Revisi',
+            'pageSubheading'=> 'Pilih kartu skema PKM lalu buka Split-Screen untuk memeriksa draft pra-final dan membubuhkan TTD Digital',
+            'items'        => $filtered,
+            'totalAll'     => count($allItems),
+            'pkmCounts'    => $pkmCounts,
+            'pkmList'      => $this->templateModel->getAvailableJenisPkm(),
+            'selectedPkm'  => $selectedPkm,
+        ]);
+    }
+
     public function detailSuratRevisi(int $idPeninjauan)
     {
-        $pembimbing   = $this->getCurrentUser($this->userModel);
-        $idPembimbing = (int) ($pembimbing['id_user'] ?? session()->get('id_user'));
-        $detail       = $this->peninjauanModel->getDetailSuratRevisiForPembimbing($idPeninjauan, $idPembimbing);
+        $idPembimbing = (int) session()->get('idUser');
+        $pen          = $this->peninjauanModel->findDetailForReview($idPeninjauan);
 
-        if (! $detail) {
-            return redirect()->to(base_url('pembimbing/bimbingan'))
-                             ->with('error', 'Data surat revisi tidak ditemukan atau kelompok bukan bimbingan Anda.');
+        if (! $pen || (int) $pen['idPembimbing'] !== $idPembimbing) {
+            return redirect()->to(base_url('pembimbing/pengesahan'))->with('error', 'Data surat revisi tidak ditemukan.');
         }
 
-        $anggota            = $this->userModel->getAnggotaByKelompok((int) $detail['id_kelompok']);
-        $linkDiperiksa      = ! empty($detail['tautan_proposal_revisi'])
-            ? $detail['tautan_proposal_revisi']
-            : ($detail['tautan_google_docs'] ?? '');
-        $previewDocs        = $this->convertGoogleDocsPreviewUrl($linkDiperiksa);
+        if (empty($pen['ttdPeninjau']) || $pen['statusSuratRevisi'] === 'Belum Terbit') {
+            return redirect()->to(base_url('pembimbing/pengesahan'))->with('error', 'Dosen Peninjau belum membubuhkan TTD & menerbitkan Surat Revisi.');
+        }
 
         return view('pembimbing/detail_surat', [
-            'title'        => 'Pengesahan Surat Revisi #' . $detail['id_proposal'] . ' | SIPKM-DKKA',
-            'pageHeader'   => 'Pemeriksaan Revisi & TTD Digital Pembimbing',
-            'role'         => 'Pembimbing',
-            'activeMenu'   => 'bimbingan',
-            'userName'     => $pembimbing['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'pembimbing'   => $pembimbing,
-            'detail'       => $detail,
-            'anggota'      => $anggota,
-            'preview_docs' => $previewDocs,
+            'title'         => 'Pengesahan TTD Surat Revisi (Split-Screen) | SIPKM-DKKA',
+            'pageHeading'   => 'Pemeriksaan Pra-Final & Pengesahan TTD Digital',
+            'pageSubheading'=> $pen['namaKelompok'] . ' · ' . $pen['jenisPKM'],
+            'pen'           => $pen,
+            'preview'       => $this->convertGoogleDocsPreviewUrl($pen['tautanGoogleDocs']),
+            'parsedAdmin'   => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
+            'parsedSubst'   => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+            'isSplitScreen' => true,
         ]);
     }
 
-    /**
-     * Simpan TTD Digital (Base64 PNG dari HTML5 Canvas atau Upload File PNG) + Persetujuan
-     */
     public function simpanTtdDigital(int $idPeninjauan)
     {
-        $idPembimbing = (int) session()->get('id_user');
-        $detail       = $this->peninjauanModel->getDetailSuratRevisiForPembimbing($idPeninjauan, $idPembimbing);
+        $idPembimbing = (int) session()->get('idUser');
+        $pen          = $this->peninjauanModel->findDetailForReview($idPeninjauan);
 
-        if (! $detail) {
-            return redirect()->to(base_url('pembimbing/bimbingan'))
-                             ->with('error', 'Akses ditolak: Kelompok ini bukan bimbingan Anda.');
+        if (! $pen || (int) $pen['idPembimbing'] !== $idPembimbing) {
+            return redirect()->back()->with('error', 'Akses pengesahan ditolak.');
         }
 
-        if ($detail['status_surat_revisi'] === 'Disetujui & Ber-TTD') {
-            return redirect()->back()->with('error', 'Surat revisi ini sudah disahkan dan ditandatangani sebelumnya.');
+        $signatureData = trim((string) $this->request->getPost('ttd_canvas'));
+        $savedPath     = SipkmHelper::saveCanvasSignature($signatureData, 'ttd_pemb_' . $idPeninjauan);
+        if (! $savedPath) {
+            return redirect()->back()->with('error', 'Wajib menandatangani area Canvas TTD Digital sebelum menyetujui pengesahan.');
         }
 
-        if ($detail['status_surat_revisi'] !== 'Menunggu TTD Pembimbing') {
-            return redirect()->back()->with('error', 'Mahasiswa belum mengajukan pengesahan TTD untuk surat revisi ini.');
-        }
-
-        $persetujuan = $this->request->getPost('persetujuan_revisi');
-        if (empty($persetujuan)) {
-            return redirect()->back()->with('error', 'Anda wajib mencentang pernyataan persetujuan revisi sebelum membubuhkan TTD.');
-        }
-
-        $ttdDataUri = null;
-        $rawBase64  = trim((string) ($this->request->getPost('ttd_pembimbing') ?? $this->request->getPost('ttd_base64') ?? ''));
-
-        if ($rawBase64 !== '') {
-            if (! preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/=]+)$/', $rawBase64, $matches)) {
-                return redirect()->back()->with('error', 'Format TTD digital canvas tidak valid (wajib PNG Base64).');
-            }
-
-            $binary = base64_decode($matches[1], true);
-            if ($binary === false || strlen($binary) < 64 || strlen($binary) > 2097152 || ! str_starts_with($binary, "\x89PNG\r\n\x1a\n")) {
-                return redirect()->back()->with('error', 'Data gambar TTD PNG tidak valid atau melebihi batas 2MB.');
-            }
-
-            $ttdDataUri = $rawBase64;
-        } else {
-            $fileTtd = $this->request->getFile('ttd_file');
-            if ($fileTtd && $fileTtd->getError() !== UPLOAD_ERR_NO_FILE) {
-                $validation = \Config\Services::validation();
-                $validation->setRules([
-                    'ttd_file' => 'uploaded[ttd_file]|max_size[ttd_file,1024]|ext_in[ttd_file,png]|mime_in[ttd_file,image/png]',
-                ]);
-
-                if (! $validation->withRequest($this->request)->run()) {
-                    return redirect()->back()->with('error', 'File TTD wajib berformat PNG maksimal 1MB.');
-                }
-
-                $bytes = file_get_contents($fileTtd->getTempName());
-                if ($bytes === false || ! str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
-                    return redirect()->back()->with('error', 'File yang diunggah bukan file PNG yang sah.');
-                }
-
-                $ttdDataUri = 'data:image/png;base64,' . base64_encode($bytes);
-            }
-        }
-
-        if ($ttdDataUri === null) {
-            return redirect()->back()->with('error', 'Silakan gambar TTD digital pada canvas atau unggah gambar TTD PNG terlebih dahulu.');
-        }
-
-        $this->peninjauanModel->update($idPeninjauan, [
-            'ttd_pembimbing'      => $ttdDataUri,
-            'tgl_ttd_pembimbing'  => date('Y-m-d'),
-            'status_surat_revisi' => 'Disetujui & Ber-TTD',
+        $this->peninjauanModel->skipValidation(true)->update($idPeninjauan, [
+            'ttdPembimbing'              => $savedPath,
+            'tglTtdPembimbing'           => date('Y-m-d'),
+            'statusSuratRevisi'          => 'Disetujui & Ber-TTD',
+            'catatanPenolakanPembimbing' => null,
         ]);
 
         return redirect()->to(base_url('pembimbing/surat-revisi/detail/' . $idPeninjauan))
-                         ->with('success', 'TTD Digital berhasil dibubuhkan! Surat Revisi telah disahkan dan siap diunduh PDF oleh Ketua Kelompok.');
+                         ->with('success', 'Tanda Tangan Digital Pembimbing berhasil disahkan. Status surat kini: Disetujui & Ber-TTD.');
+    }
+
+    public function tolakTtdDigital(int $idPeninjauan)
+    {
+        $idPembimbing = (int) session()->get('idUser');
+        $pen          = $this->peninjauanModel->findDetailForReview($idPeninjauan);
+
+        if (! $pen || (int) $pen['idPembimbing'] !== $idPembimbing) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+
+        $catatanTolak = trim((string) $this->request->getPost('catatanPenolakanPembimbing'));
+        if ($catatanTolak === '') {
+            return redirect()->back()->with('error', 'Tuliskan alasan/catatan penolakan agar Ketua Kelompok tahu poin yang harus diperbaiki.');
+        }
+
+        $this->peninjauanModel->skipValidation(true)->update($idPeninjauan, [
+            'statusSuratRevisi'          => 'Ditolak Pembimbing',
+            'catatanPenolakanPembimbing' => $catatanTolak,
+            'ttdPembimbing'              => null,
+            'tglTtdPembimbing'           => null,
+        ]);
+
+        return redirect()->to(base_url('pembimbing/surat-revisi/detail/' . $idPeninjauan))
+                         ->with('warning', 'Pengesahan TTD ditolak dan dikembalikan kepada Ketua Kelompok untuk diperbaiki.');
+    }
+
+    public function cetakPdfSuratRevisi(int $idPeninjauan)
+    {
+        $idPembimbing = (int) session()->get('idUser');
+        $pen          = $this->peninjauanModel->findDetailForReview($idPeninjauan);
+
+        if (! $pen || (int) $pen['idPembimbing'] !== $idPembimbing || empty($pen['ttdPeninjau'])) {
+            return redirect()->to(base_url('pembimbing/pengesahan'))->with('error', 'Surat Hasil Revisi belum tersedia.');
+        }
+
+        return view('pdf/surat_revisi', [
+            'title'       => 'Surat Hasil Revisi Proposal PKM — ' . ($pen['namaKelompok'] ?? ''),
+            'peninjauan'  => $pen,
+            'anggota'     => $this->userModel->getAnggotaByKelompok((int) $pen['idKelompok']),
+            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
+            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+        ]);
     }
 }

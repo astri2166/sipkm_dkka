@@ -1,187 +1,61 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="greeting-banner mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-  <div>
-    <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-semibold mb-2">Dosen Peninjau PKM</span>
-    <h4 class="fw-bold mb-1">Halo, <?= esc($userName ?? 'Dosen Peninjau') ?>!</h4>
-    <p class="small mb-0">Terdapat <strong><?= esc($count_belum ?? 0) ?></strong> proposal menunggu evaluasi Anda.</p>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+    <p class="text-[11px] font-bold uppercase text-slate-400">Total Penugasan</p>
+    <p class="text-2xl font-extrabold text-[#112250] mt-1"><?= (int) $totalTugas ?></p>
+    <a href="<?= base_url('dosen/peninjauan') ?>" class="text-[11px] font-bold text-[#3C507D] hover:underline mt-1 inline-block">Daftar Peninjauan &rarr;</a>
   </div>
-  <a href="<?= base_url('dosen/peninjauan') ?>" class="btn btn-gold btn-sm rounded-pill px-4">
-    <i class="bi bi-clipboard2-check me-1"></i> Mulai Meninjau
-  </a>
-</div>
-
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box kpi-icon-blue"><i class="bi bi-folder2"></i></div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_total ?? 0) ?></div>
-        <small class="text-muted">Total Penugasan</small>
-      </div>
-    </div>
+  <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+    <p class="text-[11px] font-bold uppercase text-slate-400">Belum Ditinjau</p>
+    <p class="text-2xl font-extrabold text-amber-600 mt-1"><?= (int) $belumTinjau ?></p>
+    <p class="text-[11px] text-slate-500 mt-1">Menunggu evaluasi & TTD</p>
   </div>
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box kpi-icon-amber"><i class="bi bi-hourglass-split"></i></div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_belum ?? 0) ?></div>
-        <small class="text-muted">Belum Ditinjau</small>
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-box kpi-icon-green"><i class="bi bi-check2-circle"></i></div>
-      <div>
-        <div class="fs-3 fw-bold lh-1"><?= esc($count_selesai ?? 0) ?></div>
-        <small class="text-muted">Revisi Terkirim</small>
-      </div>
-    </div>
+  <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+    <p class="text-[11px] font-bold uppercase text-slate-400">Selesai & Ber-TTD</p>
+    <p class="text-2xl font-extrabold text-emerald-600 mt-1"><?= (int) $sudahTinjau ?></p>
+    <p class="text-[11px] text-slate-500 mt-1">Surat Revisi sudah terbit</p>
   </div>
 </div>
 
-<!-- Row Grafik Progres Peninjauan -->
-<div class="row g-4 mb-4">
-  <div class="col-lg-5">
-    <div class="clean-card p-4 h-100">
-      <h6 class="fw-bold mb-3">Grafik Progres Peninjauan</h6>
-      <div class="row align-items-center g-3">
-        <div class="col-sm-6">
-          <div class="chart-donut-wrap">
-            <canvas id="dosenProgressDonut"></canvas>
-            <div class="chart-donut-center">
-              <div class="fs-3 fw-bold lh-1 text-dark"><?= esc($count_total ?? 0) ?></div>
-              <small class="text-muted">Tugas</small>
+<div class="grid lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+    <h2 class="text-sm font-extrabold text-[#112250] mb-1">Progres Peninjauan Proposal</h2>
+    <p class="text-xs text-slate-500 mb-4">Perbandingan proposal yang masih antre dengan yang sudah diterbitkan surat revisinya</p>
+    <div class="h-60"><canvas id="chartPeninjau"></canvas></div>
+  </div>
+
+  <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-3">
+    <h2 class="text-sm font-extrabold text-[#112250]">Antrean Penugasan Terbaru</h2>
+    <?php if (empty($tugasList)): ?>
+      <p class="text-xs text-slate-500 py-8 text-center">Belum ada proposal yang di-plotting kepada Anda.</p>
+    <?php else: ?>
+      <div class="space-y-2.5">
+        <?php foreach (array_slice($tugasList, 0, 5) as $t): ?>
+          <a href="<?= base_url('dosen/peninjauan/detail/' . (int) $t['idPeninjauan']) ?>" class="block p-3.5 rounded-2xl bg-[#FAF8F5] border border-slate-200 hover:border-[#112250] transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-bold"><?= esc($t['jenisPKM']) ?></span>
+              <span class="text-[10px] font-extrabold <?= $t['statusPenugasan'] === 'Selesai' ? 'text-emerald-600' : 'text-amber-600' ?>"><?= esc($t['statusPenugasan']) ?></span>
             </div>
-          </div>
-        </div>
-        <div class="col-sm-6 small">
-          <div class="d-flex justify-content-between mb-2">
-            <span class="text-muted"><span class="rounded-circle d-inline-block me-1" style="width:9px;height:9px;background:#F4B41A;"></span>Belum Ditinjau</span>
-            <strong><?= esc($count_belum ?? 0) ?></strong>
-          </div>
-          <div class="d-flex justify-content-between">
-            <span class="text-muted"><span class="rounded-circle d-inline-block me-1" style="width:9px;height:9px;background:#16A34A;"></span>Selesai</span>
-            <strong><?= esc($count_selesai ?? 0) ?></strong>
-          </div>
-        </div>
+            <p class="text-xs font-extrabold text-[#112250] mt-1 line-clamp-1"><?= esc($t['judulProposal']) ?></p>
+            <p class="text-[11px] text-slate-500"><?= esc($t['namaKelompok']) ?> · Ketua: <?= esc($t['namaKetua'] ?? '-') ?></p>
+          </a>
+        <?php endforeach; ?>
       </div>
-    </div>
-  </div>
-
-  <div class="col-lg-7">
-    <div class="clean-card p-4 h-100">
-      <h6 class="fw-bold mb-3">Sebaran Skema Tugas Peninjauan</h6>
-      <div class="chart-wrap">
-        <canvas id="dosenSkemaBar"></canvas>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="clean-card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="fw-bold mb-0">Daftar Penugasan Proposal</h6>
-    <a href="<?= base_url('dosen/peninjauan') ?>" class="small text-decoration-none fw-semibold">Lihat Semua &rarr;</a>
-  </div>
-  <div class="table-responsive">
-    <table class="table clean-table mb-0">
-      <thead>
-        <tr>
-          <th>Kelompok &amp; Judul</th>
-          <th>Skema</th>
-          <th>Status</th>
-          <th class="text-end">Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (! empty($daftar_tugas)): ?>
-          <?php foreach (array_slice($daftar_tugas, 0, 5) as $t): ?>
-            <tr>
-              <td>
-                <div class="fw-semibold text-dark"><?= esc($t['judul_proposal']) ?></div>
-                <small class="text-muted"><?= esc($t['nama_kelompok']) ?></small>
-              </td>
-              <td><span class="badge-pastel badge-pastel-blue"><?= esc($t['jenis_pkm']) ?></span></td>
-              <td>
-                <span class="badge-pastel <?= $t['status_penugasan'] === 'Selesai' ? 'badge-pastel-green' : 'badge-pastel-yellow' ?>">
-                  <?= esc($t['status_penugasan']) ?>
-                </span>
-              </td>
-              <td class="text-end">
-                <a href="<?= base_url('dosen/peninjauan/detail/' . $t['id_peninjauan']) ?>" class="btn btn-sm btn-navy rounded-pill px-3">
-                  <?= $t['status_penugasan'] === 'Selesai' ? 'Lihat' : 'Evaluasi 1-Tab' ?>
-                </a>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        <?php else: ?>
-          <tr><td colspan="4" class="text-center py-4 text-muted small">Belum ada proposal yang di-plotting kepada Anda.</td></tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
+    <?php endif; ?>
   </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
-(() => {
-  const belum   = <?= (int) ($count_belum ?? 0) ?>;
-  const selesai = <?= (int) ($count_selesai ?? 0) ?>;
-  const total   = belum + selesai;
-
-  const donutCtx = document.getElementById('dosenProgressDonut');
-  if (donutCtx && typeof Chart !== 'undefined') {
-    new Chart(donutCtx, {
-      type: 'doughnut',
-      data: {
-        labels: ['Belum Ditinjau', 'Selesai'],
-        datasets: [{
-          data: total > 0 ? [belum, selesai] : [1],
-          backgroundColor: total > 0 ? ['#F4B41A', '#16A34A'] : ['#E2E8F0'],
-          borderWidth: 0
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '72%',
-        plugins: { legend: { display: false }, tooltip: { enabled: total > 0 } }
-      }
-    });
-  }
-
-  const barCtx = document.getElementById('dosenSkemaBar');
-  if (barCtx && typeof Chart !== 'undefined') {
-    const tugas = <?= json_encode($daftar_tugas ?? []) ?>;
-    const skemaCounts = {};
-    tugas.forEach((t) => {
-      const k = t.jenis_pkm || 'Lainnya';
-      skemaCounts[k] = (skemaCounts[k] || 0) + 1;
-    });
-    const labels = Object.keys(skemaCounts).length ? Object.keys(skemaCounts) : ['Belum Ada Tugas'];
-    const values = Object.keys(skemaCounts).length ? Object.values(skemaCounts) : [0];
-
-    new Chart(barCtx, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [{ label: 'Proposal', data: values, backgroundColor: '#0D2448', borderRadius: 8, barThickness: 32 }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-  }
-})();
+  renderSipkmDoughnut(
+    'chartPeninjau',
+    ['Belum Ditinjau', 'Selesai & Ber-TTD'],
+    [<?= (int) $belumTinjau ?>, <?= (int) $sudahTinjau ?>],
+    ['#F59E0B', '#10B981'],
+    'TUGAS'
+  );
 </script>
 <?= $this->endSection() ?>

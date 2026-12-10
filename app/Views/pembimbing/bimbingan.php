@@ -1,81 +1,71 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1">Kelompok Bimbingan &amp; Pengesahan Surat Revisi</h5>
-    <p class="text-muted small mb-0">Kuota bimbingan terpakai: <strong><?= esc($jumlah_bimbingan ?? 0) ?> / <?= esc($kuota_maks ?? 2) ?></strong> kelompok.</p>
-  </div>
-  <form method="get" action="<?= base_url('pembimbing/bimbingan') ?>" class="d-flex gap-2">
-    <select name="status" class="form-select form-select-sm" style="width: 220px;">
-      <option value="">Semua Status Surat Revisi</option>
-      <?php foreach (['Belum Ada', 'Tersedia', 'Menunggu TTD Pembimbing', 'Disetujui & Ber-TTD'] as $st): ?>
-        <option value="<?= $st ?>" <?= ($status_filter ?? '') === $st ? 'selected' : '' ?>><?= $st ?></option>
-      <?php endforeach; ?>
-    </select>
-    <button type="submit" class="btn btn-navy btn-sm px-3">Filter</button>
-  </form>
+<!-- LEVEL 1 DRILL-DOWN: KARTU KELOMPOK BIMBINGAN -->
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+  <a href="<?= base_url('pembimbing/bimbingan') ?>"
+     class="p-4 rounded-2xl border transition <?= ! $selectedKelompok ? 'bg-[#112250] text-white border-[#112250] shadow-md' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+    <p class="text-xs font-extrabold">Semua Kelompok Bimbingan</p>
+    <p class="text-[11px] <?= ! $selectedKelompok ? 'text-[#E0C58F]' : 'text-slate-400' ?> mt-0.5"><?= count($kelompokList) ?> Kelompok Aktif</p>
+  </a>
+
+  <?php foreach ($kelompokList as $k):
+    $isSel = $selectedKelompok && (int) $selectedKelompok['idKelompok'] === (int) $k['idKelompok'];
+  ?>
+    <a href="<?= base_url('pembimbing/bimbingan?kelompok=' . (int) $k['idKelompok']) ?>"
+       class="p-4 rounded-2xl border transition <?= $isSel ? 'bg-[#112250] text-white border-[#112250] shadow-md' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-extrabold truncate"><?= esc($k['namaKelompok']) ?></p>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <?= $isSel ? 'bg-white/20 text-[#E0C58F]' : 'bg-slate-100 text-slate-600' ?>"><?= esc($k['jenisPKM'] ?? 'Draft') ?></span>
+      </div>
+      <p class="text-[11px] <?= $isSel ? 'text-slate-200' : 'text-slate-500' ?> mt-1">
+        <?= (int) $k['bimbinganDisetujui'] ?>/<?= (int) $k['totalBimbingan'] ?> Disetujui · <?= (int) $k['bimbinganPending'] ?> Pending
+      </p>
+    </a>
+  <?php endforeach; ?>
 </div>
 
-<div class="clean-card p-3">
-  <div class="table-responsive">
-    <table class="table clean-table mb-0">
-      <thead>
-        <tr>
-          <th>Kelompok PKM</th>
-          <th>Proposal</th>
-          <th>Status Proposal</th>
-          <th>Status Surat Revisi</th>
-          <th class="text-end">Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (! empty($daftar_bimbingan)): ?>
-          <?php foreach ($daftar_bimbingan as $b): ?>
-            <?php
-              $stSurat = $b['status_surat_revisi'] ?? 'Belum Ada';
-              $clsSurat = match ($stSurat) {
-                  'Disetujui & Ber-TTD'     => 'badge-pastel-green',
-                  'Menunggu TTD Pembimbing' => 'badge-pastel-yellow',
-                  'Tersedia'                => 'badge-pastel-blue',
-                  default                   => 'badge-pastel-slate',
-              };
-            ?>
-            <tr>
-              <td>
-                <div class="fw-bold text-dark"><?= esc($b['nama_kelompok']) ?></div>
-                <small class="text-muted">Ketua: <?= esc($b['nama_ketua'] ?? '-') ?> &bull; <?= count($b['anggota'] ?? []) ?> anggota</small>
-              </td>
-              <td>
-                <?php if (! empty($b['judul_proposal'])): ?>
-                  <div class="fw-semibold text-dark small text-truncate" style="max-width: 260px;"><?= esc($b['judul_proposal']) ?></div>
-                  <small class="text-muted"><?= esc($b['jenis_pkm']) ?></small>
-                <?php else: ?>
-                  <small class="text-muted">Belum diajukan</small>
-                <?php endif; ?>
-              </td>
-              <td>
-                <span class="badge-pastel badge-pastel-blue"><?= esc($b['status_proposal'] ?? 'Belum Ada') ?></span>
-              </td>
-              <td>
-                <span class="badge-pastel <?= $clsSurat ?>"><?= esc($stSurat) ?></span>
-              </td>
-              <td class="text-end">
-                <?php if (! empty($b['id_peninjauan']) && in_array($stSurat, ['Tersedia', 'Menunggu TTD Pembimbing', 'Disetujui & Ber-TTD'], true)): ?>
-                  <a href="<?= base_url('pembimbing/surat-revisi/detail/' . $b['id_peninjauan']) ?>" class="btn btn-sm <?= $stSurat === 'Menunggu TTD Pembimbing' ? 'btn-gold' : 'btn-outline-navy' ?> rounded-pill px-3">
-                    <i class="bi bi-pen me-1"></i> <?= $stSurat === 'Menunggu TTD Pembimbing' ? 'Periksa & Bubuhkan TTD' : 'Detail Surat Revisi' ?>
-                  </a>
-                <?php else: ?>
-                  <span class="small text-muted">Menunggu review Peninjau</span>
-                <?php endif; ?>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        <?php else: ?>
-          <tr><td colspan="5" class="text-center py-4 text-muted small">Belum ada data kelompok bimbingan.</td></tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
+<!-- LEVEL 2 DRILL-DOWN: DAFTAR SESI LOGBOOK BIMBINGAN -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+    <h2 class="text-sm font-extrabold text-[#112250]">
+      <?= $selectedKelompok ? 'Riwayat Sesi Logbook: ' . esc($selectedKelompok['namaKelompok']) : 'Seluruh Sesi Logbook Bimbingan' ?>
+    </h2>
+    <span class="text-xs font-bold text-slate-400"><?= count($sesiList) ?> Sesi</span>
   </div>
+
+  <?php if (empty($sesiList)): ?>
+    <div class="p-10 text-center text-xs text-slate-500">Belum ada catatan sesi bimbingan pada pilihan ini.</div>
+  <?php else: ?>
+    <div class="divide-y divide-slate-100">
+      <?php foreach ($sesiList as $s):
+        $badgeCls = match ($s['statusBimbingan']) {
+          'Disetujui'       => 'bg-emerald-100 text-emerald-700',
+          'Perlu Perbaikan' => 'bg-rose-100 text-rose-700',
+          default           => 'bg-amber-100 text-amber-800',
+        };
+      ?>
+        <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+          <div class="space-y-1 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="font-bold text-slate-400"><?= esc($s['tglBimbingan']) ?></span>
+              <?php if (! empty($s['namaKelompok'])): ?>
+                <span class="font-extrabold text-[#112250]">· <?= esc($s['namaKelompok']) ?></span>
+              <?php endif; ?>
+              <span class="px-2.5 py-0.5 rounded-full font-extrabold <?= $badgeCls ?>"><?= esc($s['statusBimbingan']) ?></span>
+            </div>
+            <h3 class="text-sm font-extrabold text-[#112250]"><?= esc($s['topikBimbingan']) ?></h3>
+            <p class="text-xs text-slate-600 line-clamp-2"><?= esc($s['progresMahasiswa']) ?></p>
+          </div>
+          <div class="shrink-0">
+            <a href="<?= base_url('pembimbing/bimbingan/sesi/' . (int) $s['idBimbingan']) ?>"
+               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] shadow-xs">
+              Buka Split-Screen Review &rarr;
+            </a>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
 </div>
 <?= $this->endSection() ?>

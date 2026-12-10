@@ -1,137 +1,87 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1">Pemeriksaan Hasil Revisi &amp; Pengesahan Surat</h5>
-    <p class="text-muted small mb-0"><?= esc($detail['nama_kelompok']) ?> &bull; <?= esc($detail['jenis_pkm']) ?></p>
+<?php $isSigned = ($pen['statusSuratRevisi'] === 'Disetujui & Ber-TTD' && ! empty($pen['ttdPembimbing'])); ?>
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <a href="<?= base_url('pembimbing/pengesahan') ?>" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#112250] hover:border-[#112250]">&larr; Kembali ke Daftar Pengesahan</a>
+  <div class="flex items-center gap-2">
+    <a href="<?= base_url('pembimbing/surat-revisi/cetak/' . (int) $pen['idPeninjauan']) ?>" target="_blank" class="px-4 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F]">Pratinjau / PDF Surat</a>
+    <span class="px-3 py-1.5 rounded-full bg-[#112250] text-white text-xs font-extrabold"><?= esc($pen['statusSuratRevisi']) ?></span>
   </div>
-  <a href="<?= base_url('pembimbing/bimbingan') ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-    <i class="bi bi-arrow-left me-1"></i> Kembali
-  </a>
 </div>
 
-<div class="row g-4">
-  <!-- Kolom Kiri: Pratinjau Surat Revisi & Dokumen Mahasiswa -->
-  <div class="col-lg-6">
-    <div class="clean-card p-4 mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <h6 class="fw-bold mb-0">Pratinjau Surat Revisi Digital</h6>
-        <?php
-          $stSurat  = $detail['status_surat_revisi'] ?? 'Belum Ada';
-          $clsSurat = $stSurat === 'Disetujui & Ber-TTD' ? 'badge-pastel-green' : ($stSurat === 'Menunggu TTD Pembimbing' ? 'badge-pastel-yellow' : 'badge-pastel-blue');
-        ?>
-        <span class="badge-pastel <?= $clsSurat ?>"><?= esc($stSurat) ?></span>
+<!-- SPLIT-SCREEN PEMERIKSAAN PRA-FINAL & CANVAS TTD PEMBIMBING -->
+<div class="grid lg:grid-cols-12 gap-6 items-start">
+  <!-- PANEL KIRI: DRAFT PRA-FINAL DOCS + RINGKASAN PENINJAUAN -->
+  <div class="lg:col-span-7 space-y-5">
+    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#FAF8F5] border-b border-slate-200 flex items-center justify-between">
+        <span class="text-xs font-extrabold text-[#112250]">Pratinjau Draft Pra-Final Proposal (Google Docs)</span>
+        <a href="<?= esc($preview['original_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#3C507D] hover:underline">Buka Tab Baru &#8599;</a>
       </div>
-
-      <div class="mb-3">
-        <small class="text-muted d-block">Judul Proposal</small>
-        <div class="fw-semibold text-dark"><?= esc($detail['judul_proposal']) ?></div>
-      </div>
-
-      <div class="mb-3">
-        <small class="text-muted d-block">Dosen Peninjau</small>
-        <div class="small fw-semibold"><?= esc($detail['nama_peninjau'] ?? '-') ?></div>
-      </div>
-
-      <div class="mb-3">
-        <?= view('partials/hasil_peninjauan_cards', [
-            'prefixId'        => 'pbDetail',
-            'tabMode'         => true,
-            'jenisPkm'        => $detail['jenis_pkm'] ?? 'PKM-RE',
-            'catatanAdminRaw' => $detail['catatan_administrasi'] ?? '',
-            'catatanSubsRaw'  => $detail['catatan_substansi'] ?? '',
-        ]) ?>
-      </div>
-
-      <?php
-        $linkRevisiMhs = trim((string) ($detail['tautan_proposal_revisi'] ?? ''));
-        $linkAwalMhs   = trim((string) ($detail['tautan_google_docs'] ?? ''));
-      ?>
-      <div class="d-flex flex-wrap gap-2">
-        <?php if ($linkRevisiMhs !== ''): ?>
-          <a href="<?= esc($linkRevisiMhs) ?>" target="_blank" rel="noopener" class="btn btn-navy btn-sm rounded-pill px-3">
-            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Hasil Revisi
-          </a>
-          <a href="<?= esc($linkAwalMhs) ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="bi bi-clock-history me-1"></i> Proposal Awal
-          </a>
-        <?php else: ?>
-          <a href="<?= esc($linkAwalMhs) ?>" target="_blank" rel="noopener" class="btn btn-outline-navy btn-sm rounded-pill px-3">
-            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Google Drive Proposal
-          </a>
-        <?php endif; ?>
-      </div>
-    </div>
-
-    <?php if (! empty($preview_docs['embed_url'])): ?>
-      <div class="clean-card p-3">
-        <div class="small fw-bold mb-2">
-          <?= $linkRevisiMhs !== '' ? 'Pratinjau Dokumen Hasil Revisi Mahasiswa (Google Drive)' : 'Pratinjau Dokumen Proposal Awal (Belum ada unggahan revisi terpisah)' ?>
-        </div>
-        <iframe src="<?= esc($preview_docs['embed_url']) ?>" class="w-100 rounded-3 border" style="height: 360px;" title="Preview Google Drive Mahasiswa"></iframe>
-      </div>
-    <?php endif; ?>
-  </div>
-
-  <!-- Kolom Kanan: Panel TTD Digital (HTML5 Canvas / Upload PNG) -->
-  <div class="col-lg-6">
-    <div class="clean-card p-4">
-      <h6 class="fw-bold mb-1"><i class="bi bi-vector-pen text-primary me-1"></i> Panel Pengesahan TTD Digital</h6>
-      <p class="small text-muted mb-3">Periksa perbaikan proposal di Google Drive sebelum membubuhkan tanda tangan digital.</p>
-
-      <?php if ($stSurat === 'Disetujui & Ber-TTD'): ?>
-        <div class="p-4 bg-light rounded-3 border text-center">
-          <span class="badge-pastel badge-pastel-green mb-3"><i class="bi bi-patch-check-fill"></i> Disahkan pada <?= esc($detail['tgl_ttd_pembimbing']) ?></span>
-          <?php if (! empty($detail['ttd_pembimbing'])): ?>
-            <div class="bg-white p-3 rounded-3 border d-inline-block">
-              <img src="<?= esc($detail['ttd_pembimbing']) ?>" alt="TTD Pembimbing" style="max-height: 120px; max-width: 260px;">
-            </div>
-          <?php endif; ?>
-          <p class="small text-muted mt-3 mb-0">Surat revisi ber-TTD telah dikirim ke Mahasiswa untuk diunduh sebagai PDF.</p>
-        </div>
-
-      <?php elseif ($stSurat === 'Menunggu TTD Pembimbing'): ?>
-        <form action="<?= base_url('pembimbing/surat-revisi/ttd/' . $detail['id_peninjauan']) ?>" method="post" enctype="multipart/form-data" class="sipkm-form" id="formTtdDigital">
-          <?= csrf_field() ?>
-          <input type="hidden" name="ttd_pembimbing" id="ttdPembimbingInput" value="">
-
-          <div class="mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <label class="form-label small fw-semibold mb-0">Opsi 1: Tanda Tangan Langsung di Canvas</label>
-              <button type="button" id="clearSignatureBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                <i class="bi bi-eraser me-1"></i> Hapus / Ulangi
-              </button>
-            </div>
-            <div class="signature-pad-wrap">
-              <canvas id="signatureCanvas"></canvas>
-            </div>
-            <small class="text-muted">Gunakan mouse atau layar sentuh untuk menggambar tanda tangan.</small>
-          </div>
-
-          <div class="mb-3">
-            <label for="ttdFileInput" class="form-label small fw-semibold">Opsi 2 (Alternatif): Unggah Gambar PNG TTD (maks. 1MB)</label>
-            <input type="file" name="ttd_file" id="ttdFileInput" class="form-control" accept="image/png">
-          </div>
-
-          <div class="form-check p-3 bg-light rounded-3 border mb-4">
-            <input class="form-check-input ms-0 me-2" type="checkbox" name="persetujuan_revisi" id="chkPersetujuan" value="1" required>
-            <label class="form-check-label small fw-medium" for="chkPersetujuan">
-              Saya telah memeriksa revisi dan menyetujui surat revisi ini.
-            </label>
-          </div>
-
-          <button type="submit" class="btn btn-gold w-100 py-2" data-loading-text="Menyimpan TTD...">
-            <i class="bi bi-patch-check-fill me-1"></i> Sahkan &amp; Kirim ke Mahasiswa
-          </button>
-        </form>
-
+      <?php if ($preview['is_embeddable']): ?>
+        <iframe src="<?= esc($preview['embed_url']) ?>" class="w-full h-[540px] border-0 bg-slate-100"></iframe>
       <?php else: ?>
-        <div class="alert alert-light border small text-muted mb-0">
-          Menunggu Ketua Kelompok mengajukan pengesahan TTD setelah selesai merevisi proposal di Google Drive.
-        </div>
+        <div class="p-8 text-center text-xs text-slate-500">Buka tautan pada tab baru untuk meninjau dokumen.</div>
       <?php endif; ?>
     </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3 text-xs">
+      <h3 class="font-extrabold text-[#112250] text-sm">Ringkasan Hasil Peninjauan (<?= esc($pen['namaPeninjau']) ?>)</h3>
+      <p><strong>Temuan Administrasi:</strong> <?= ! empty($parsedAdmin['items']) ? count($parsedAdmin['items']) . ' butir perbaikan' : 'Semua aspek sesuai' ?></p>
+      <p><strong>Total Skor Substansi:</strong> <?= (int) ($parsedSubst['total_nilai'] ?? 0) ?> / 700</p>
+    </div>
+  </div>
+
+  <!-- PANEL KANAN: PENGESAHAN CANVAS TTD DIGITAL ATAU TOLAK DENGAN CATATAN -->
+  <div class="lg:col-span-5 space-y-5">
+    <?php if ($isSigned): ?>
+      <div class="bg-white rounded-3xl border border-emerald-200 p-6 shadow-xs text-center space-y-3">
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">Disetujui & Ber-TTD Digital</span>
+        <img src="<?= base_url($pen['ttdPembimbing']) ?>" alt="TTD Pembimbing" class="h-24 mx-auto object-contain border border-slate-100 rounded-xl p-2 bg-[#FAF8F5]">
+        <p class="text-xs text-slate-500">Disahkan pada tanggal <?= esc($pen['tglTtdPembimbing']) ?></p>
+      </div>
+    <?php else: ?>
+      <!-- FORM SETUJUI & TTD CANVAS -->
+      <form id="formTtdPembimbing" action="<?= base_url('pembimbing/surat-revisi/ttd/' . (int) $pen['idPeninjauan']) ?>" method="post" onsubmit="return validatePembimbingSign()" class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+        <?= csrf_field() ?>
+        <h3 class="text-sm font-extrabold text-[#112250]">1. Setujui & Bubuhkan TTD Digital Pembimbing</h3>
+        <p class="text-xs text-slate-500">Goreskan tanda tangan Anda pada kotak kanvas di bawah ini sebelum menyetujui Surat Revisi.</p>
+
+        <div class="rounded-2xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5] p-2">
+          <canvas id="canvasTtdPemb" width="420" height="170" class="w-full h-40 bg-white rounded-xl cursor-crosshair touch-none"></canvas>
+        </div>
+        <input type="hidden" id="inputTtdPemb" name="ttd_canvas">
+
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="btnClearTtdPemb" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200">Bersihkan Kanvas</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700 shadow-sm">Setujui & Sahkan TTD</button>
+        </div>
+      </form>
+
+      <!-- FORM TOLAK TTD + CATATAN PENOLAKAN -->
+      <form action="<?= base_url('pembimbing/surat-revisi/tolak/' . (int) $pen['idPeninjauan']) ?>" method="post" class="bg-white rounded-3xl border border-rose-200 p-6 shadow-xs space-y-3">
+        <?= csrf_field() ?>
+        <h3 class="text-sm font-extrabold text-rose-700">2. Tolak TTD & Kembalikan Revisi</h3>
+        <textarea name="catatanPenolakanPembimbing" rows="3" required placeholder="Tuliskan catatan bagian yang masih harus diperbaiki mahasiswa sebelum disahkan..." class="w-full px-3.5 py-2.5 rounded-xl bg-rose-50/40 border border-rose-200 text-xs outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-700">Tolak & Kembalikan ke Mahasiswa</button>
+      </form>
+    <?php endif; ?>
   </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+  const sigPemb = initSignatureCanvas('canvasTtdPemb', 'inputTtdPemb', 'btnClearTtdPemb');
+  function validatePembimbingSign() {
+    if (!sigPemb || sigPemb.isEmpty()) {
+      alert('Silakan bubuhkan Tanda Tangan Digital pada area kanvas terlebih dahulu.');
+      return false;
+    }
+    document.getElementById('inputTtdPemb').value = sigPemb.exportPng();
+    return true;
+  }
+</script>
 <?= $this->endSection() ?>
