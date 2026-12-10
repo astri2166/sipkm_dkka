@@ -1,68 +1,77 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?php
+$routeBase = ($panelPrefix === 'superadmin') ? 'superadmin/kelola-pembimbing' : 'admin/pembimbing';
+$actionBase = ($panelPrefix === 'superadmin') ? 'superadmin/pembimbing' : 'admin/pembimbing';
+?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1">Kelola Dosen Pembimbing PKM</h5>
-    <p class="text-muted small mb-0">Daftar dosen pembimbing dan sisa kuota bimbingan kelompok PKM.</p>
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <input type="text" id="searchPembTbl" placeholder="Cari nama, NIP 6 digit, atau surel..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+    <button type="button" onclick="openPembModal()" class="px-4 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition shadow-xs">
+      + Tambah Dosen Pembimbing
+    </button>
   </div>
-  <button type="button" class="btn btn-navy px-4" data-bs-toggle="modal" data-bs-target="#modalTambahPembimbingAdmin">
-    <i class="bi bi-plus-lg me-1"></i> Tambah Pembimbing
-  </button>
-</div>
 
-<div class="clean-card p-3">
-  <div class="table-responsive">
-    <table class="table clean-table mb-0">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
       <thead>
-        <tr>
-          <th>NIP</th>
-          <th>Nama &amp; Email</th>
-          <th>Terpakai</th>
-          <th>Sisa Kuota</th>
-          <th>Status</th>
-          <th class="text-end">Aksi</th>
+        <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+          <th class="py-3.5 px-5">NIP (6 Digit)</th>
+          <th class="py-3.5 px-5">Nama Dosen Pembimbing</th>
+          <th class="py-3.5 px-5">Surel</th>
+          <th class="py-3.5 px-5">Kuota Bimbingan</th>
+          <th class="py-3.5 px-5">Status</th>
+          <th class="py-3.5 px-5 text-right">Aksi</th>
         </tr>
       </thead>
-      <tbody>
-        <?php foreach (($daftar_pembimbing ?? []) as $pb): ?>
-          <tr>
-            <td class="font-monospace small"><?= esc($pb['nip']) ?></td>
-            <td>
-              <div class="fw-semibold text-dark"><?= esc($pb['nama_lengkap']) ?></div>
-              <small class="text-muted"><?= esc($pb['email']) ?></small>
+      <tbody id="tbodyPemb" class="divide-y divide-slate-100 text-xs sm:text-sm">
+        <?php foreach ($daftarPembimbing as $p): ?>
+          <tr data-row class="hover:bg-slate-50/70 transition">
+            <td class="py-3.5 px-5 font-mono font-bold text-[#112250]"><?= esc($p['nip']) ?></td>
+            <td class="py-3.5 px-5 font-bold text-slate-800"><?= esc($p['namaLengkap']) ?></td>
+            <td class="py-3.5 px-5 text-slate-600"><?= esc($p['email']) ?></td>
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $p['sisa_kuota'] > 0 ? 'bg-blue-50 text-[#112250]' : 'bg-amber-100 text-amber-800' ?>">
+                  <?= (int) $p['jumlah_dibimbing'] ?> / <?= (int) $p['kuotaBimbingan'] ?> Tim (Sisa <?= (int) $p['sisa_kuota'] ?>)
+                </span>
+                <form action="<?= base_url($actionBase . '/tambah-kuota/' . (int) $p['idUser']) ?>" method="post" class="inline">
+                  <?= csrf_field() ?>
+                  <button type="submit" title="Tambah +1 Kuota Bimbingan" class="px-2 py-1 rounded-lg bg-[#E0C58F]/35 text-[#112250] text-[11px] font-extrabold hover:bg-[#E0C58F]">
+                    +1 Kuota
+                  </button>
+                </form>
+              </div>
             </td>
-            <td><strong><?= esc($pb['jumlah_bimbingan']) ?></strong> / <?= esc($pb['kuota_maks']) ?></td>
-            <td>
-              <span class="badge-pastel <?= $pb['sisa_kuota'] > 0 ? 'badge-pastel-green' : 'badge-pastel-red' ?>">
-                <?= $pb['sisa_kuota'] > 0 ? 'Sisa ' . $pb['sisa_kuota'] : 'Penuh' ?>
+            <td class="py-3.5 px-5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $p['statusAkun'] === 'Aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' ?>">
+                <?= esc($p['statusAkun']) ?>
               </span>
             </td>
-            <td>
-              <span class="badge-pastel <?= $pb['status_akun'] === 'Aktif' ? 'badge-pastel-green' : 'badge-pastel-red' ?>">
-                <?= esc($pb['status_akun']) ?>
-              </span>
-            </td>
-            <td class="text-end">
-              <div class="d-inline-flex gap-1">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-light border btn-edit-pb-admin"
-                  data-bs-toggle="modal"
-                  data-bs-target="#modalEditPembimbingAdmin"
-                  data-id="<?= esc($pb['id_user']) ?>"
-                  data-nip="<?= esc($pb['nip']) ?>"
-                  data-nama="<?= esc($pb['nama_lengkap']) ?>"
-                  data-username="<?= esc($pb['username']) ?>"
-                  data-email="<?= esc($pb['email']) ?>"
-                  data-kuota="<?= esc($pb['kuota_maks']) ?>"
-                ><i class="bi bi-pencil"></i></button>
-                <a href="<?= base_url('admin/pembimbing/toggle-status/' . $pb['id_user']) ?>" class="btn btn-sm btn-light border" title="Ubah Status">
-                  <i class="bi bi-power"></i>
-                </a>
-                <a href="<?= base_url('admin/pembimbing/hapus/' . $pb['id_user']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus akun Dosen Pembimbing ini?">
-                  <i class="bi bi-trash"></i>
-                </a>
+            <td class="py-3.5 px-5">
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" onclick='openEditPembModal(<?= json_encode([
+                  "idUser" => (int) $p["idUser"],
+                  "nip" => $p["nip"],
+                  "namaLengkap" => $p["namaLengkap"],
+                  "email" => $p["email"],
+                  "kuotaBimbingan" => (int) $p["kuotaBimbingan"],
+                ]) ?>)' title="Edit" class="p-2 rounded-lg bg-slate-100 text-[#112250] hover:bg-[#E0C58F]/40">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <form action="<?= base_url($actionBase . '/toggle-status/' . (int) $p['idUser']) ?>" method="post" class="inline">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 hover:border-[#112250] text-slate-700">
+                    <?= $p['statusAkun'] === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>
+                  </button>
+                </form>
+                <form action="<?= base_url($actionBase . '/hapus/' . (int) $p['idUser']) ?>" method="post" onsubmit="return confirm('Hapus akun Dosen Pembimbing ini?')" class="inline">
+                  <?= csrf_field() ?>
+                  <button type="submit" title="Hapus" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
               </div>
             </td>
           </tr>
@@ -70,114 +79,89 @@
       </tbody>
     </table>
   </div>
+  <div id="pagerPemb" class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"></div>
 </div>
 
-<!-- Modal Tambah -->
-<div class="modal fade" id="modalTambahPembimbingAdmin" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Tambah Dosen Pembimbing</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <form action="<?= base_url('admin/pembimbing/tambah') ?>" method="post" class="sipkm-form">
-        <?= csrf_field() ?>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">NIP</label>
-              <input type="text" name="nip" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Kuota Bimbingan</label>
-              <input type="number" name="kuota_bimbingan" class="form-control" value="2" min="1" max="10" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Nama Lengkap &amp; Gelar</label>
-              <input type="text" name="nama_lengkap" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Username</label>
-              <input type="text" name="username" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Email</label>
-              <input type="email" name="email" class="form-control" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Password</label>
-              <input type="password" name="password" class="form-control" minlength="6" required>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Menyimpan...">Simpan</button>
-        </div>
-      </form>
+<!-- MODAL TAMBAH / EDIT PEMBIMBING (TANPA PROGRAM STUDI) -->
+<div id="modalPemb" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 backdrop-blur-xs p-4 flex">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 id="modalPembTitle" class="text-base font-extrabold text-[#112250]">Tambah Dosen Pembimbing</h3>
+      <button type="button" onclick="document.getElementById('modalPemb').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
     </div>
-  </div>
-</div>
-
-<!-- Modal Edit -->
-<div class="modal fade" id="modalEditPembimbingAdmin" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Edit Dosen Pembimbing</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    <form id="formPemb" action="<?= base_url($actionBase . '/tambah') ?>" method="post" class="mt-4 space-y-4">
+      <?= csrf_field() ?>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">NIP (6 Digit)</label>
+          <input type="tel" inputmode="numeric" maxlength="6" id="pembNip" name="nip" required oninput="this.value=this.value.replace(/\D/g,'')" placeholder="300203" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kuota Maks. Kelompok</label>
+          <input type="number" min="1" max="15" id="pembKuota" name="kuotaBimbingan" value="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        </div>
       </div>
-      <form id="formEditPbAdmin" method="post" class="sipkm-form">
-        <?= csrf_field() ?>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">NIP</label>
-              <input type="text" name="nip" id="editPbAdminNip" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Kuota Bimbingan</label>
-              <input type="number" name="kuota_bimbingan" id="editPbAdminKuota" class="form-control" min="1" max="10" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Nama Lengkap &amp; Gelar</label>
-              <input type="text" name="nama_lengkap" id="editPbAdminNama" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Username</label>
-              <input type="text" name="username" id="editPbAdminUser" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Email</label>
-              <input type="email" name="email" id="editPbAdminEmail" class="form-control" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Password Baru (opsional)</label>
-              <input type="password" name="password" class="form-control" minlength="6" placeholder="Kosongkan jika tidak diubah">
-            </div>
-          </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap & Gelar</label>
+        <input type="text" id="pembNama" name="namaLengkap" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
+        <input type="email" id="pembEmail" name="email" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+      </div>
+      <div>
+        <label id="pembPwLabel" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+        <div class="relative">
+          <input type="password" id="pembPw" name="password" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+          <button type="button" onclick="togglePasswordVisibility('pembPw', this)" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#112250]">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
-        <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Memperbarui...">Simpan Perubahan</button>
+        <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] text-slate-400">
+          <span id="pembpw-len"><span data-dot>○</span> Min. 8 karakter</span>
+          <span id="pembpw-upper"><span data-dot>○</span> 1 huruf kapital</span>
+          <span id="pembpw-num"><span data-dot>○</span> 1 angka (0-9)</span>
+          <span id="pembpw-sym"><span data-dot>○</span> 1 simbol khusus</span>
         </div>
-      </form>
-    </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modalPemb').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#112250] text-white hover:bg-[#3C507D]">Simpan</button>
+      </div>
+    </form>
   </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
-document.querySelectorAll('.btn-edit-pb-admin').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById('formEditPbAdmin').action = '<?= base_url('admin/pembimbing/edit') ?>/' + btn.dataset.id;
-    document.getElementById('editPbAdminNip').value   = btn.dataset.nip || '';
-    document.getElementById('editPbAdminNama').value  = btn.dataset.nama || '';
-    document.getElementById('editPbAdminUser').value  = btn.dataset.username || '';
-    document.getElementById('editPbAdminEmail').value = btn.dataset.email || '';
-    document.getElementById('editPbAdminKuota').value = btn.dataset.kuota || 2;
-  });
-});
+  initTablePagination({ tbodyId: 'tbodyPemb', pagerId: 'pagerPemb', searchId: 'searchPembTbl', perPage: 20 });
+  bindPasswordChecklist('pembPw', 'pembpw');
+
+  function openPembModal() {
+    document.getElementById('modalPembTitle').textContent = 'Tambah Dosen Pembimbing';
+    document.getElementById('formPemb').action = '<?= base_url($actionBase . '/tambah') ?>';
+    document.getElementById('pembNip').value = '';
+    document.getElementById('pembNama').value = '';
+    document.getElementById('pembEmail').value = '';
+    document.getElementById('pembKuota').value = '2';
+    document.getElementById('pembPw').value = '';
+    document.getElementById('pembPw').required = true;
+    document.getElementById('pembPwLabel').textContent = 'Kata Sandi (Wajib)';
+    document.getElementById('modalPemb').classList.remove('hidden');
+  }
+
+  function openEditPembModal(d) {
+    document.getElementById('modalPembTitle').textContent = 'Ubah Dosen Pembimbing';
+    document.getElementById('formPemb').action = `<?= base_url($actionBase . '/edit') ?>/${d.idUser}`;
+    document.getElementById('pembNip').value = d.nip;
+    document.getElementById('pembNama').value = d.namaLengkap;
+    document.getElementById('pembEmail').value = d.email;
+    document.getElementById('pembKuota').value = d.kuotaBimbingan;
+    document.getElementById('pembPw').value = '';
+    document.getElementById('pembPw').required = false;
+    document.getElementById('pembPwLabel').textContent = 'Kata Sandi Baru (Opsional)';
+    document.getElementById('modalPemb').classList.remove('hidden');
+  }
 </script>
 <?= $this->endSection() ?>

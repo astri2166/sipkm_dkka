@@ -1,275 +1,188 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?php use App\Libraries\SipkmHelper; ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<?php $prefix = $routePrefix ?? 'admin'; ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1">Kelola Kelompok PKM</h5>
-    <p class="text-muted small mb-0">Kelola susunan kelompok, Dosen Pembimbing, dan reset password akun mahasiswa.</p>
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <input type="text" id="searchKelompokTbl" placeholder="Cari kelompok, ketua, pembimbing, atau skema..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+    <span class="text-xs font-bold text-slate-500">Total <?= count($daftarKelompok) ?> Kelompok</span>
   </div>
-  <form method="get" action="<?= base_url($prefix . '/kelompok') ?>" class="d-flex flex-wrap gap-2" data-skeleton-target="adminKelompokTable" data-skeleton-box="adminKelompokSkeleton">
-    <input type="text" name="periode" class="form-control form-control-sm" placeholder="Periode (cth: 2026)" value="<?= esc($filter_periode ?? '') ?>" style="width: 140px;">
-    <select name="skema" class="form-select form-select-sm" style="width: 150px;">
-      <option value="">Semua Skema</option>
-      <?php foreach (['PKM-RE','PKM-RSH','PKM-K','PKM-PM','PKM-PI','PKM-KC','PKM-KI','PKM-VGK','PKM-GFT','PKM-AI'] as $sk): ?>
-        <option value="<?= $sk ?>" <?= ($filter_skema ?? '') === $sk ? 'selected' : '' ?>><?= $sk ?></option>
-      <?php endforeach; ?>
-    </select>
-    <button type="submit" class="btn btn-navy btn-sm px-3">Filter</button>
-  </form>
-</div>
 
-<div id="adminKelompokSkeleton" class="clean-card p-4 d-none">
-  <?php for ($r = 0; $r < 4; $r++): ?>
-    <div class="skeleton-shimmer skeleton-line mb-3" style="height: 22px;"></div>
-  <?php endfor; ?>
-</div>
-
-<div class="clean-card p-3" id="adminKelompokTable">
-  <div class="table-responsive">
-    <table class="table clean-table mb-0">
-      <thead>
-        <tr>
-          <th>Nama Kelompok</th>
-          <th>Ketua &amp; Anggota</th>
-          <th>Dosen Pembimbing</th>
-          <th>Proposal</th>
-          <th class="text-end">Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if (! empty($daftar_kelompok)): ?>
-          <?php foreach ($daftar_kelompok as $k): ?>
-            <tr>
-              <td>
-                <div class="fw-bold text-dark"><?= esc($k['nama_kelompok']) ?></div>
-                <small class="text-muted">Periode <?= esc($k['tahun_periode']) ?></small>
+  <?php if (empty($daftarKelompok)): ?>
+    <div class="p-10 text-center text-xs font-semibold text-slate-500">Belum ada kelompok PKM terdaftar.</div>
+  <?php else: ?>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+            <th class="py-3.5 px-5">Kelompok & Periode</th>
+            <th class="py-3.5 px-5">Ketua & Anggota</th>
+            <th class="py-3.5 px-5">Dosen Pembimbing</th>
+            <th class="py-3.5 px-5">Proposal</th>
+            <th class="py-3.5 px-5 text-right">Kelola</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyKelompok" class="divide-y divide-slate-100 text-xs sm:text-sm">
+          <?php foreach ($daftarKelompok as $kel):
+            $payload = [
+              'idKelompok'   => (int) $kel['idKelompok'],
+              'namaKelompok' => $kel['namaKelompok'],
+              'tahunPeriode' => $kel['tahunPeriode'],
+              'idPembimbing' => (int) $kel['idPembimbing'],
+              'anggotaList'  => $kel['anggotaList'] ?? [],
+            ];
+          ?>
+            <tr data-row class="hover:bg-slate-50/70 transition">
+              <td class="py-4 px-5 align-top">
+                <p class="font-extrabold text-[#112250]"><?= esc($kel['namaKelompok']) ?></p>
+                <p class="text-[11px] font-semibold text-slate-500 mt-0.5">Periode <?= esc($kel['tahunPeriode']) ?> · <?= (int) $kel['jumlahAnggota'] ?>/5 Orang (<?= (int) $kel['jumlahProdi'] ?> Prodi)</p>
               </td>
-              <td>
-                <div class="small fw-semibold text-dark"><?= esc($k['nama_ketua'] ?? '-') ?> <span class="text-muted">(<?= esc($k['nim_ketua']) ?>)</span></div>
-                <small class="text-muted"><?= esc($k['jumlah_anggota']) ?> anggota</small>
+              <td class="py-4 px-5 align-top space-y-1">
+                <?php foreach ($kel['anggotaList'] as $a): ?>
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $a['role'] === 'Ketua' ? 'bg-[#112250] text-[#E0C58F]' : 'bg-slate-100 text-slate-600' ?>">
+                      <?= $a['role'] === 'Ketua' ? 'Ketua' : 'Anggota' ?>
+                    </span>
+                    <span class="font-semibold text-slate-700"><?= esc($a['namaLengkap']) ?></span>
+                    <span class="text-[11px] text-slate-400 font-mono">(<?= esc($a['nim']) ?>)</span>
+                  </div>
+                <?php endforeach; ?>
               </td>
-              <td>
-                <div class="small fw-semibold text-dark"><?= esc($k['nama_pembimbing'] ?? '-') ?></div>
-                <small class="text-muted">NIP: <?= esc($k['nip_pembimbing'] ?? '-') ?></small>
+              <td class="py-4 px-5 align-top text-xs">
+                <p class="font-bold text-slate-800"><?= esc($kel['namaPembimbing'] ?? '-') ?></p>
+                <p class="text-[11px] text-slate-400 font-mono">NIP <?= esc($kel['nipPembimbing'] ?? '-') ?></p>
               </td>
-              <td>
-                <?php if (! empty($k['judul_proposal'])): ?>
-                  <span class="badge-pastel badge-pastel-blue"><?= esc($k['jenis_pkm']) ?></span>
-                  <span class="badge-pastel badge-pastel-slate"><?= esc($k['status_proposal']) ?></span>
+              <td class="py-4 px-5 align-top text-xs">
+                <?php if (! empty($kel['idProposal'])): ?>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] font-bold text-[11px]"><?= esc($kel['jenisPKM']) ?></span>
+                  <p class="font-semibold text-slate-600 mt-1"><?= esc($kel['statusProposal']) ?></p>
                 <?php else: ?>
-                  <span class="badge-pastel badge-pastel-slate">Belum Unggah</span>
+                  <span class="text-slate-400 italic">Belum mengajukan proposal</span>
                 <?php endif; ?>
               </td>
-              <td class="text-end">
-                <div class="d-inline-flex gap-1">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-light border btn-lihat-anggota"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalAnggotaKelompok"
-                    data-nama="<?= esc($k['nama_kelompok']) ?>"
-                    data-anggota='<?= json_encode($k['anggota'] ?? [], JSON_HEX_APOS | JSON_HEX_QUOT) ?>'
-                    title="Anggota & Reset Password"
-                  ><i class="bi bi-people"></i></button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-light border btn-edit-kelompok"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalEditKelompok"
-                    data-id="<?= esc($k['id_kelompok']) ?>"
-                    data-nama="<?= esc($k['nama_kelompok']) ?>"
-                    data-periode="<?= esc($k['tahun_periode']) ?>"
-                    data-pembimbing="<?= esc($k['id_user']) ?>"
-                    title="Edit Kelompok & Pembimbing"
-                  ><i class="bi bi-pencil"></i></button>
-                  <a href="<?= base_url($prefix . '/kelompok/hapus/' . $k['id_kelompok']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Bubarkan kelompok ini? Seluruh anggota akan dikembalikan menjadi Member bebas." title="Bubarkan">
-                    <i class="bi bi-trash"></i>
-                  </a>
+              <td class="py-4 px-5 align-top text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick='openKelompokEditModal(<?= json_encode($payload) ?>)' class="px-3 py-1.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">
+                    Kelola Tim
+                  </button>
+                  <form action="<?= base_url($panelPrefix . '/kelompok/hapus/' . (int) $kel['idKelompok']) ?>" method="post" onsubmit="return confirm('Bubarkan kelompok ini? Seluruh anggota akan dilepas dan bisa mendaftar kembali.')">
+                    <?= csrf_field() ?>
+                    <button type="submit" title="Bubarkan Kelompok" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                  </form>
                 </div>
               </td>
             </tr>
           <?php endforeach; ?>
-        <?php else: ?>
-          <tr><td colspan="5" class="text-center py-4 text-muted small">Belum ada kelompok PKM terdaftar.</td></tr>
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+        </tbody>
+      </table>
+    </div>
+    <div id="pagerKelompok" class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3"></div>
+  <?php endif; ?>
 </div>
 
-<!-- Modal Edit Kelompok & Ganti Pembimbing -->
-<div class="modal fade" id="modalEditKelompok" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Edit Kelompok &amp; Dosen Pembimbing</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <form id="formEditKelompok" method="post" class="sipkm-form">
-        <?= csrf_field() ?>
-        <div class="modal-body p-4">
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Nama Kelompok</label>
-            <input type="text" name="nama_kelompok" id="editKelNama" class="form-control" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Tahun Periode</label>
-            <input type="text" name="tahun_periode" id="editKelPeriode" class="form-control" required>
-          </div>
-          <div class="mb-0">
-            <label class="form-label small fw-semibold">Dosen Pembimbing</label>
-            <select name="id_user" id="editKelPembimbing" class="form-select" required>
-              <?php foreach (($daftar_pembimbing ?? []) as $pb): ?>
-                <option value="<?= esc($pb['id_user']) ?>">
-                  <?= esc($pb['nama_lengkap']) ?> — Sisa Kuota: <?= esc($pb['sisa_kuota']) ?>/<?= esc($pb['kuota_maks']) ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Menyimpan...">Simpan Perubahan</button>
-        </div>
-      </form>
+<!-- MODAL KELOLA KOMPOSISI & INFO KELOMPOK -->
+<div id="modalKelompok" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 backdrop-blur-xs p-4 flex">
+  <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-6">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 id="kelModalHeading" class="text-base font-extrabold text-[#112250]">Kelola Kelompok PKM</h3>
+      <button type="button" onclick="document.getElementById('modalKelompok').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
     </div>
-  </div>
-</div>
 
-<!-- Modal Rincian Anggota & Reset Password Mahasiswa -->
-<div class="modal fade" id="modalAnggotaKelompok" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Anggota Kelompok: <span id="modalAnggotaNamaKel"></span></h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body p-4">
-        <div class="table-responsive">
-          <table class="table clean-table mb-0">
-            <thead>
-              <tr>
-                <th>NIM</th>
-                <th>Nama &amp; Prodi</th>
-                <th>Peran</th>
-                <th class="text-end">Reset Password &amp; Keluarkan</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyAnggotaKelompok"></tbody>
-          </table>
+    <!-- Form 1: Info Kelompok & Pembimbing -->
+    <form id="formUpdateKel" method="post" class="space-y-4">
+      <?= csrf_field() ?>
+      <div class="grid sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kelompok</label>
+          <input type="text" id="kelEditNama" name="namaKelompok" required maxlength="50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Periode</label>
+          <input type="tel" maxlength="4" id="kelEditTahun" name="tahunPeriode" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
         </div>
       </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Dosen Pembimbing</label>
+        <select id="kelEditPembimbing" name="idPembimbing" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+          <?php foreach ($daftarPembimbing as $p): ?>
+            <option value="<?= (int) $p['idUser'] ?>"><?= esc($p['namaLengkap']) ?> (NIP <?= esc($p['nip']) ?> · Sisa Kuota: <?= (int) $p['sisa_kuota'] ?>)</option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">Simpan Perubahan Info Kelompok</button>
+      </div>
+    </form>
+
+    <!-- Daftar Anggota + Ganti Ketua / Hapus -->
+    <div class="pt-4 border-t border-slate-100 space-y-3">
+      <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Daftar Anggota Saat Ini</h4>
+      <div id="kelMemberListContainer" class="space-y-2"></div>
     </div>
+
+    <!-- Form 2: Tambah Anggota Bebas -->
+    <form id="formAddMemberKel" method="post" class="pt-4 border-t border-slate-100 space-y-3">
+      <?= csrf_field() ?>
+      <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Tambah Mahasiswa Belum Berkelompok</h4>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <select name="member_identity" required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+          <option value="">-- Pilih Mahasiswa Bebas --</option>
+          <?php foreach ($mahasiswaBebas as $fm): ?>
+            <option value="<?= esc($fm['nim']) ?>"><?= esc($fm['namaLengkap']) ?> (<?= esc($fm['nim']) ?> · <?= esc($fm['programStudi']) ?>)</option>
+          <?php endforeach; ?>
+        </select>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">+ Tambah Anggota</button>
+      </div>
+    </form>
   </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
-const csrfName = '<?= csrf_token() ?>';
-const csrfHash = '<?= csrf_hash() ?>';
+  initTablePagination({ tbodyId: 'tbodyKelompok', pagerId: 'pagerKelompok', searchId: 'searchKelompokTbl', perPage: 20 });
+  const CSRF_NAME = '<?= csrf_token() ?>';
+  const CSRF_HASH = '<?= csrf_hash() ?>';
 
-document.querySelectorAll('.btn-edit-kelompok').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById('formEditKelompok').action = '<?= base_url($prefix . '/kelompok/update') ?>/' + btn.dataset.id;
-    document.getElementById('editKelNama').value       = btn.dataset.nama || '';
-    document.getElementById('editKelPeriode').value    = btn.dataset.periode || '';
-    document.getElementById('editKelPembimbing').value = btn.dataset.pembimbing || '';
-  });
-});
+  function openKelompokEditModal(d) {
+    document.getElementById('kelModalHeading').textContent = `Kelola Tim: ${d.namaKelompok}`;
+    document.getElementById('formUpdateKel').action = `<?= base_url($panelPrefix . '/kelompok/update') ?>/${d.idKelompok}`;
+    document.getElementById('formAddMemberKel').action = `<?= base_url($panelPrefix . '/kelompok/tambah-anggota') ?>/${d.idKelompok}`;
+    document.getElementById('kelEditNama').value = d.namaKelompok;
+    document.getElementById('kelEditTahun').value = d.tahunPeriode;
+    document.getElementById('kelEditPembimbing').value = d.idPembimbing;
 
-document.querySelectorAll('.btn-lihat-anggota').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById('modalAnggotaNamaKel').textContent = btn.dataset.nama || '';
-    const anggota = JSON.parse(btn.dataset.anggota || '[]');
-    const tbody   = document.getElementById('tbodyAnggotaKelompok');
-    tbody.innerHTML = '';
-
-    anggota.forEach((a) => {
-      const tr = document.createElement('tr');
-
-      const tdNim = document.createElement('td');
-      tdNim.className = 'font-monospace small';
-      tdNim.textContent = a.nim || '-';
-
-      const tdNama = document.createElement('td');
-      const divNama = document.createElement('div');
-      divNama.className = 'fw-semibold';
-      divNama.textContent = a.nama_lengkap || '';
-      const smallProdi = document.createElement('small');
-      smallProdi.className = 'text-muted';
-      smallProdi.textContent = a.program_studi || '-';
-      tdNama.appendChild(divNama);
-      tdNama.appendChild(smallProdi);
-
-      const tdRole = document.createElement('td');
-      const spanRole = document.createElement('span');
-      spanRole.className = `badge-pastel ${a.role === 'Ketua' ? 'badge-pastel-yellow' : 'badge-pastel-blue'}`;
-      spanRole.textContent = a.role || 'Member';
-      tdRole.appendChild(spanRole);
-
-      const tdReset = document.createElement('td');
-      tdReset.className = 'text-end';
-      const form = document.createElement('form');
-      form.action = '<?= base_url($prefix . '/kelompok/reset-password-mahasiswa') ?>';
-      form.method = 'post';
-      form.className = 'd-inline-flex gap-1 align-items-center';
-
-      const inpCsrf = document.createElement('input');
-      inpCsrf.type = 'hidden';
-      inpCsrf.name = csrfName;
-      inpCsrf.value = csrfHash;
-
-      const inpId = document.createElement('input');
-      inpId.type = 'hidden';
-      inpId.name = 'id_user';
-      inpId.value = String(a.id_user || '');
-
-      const inpPass = document.createElement('input');
-      inpPass.type = 'text';
-      inpPass.name = 'password_baru';
-      inpPass.className = 'form-control form-control-sm';
-      inpPass.placeholder = 'password123';
-      inpPass.style.width = '120px';
-
-      const btnReset = document.createElement('button');
-      btnReset.type = 'submit';
-      btnReset.className = 'btn btn-sm btn-outline-navy';
-      btnReset.textContent = 'Reset';
-
-      form.appendChild(inpCsrf);
-      form.appendChild(inpId);
-      form.appendChild(inpPass);
-      form.appendChild(btnReset);
-
-      const actionWrap = document.createElement('div');
-      actionWrap.className = 'd-inline-flex gap-1 align-items-center justify-content-end';
-      actionWrap.appendChild(form);
-
-      if (a.role !== 'Ketua') {
-        const delLink = document.createElement('a');
-        delLink.href = `<?= base_url($prefix . '/kelompok/hapus-anggota') ?>/${a.id_kelompok}/${a.id_user}`;
-        delLink.className = 'btn btn-sm btn-outline-danger';
-        delLink.textContent = 'Hapus';
-        delLink.title = 'Keluarkan dari keanggotaan';
-        delLink.addEventListener('click', (ev) => {
-          if (!window.confirm(`Keluarkan ${a.nama_lengkap} dari keanggotaan kelompok?`)) {
-            ev.preventDefault();
-          }
-        });
-        actionWrap.appendChild(delLink);
-      }
-
-      tdReset.appendChild(actionWrap);
-
-      tr.appendChild(tdNim);
-      tr.appendChild(tdNama);
-      tr.appendChild(tdRole);
-      tr.appendChild(tdReset);
-      tbody.appendChild(tr);
+    const listEl = document.getElementById('kelMemberListContainer');
+    listEl.innerHTML = '';
+    (d.anggotaList || []).forEach((m) => {
+      const isKetua = m.role === 'Ketua';
+      const row = document.createElement('div');
+      row.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs';
+      row.innerHTML = `
+        <div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isKetua ? 'bg-[#112250] text-[#E0C58F]' : 'bg-slate-200 text-slate-700'}">${isKetua ? 'Ketua Kelompok' : 'Anggota'}</span>
+          <span class="ml-1.5 font-bold text-[#112250]">${m.namaLengkap}</span>
+          <span class="text-slate-500 font-mono">(${m.nim} · ${m.programStudi || '-'})</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          ${!isKetua ? `
+            <form method="post" action="<?= base_url($panelPrefix . '/kelompok/jadikan-ketua') ?>/${d.idKelompok}/${m.idUser}">
+              <input type="hidden" name="${CSRF_NAME}" value="${CSRF_HASH}">
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-[#E0C58F]/40 text-[#112250] font-bold hover:bg-[#E0C58F]">Jadikan Ketua</button>
+            </form>
+            <form method="post" action="<?= base_url($panelPrefix . '/kelompok/hapus-anggota') ?>/${d.idKelompok}/${m.idUser}" onsubmit="return confirm('Keluarkan mahasiswa ini dari kelompok?')">
+              <input type="hidden" name="${CSRF_NAME}" value="${CSRF_HASH}">
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">Keluarkan</button>
+            </form>
+          ` : '<span class="text-[11px] font-semibold text-slate-400">Ketua aktif</span>'}
+        </div>
+      `;
+      listEl.appendChild(row);
     });
-  });
-});
+
+    document.getElementById('modalKelompok').classList.remove('hidden');
+  }
 </script>
 <?= $this->endSection() ?>

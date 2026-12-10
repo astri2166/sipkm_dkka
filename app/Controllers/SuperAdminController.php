@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Libraries\SipkmHelper;
 use App\Models\InformasiLombaModel;
 use App\Models\KelompokPkmModel;
+use App\Models\PeninjauanProposalModel;
 use App\Models\ProposalPkmModel;
 use App\Models\UserModel;
 
@@ -12,256 +14,284 @@ class SuperAdminController extends BaseController
     protected UserModel $userModel;
     protected KelompokPkmModel $kelompokModel;
     protected ProposalPkmModel $proposalModel;
+    protected PeninjauanProposalModel $peninjauanModel;
     protected InformasiLombaModel $lombaModel;
 
     public function __construct()
     {
-        $this->userModel     = new UserModel();
-        $this->kelompokModel = new KelompokPkmModel();
-        $this->proposalModel = new ProposalPkmModel();
-        $this->lombaModel    = new InformasiLombaModel();
+        $this->userModel       = new UserModel();
+        $this->kelompokModel   = new KelompokPkmModel();
+        $this->proposalModel   = new ProposalPkmModel();
+        $this->peninjauanModel = new PeninjauanProposalModel();
+        $this->lombaModel      = new InformasiLombaModel();
     }
 
-    /**
-     * Dashboard Utama Super Admin
-     */
     public function dashboard()
     {
-        $superAdmin       = $this->getCurrentUser($this->userModel);
-        $daftarAdmin      = $this->userModel->getByRole(['SuperAdmin', 'Admin']);
-        $daftarPembimbing = $this->userModel->getPembimbingWithSisaKuota('', false);
-
-        $countAdminAktif    = count(array_filter($daftarAdmin, fn($u) => $u['status_akun'] === 'Aktif'));
-        $countAdminNonaktif = count($daftarAdmin) - $countAdminAktif;
-
-        $statusCounts = [
-            'Diunggah'              => $this->proposalModel->where('status_proposal', 'Diunggah')->countAllResults(),
-            'Sedang Ditinjau'       => $this->proposalModel->where('status_proposal', 'Sedang Ditinjau')->countAllResults(),
-            'Perlu Revisi'          => $this->proposalModel->where('status_proposal', 'Perlu Revisi')->countAllResults(),
-            'Revisi Final Diunggah' => $this->proposalModel->where('status_proposal', 'Revisi Final Diunggah')->countAllResults(),
-            'Layak'                 => $this->proposalModel->where('status_proposal', 'Layak')->countAllResults(),
-            'Tidak Layak'           => $this->proposalModel->where('status_proposal', 'Tidak Layak')->countAllResults(),
-        ];
-
-        $countDosen      = $this->userModel->where('role', 'Dosen')->countAllResults();
-        $countMahasiswa  = $this->userModel->whereIn('role', ['Ketua', 'Member'])->countAllResults();
-        $countKelompok   = $this->kelompokModel->countAllResults();
-        $countProposal   = $this->proposalModel->countAllResults();
-        $countLomba      = $this->lombaModel->countAllResults();
+        $statusCounts = $this->proposalModel->getStatistikByStatus();
+        $pkmCounts    = $this->proposalModel->getCountsByJenisPkm();
+        $totalAdmin   = $this->userModel->where('role', 'Admin')->countAllResults();
+        $totalDosen   = $this->userModel->where('role', 'Dosen')->countAllResults();
+        $totalPemb    = $this->userModel->where('role', 'Pembimbing')->countAllResults();
+        $totalMhs     = $this->userModel->whereIn('role', ['Ketua', 'Member'])->countAllResults();
+        $totalKel     = $this->kelompokModel->countAllResults();
+        $lombaAktif   = count($this->lombaModel->getActiveLomba());
 
         return view('superadmin/dashboard', [
-            'title'                => 'Dashboard Super Admin | SIPKM-DKKA',
-            'pageHeader'           => 'Dashboard Super Administrator',
-            'role'                 => 'SuperAdmin',
-            'activeMenu'           => 'dashboard',
-            'userName'             => $superAdmin['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'superAdmin'           => $superAdmin,
-            'daftar_admin'         => $daftarAdmin,
-            'daftar_pembimbing'    => $daftarPembimbing,
-            'count_total_admin'    => count($daftarAdmin),
-            'count_aktif_admin'    => $countAdminAktif,
-            'count_nonaktif_admin' => $countAdminNonaktif,
-            'count_dosen'          => $countDosen,
-            'count_pembimbing'     => count($daftarPembimbing),
-            'count_mahasiswa'      => $countMahasiswa,
-            'count_kelompok'       => $countKelompok,
-            'count_proposal'       => $countProposal,
-            'count_lomba'          => $countLomba,
-            'status_counts'        => $statusCounts,
+            'title'         => 'Dasbor Super Admin | SIPKM-DKKA',
+            'pageHeading'   => 'Dasbor Super Admin DKKA',
+            'pageSubheading'=> 'Kendali master akun pimpinan, staf admin, dosen peninjau, pembimbing & eksekutif PKM',
+            'statusCounts'  => $statusCounts,
+            'pkmCounts'     => $pkmCounts,
+            'stats'         => [
+                'admin'      => $totalAdmin,
+                'dosen'      => $totalDosen,
+                'pembimbing' => $totalPemb,
+                'mahasiswa'  => $totalMhs,
+                'kelompok'   => $totalKel,
+                'proposal'   => array_sum($statusCounts),
+                'lombaAktif' => $lombaAktif,
+            ],
+            'rightSummary' => [
+                'title'    => 'Ringkasan Master Sistem',
+                'subtitle' => 'Otoritas eksklusif Super Admin mencakup pengelolaan akun Admin DKKA serta pengawasan seluruh siklus PKM.',
+                'items'    => [
+                    ['label' => 'Admin DKKA', 'value' => $totalAdmin . ' Akun'],
+                    ['label' => 'Dosen Peninjau', 'value' => $totalDosen . ' Dosen'],
+                    ['label' => 'Dosen Pembimbing', 'value' => $totalPemb . ' Dosen'],
+                    ['label' => 'Kelompok PKM', 'value' => $totalKel . ' Tim'],
+                    ['label' => 'Kompetisi Aktif', 'value' => $lombaAktif . ' Lomba'],
+                ],
+            ],
         ]);
     }
 
-    // ========================================================================
-    // 1. KELOLA ADMIN (CRUD role = 'Admin')
-    // ========================================================================
-
+    /**
+     * Kelola Admin DKKA (Eksklusif SuperAdmin)
+     */
     public function kelolaAdmin()
     {
-        $superAdmin  = $this->getCurrentUser($this->userModel);
-        $daftarAdmin = $this->userModel->getByRole(['SuperAdmin', 'Admin']);
+        $daftarAdmin = $this->userModel->where('role', 'Admin')
+                                       ->orderBy('idUser', 'DESC')
+                                       ->findAll();
 
         return view('superadmin/kelola_admin', [
-            'title'        => 'Kelola Akun Admin | SIPKM-DKKA',
-            'pageHeader'   => 'Manajemen Akun Administrator DKKA',
-            'role'         => 'SuperAdmin',
-            'activeMenu'   => 'admin',
-            'userName'     => $superAdmin['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'daftar_admin' => $daftarAdmin,
+            'title'          => 'Kelola Admin DKKA | SIPKM-DKKA',
+            'pageHeading'    => 'Kelola Akun Admin DKKA',
+            'pageSubheading' => 'Registrasi dan manajemen hak akses operator Direktorat Kemahasiswaan & Karir Alumni',
+            'daftarAdmin'    => $daftarAdmin,
+            'rightSummary'   => [
+                'title'    => 'Kebijakan Akun Admin',
+                'subtitle' => 'Setiap Admin DKKA masuk menggunakan NIP 6 digit dan kata sandi kuat (min. 8 karakter, kapital, angka, simbol).',
+                'items'    => [
+                    ['label' => 'Total Admin', 'value' => count($daftarAdmin) . ' Akun'],
+                    ['label' => 'Admin Aktif', 'value' => count(array_filter($daftarAdmin, fn ($a) => $a['statusAkun'] === 'Aktif')) . ' Akun'],
+                ],
+            ],
         ]);
     }
 
     public function tambahAdmin()
     {
-        $rules = [
-            'nip'          => 'required|min_length[5]|max_length[30]|is_unique[users.nip]',
-            'nama_lengkap' => 'required|min_length[3]|max_length[100]',
-            'jabatan'      => 'required|max_length[50]',
-            'username'     => 'required|min_length[4]|max_length[50]|is_unique[users.username]',
-            'email'        => 'required|valid_email|max_length[100]|is_unique[users.email]',
-            'password'     => 'required|min_length[6]',
-        ];
+        $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
+        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
 
+        if (! preg_match('/^\d{6}$/', $nip)) {
+            return redirect()->back()->withInput()->with('error', 'NIP Admin wajib tepat 6 digit angka.');
+        }
+
+        $pwCheck = SipkmHelper::validatePasswordStrength($password);
+        if (! $pwCheck['valid']) {
+            return redirect()->back()->withInput()->with('error', implode(' ', $pwCheck['errors']));
+        }
+
+        $rules = [
+            'nip'         => 'required|exact_length[6]|is_unique[user.nip]',
+            'namaLengkap' => 'required|min_length[3]|max_length[60]',
+            'email'       => 'required|valid_email|max_length[60]|is_unique[user.email]',
+        ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
         }
 
-        $jabatan  = trim((string) $this->request->getPost('jabatan'));
-        $roleBaru = (stripos($jabatan, 'super') !== false) ? 'SuperAdmin' : 'Admin';
-
         $this->userModel->insert([
-            'id_kelompok'     => null,
-            'username'        => trim((string) $this->request->getPost('username')),
-            'email'           => trim((string) $this->request->getPost('email')),
-            'password'        => password_hash((string) $this->request->getPost('password'), PASSWORD_BCRYPT),
-            'nama_lengkap'    => trim((string) $this->request->getPost('nama_lengkap')),
-            'role'            => $roleBaru,
-            'nim'             => null,
-            'nip'             => trim((string) $this->request->getPost('nip')),
-            'program_studi'   => null,
-            'jabatan'         => $jabatan,
-            'kuota_bimbingan' => null,
-            'status_akun'     => 'Aktif',
+            'idKelompok'     => null,
+            'email'          => $email,
+            'password'       => password_hash($password, PASSWORD_BCRYPT),
+            'namaLengkap'    => $namaLengkap,
+            'role'           => 'Admin',
+            'nim'            => null,
+            'nip'            => $nip,
+            'programStudi'   => 'DKKA',
+            'kuotaBimbingan' => null,
+            'statusAkun'     => 'Aktif',
         ]);
 
         return redirect()->to(base_url('superadmin/kelola-admin'))
-                         ->with('success', 'Akun Administrator berhasil ditambahkan.');
+                         ->with('success', "Akun Admin {$namaLengkap} (NIP {$nip}) berhasil ditambahkan.");
     }
 
-    public function editAdmin(int $idAdmin)
+    public function editAdmin(int $idUser)
     {
-        $user = $this->userModel->findByUserId($idAdmin);
-        if (! $user || ! in_array($user['role'], ['Admin', 'SuperAdmin'], true)) {
-            return redirect()->back()->with('error', 'Data administrator tidak ditemukan.');
+        $admin = $this->userModel->findByUserId($idUser);
+        if (! $admin || $admin['role'] !== 'Admin') {
+            return redirect()->back()->with('error', 'Data Admin tidak ditemukan.');
         }
 
-        $rules = [
-            'nip'          => "required|min_length[5]|max_length[30]|is_unique[users.nip,id_user,{$idAdmin}]",
-            'nama_lengkap' => 'required|min_length[3]|max_length[100]',
-            'jabatan'      => 'required|max_length[50]',
-            'username'     => "required|min_length[4]|max_length[50]|is_unique[users.username,id_user,{$idAdmin}]",
-            'email'        => "required|valid_email|max_length[100]|is_unique[users.email,id_user,{$idAdmin}]",
-        ];
+        $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
+        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $email       = trim((string) $this->request->getPost('email'));
+        $password    = (string) $this->request->getPost('password');
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
+        if (! preg_match('/^\d{6}$/', $nip)) {
+            return redirect()->back()->with('error', 'NIP Admin wajib tepat 6 digit angka.');
         }
 
-        $jabatan  = trim((string) $this->request->getPost('jabatan'));
-        $roleBaru = (stripos($jabatan, 'super') !== false) ? 'SuperAdmin' : 'Admin';
-
-        $updateData = [
-            'username'     => trim((string) $this->request->getPost('username')),
-            'email'        => trim((string) $this->request->getPost('email')),
-            'nama_lengkap' => trim((string) $this->request->getPost('nama_lengkap')),
-            'nip'          => trim((string) $this->request->getPost('nip')),
-            'jabatan'      => $jabatan,
-            'role'         => $roleBaru,
-        ];
-
-        $passwordBaru = (string) $this->request->getPost('password');
-        if ($passwordBaru !== '') {
-            if (strlen($passwordBaru) < 6) {
-                return redirect()->back()->withInput()->with('error', 'Password baru minimal 6 karakter.');
+        if ($password !== '') {
+            $pwCheck = SipkmHelper::validatePasswordStrength($password);
+            if (! $pwCheck['valid']) {
+                return redirect()->back()->with('error', implode(' ', $pwCheck['errors']));
             }
-            $updateData['password'] = password_hash($passwordBaru, PASSWORD_BCRYPT);
         }
 
-        if (! $this->userModel->skipValidation(true)->update($idAdmin, $updateData)) {
-            return redirect()->back()->withInput()
-                             ->with('error', 'Gagal memperbarui data Administrator: ' . implode(' ', $this->userModel->errors()));
+        $validation = \Config\Services::validation();
+        $validation->setRules([
+            'nip'         => "required|exact_length[6]|is_unique[user.nip,idUser,{$idUser}]",
+            'namaLengkap' => 'required|min_length[3]|max_length[60]',
+            'email'       => "required|valid_email|max_length[60]|is_unique[user.email,idUser,{$idUser}]",
+        ]);
+        if (! $validation->run(['nip' => $nip, 'namaLengkap' => $namaLengkap, 'email' => $email])) {
+            return redirect()->back()->with('error', implode(' ', $validation->getErrors()));
         }
 
+        $update = [
+            'nip'         => $nip,
+            'namaLengkap' => $namaLengkap,
+            'email'       => $email,
+        ];
+        if ($password !== '') {
+            $update['password'] = password_hash($password, PASSWORD_BCRYPT);
+        }
+
+        $this->userModel->skipValidation(true)->update($idUser, $update);
         return redirect()->to(base_url('superadmin/kelola-admin'))
-                         ->with('success', 'Data Administrator berhasil diperbarui.');
+                         ->with('success', "Data Admin {$namaLengkap} berhasil diperbarui.");
     }
 
-    public function toggleStatusAdmin(int $idAdmin)
+    public function toggleStatusAdmin(int $idUser)
     {
-        if ($idAdmin === (int) session()->get('id_user')) {
-            return redirect()->back()->with('error', 'Tidak dapat menonaktifkan akun Anda sendiri.');
+        $admin = $this->userModel->findByUserId($idUser);
+        if (! $admin || $admin['role'] !== 'Admin') {
+            return redirect()->back()->with('error', 'Data Admin tidak ditemukan.');
         }
 
-        $user = $this->userModel->findByUserId($idAdmin);
-        if (! $user || ! in_array($user['role'], ['Admin', 'SuperAdmin'], true)) {
-            return redirect()->back()->with('error', 'Data administrator tidak ditemukan.');
-        }
-
-        $newStatus = ($user['status_akun'] === 'Aktif') ? 'Nonaktif' : 'Aktif';
-        $this->userModel->update($idAdmin, ['status_akun' => $newStatus]);
+        $newStatus = $admin['statusAkun'] === 'Aktif' ? 'Nonaktif' : 'Aktif';
+        $this->userModel->skipValidation(true)->update($idUser, ['statusAkun' => $newStatus]);
 
         return redirect()->to(base_url('superadmin/kelola-admin'))
-                         ->with('success', "Status akun {$user['username']} diubah menjadi {$newStatus}.");
+                         ->with('success', "Status akun {$admin['namaLengkap']} diubah menjadi {$newStatus}.");
     }
 
-    public function hapusAdmin(int $idAdmin)
+    public function hapusAdmin(int $idUser)
     {
-        if ($idAdmin === (int) session()->get('id_user')) {
-            return redirect()->back()->with('error', 'Tidak dapat menghapus akun Anda sendiri.');
+        $admin = $this->userModel->findByUserId($idUser);
+        if (! $admin || $admin['role'] !== 'Admin') {
+            return redirect()->back()->with('error', 'Data Admin tidak ditemukan.');
         }
 
-        $user = $this->userModel->findByUserId($idAdmin);
-        if (! $user || ! in_array($user['role'], ['Admin', 'SuperAdmin'], true)) {
-            return redirect()->back()->with('error', 'Data administrator tidak ditemukan.');
+        $usedLomba = $this->lombaModel->where('idAdmin', $idUser)->countAllResults();
+        $usedTpl   = db_connect()->table('template_penilaian')->where('idAdmin', $idUser)->countAllResults();
+        if ($usedLomba > 0 || $usedTpl > 0) {
+            return redirect()->back()->with('error', "Akun Admin {$admin['namaLengkap']} tidak dapat dihapus karena masih terhubung ke {$usedLomba} data lomba / {$usedTpl} template penilaian. Gunakan tombol Nonaktifkan Akun.");
         }
 
-        $lombaCount = \Config\Database::connect()->table('informasi_lomba')
-            ->where('id_user', $idAdmin)
-            ->countAllResults();
-
-        if ($lombaCount > 0) {
-            return redirect()->back()->with('error', "Akun admin ini masih tercatat mengunggah {$lombaCount} informasi lomba. Nonaktifkan status akunnya sebagai gantinya.");
-        }
-
-        $this->userModel->delete($idAdmin);
-
+        $this->userModel->delete($idUser);
         return redirect()->to(base_url('superadmin/kelola-admin'))
-                         ->with('success', "Akun Administrator {$user['nama_lengkap']} berhasil dihapus.");
+                         ->with('success', "Akun Admin {$admin['namaLengkap']} berhasil dihapus.");
     }
 
-    // ========================================================================
-    // 2. KELOLA DOSEN PEMBIMBING (CRUD role = 'Pembimbing')
-    // ========================================================================
-
+    /**
+     * Kelola Dosen Pembimbing (rute SuperAdmin -> view bersama)
+     */
     public function kelolaPembimbing()
     {
-        $superAdmin       = $this->getCurrentUser($this->userModel);
-        $daftarPembimbing = $this->userModel->getPembimbingWithSisaKuota('', false);
+        $list = $this->userModel->getPembimbingWithKuota(false);
 
-        return view('superadmin/kelola_pembimbing', [
-            'title'             => 'Kelola Dosen Pembimbing | SIPKM-DKKA',
-            'pageHeader'        => 'Manajemen Akun Dosen Pembimbing PKM',
-            'role'              => 'SuperAdmin',
-            'activeMenu'        => 'pembimbing',
-            'userName'          => $superAdmin['nama_lengkap'] ?? session()->get('nama_lengkap'),
-            'daftar_pembimbing' => $daftarPembimbing,
+        return view('admin/pembimbing', [
+            'title'          => 'Kelola Dosen Pembimbing | SIPKM-DKKA',
+            'pageHeading'    => 'Kelola Dosen Pembimbing',
+            'pageSubheading' => 'Manajemen akun Dosen Pembimbing, NIP 6 digit, dan kuota kelompok bimbingan',
+            'daftarPembimbing' => $list,
+            'panelPrefix'    => 'superadmin',
+            'rightSummary'   => [
+                'title'    => 'Ringkasan Kuota Bimbingan',
+                'subtitle' => 'Setiap penambahan kelompok mengurangi sisa kuota pembimbing secara otomatis.',
+                'items'    => [
+                    ['label' => 'Total Pembimbing', 'value' => count($list) . ' Dosen'],
+                    ['label' => 'Pembimbing Aktif', 'value' => count(array_filter($list, fn ($p) => $p['statusAkun'] === 'Aktif')) . ' Dosen'],
+                ],
+            ],
         ]);
     }
 
     public function tambahPembimbing()
     {
-        $result = $this->createPembimbingAccount($this->userModel);
+        $res = $this->createDosenOrPembimbing($this->userModel, 'Pembimbing');
         return redirect()->to(base_url('superadmin/kelola-pembimbing'))
-                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+                         ->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
-    public function editPembimbing(int $idPembimbing)
+    public function editPembimbing(int $idUser)
     {
-        $result = $this->updatePembimbingAccount($this->userModel, $idPembimbing);
+        $res = $this->updateDosenOrPembimbing($this->userModel, $idUser, 'Pembimbing');
         return redirect()->to(base_url('superadmin/kelola-pembimbing'))
-                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+                         ->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
-    public function toggleStatusPembimbing(int $idPembimbing)
+    public function tambahKuotaPembimbing(int $idUser)
     {
-        $result = $this->togglePembimbingStatus($this->userModel, $idPembimbing);
+        $user = $this->userModel->findByUserId($idUser);
+        if (! $user || $user['role'] !== 'Pembimbing') {
+            return redirect()->back()->with('error', 'Data Dosen Pembimbing tidak ditemukan.');
+        }
+
+        $newKuota = min(15, max(1, (int) ($user['kuotaBimbingan'] ?? 2) + 1));
+        $this->userModel->skipValidation(true)->update($idUser, ['kuotaBimbingan' => $newKuota]);
+
         return redirect()->to(base_url('superadmin/kelola-pembimbing'))
-                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+                         ->with('success', "Kuota bimbingan {$user['namaLengkap']} ditambah menjadi {$newKuota} kelompok.");
     }
 
-    public function hapusPembimbing(int $idPembimbing)
+    public function toggleStatusPembimbing(int $idUser)
     {
-        $result = $this->deletePembimbingAccount($this->userModel, $idPembimbing);
+        $user = $this->userModel->findByUserId($idUser);
+        if (! $user || $user['role'] !== 'Pembimbing') {
+            return redirect()->back()->with('error', 'Data Dosen Pembimbing tidak ditemukan.');
+        }
+
+        $newStatus = $user['statusAkun'] === 'Aktif' ? 'Nonaktif' : 'Aktif';
+        $this->userModel->skipValidation(true)->update($idUser, ['statusAkun' => $newStatus]);
+
         return redirect()->to(base_url('superadmin/kelola-pembimbing'))
-                         ->with($result['ok'] ? 'success' : 'error', $result['message']);
+                         ->with('success', "Status {$user['namaLengkap']} diubah menjadi {$newStatus}.");
+    }
+
+    public function hapusPembimbing(int $idUser)
+    {
+        $user = $this->userModel->findByUserId($idUser);
+        if (! $user || $user['role'] !== 'Pembimbing') {
+            return redirect()->back()->with('error', 'Data Dosen Pembimbing tidak ditemukan.');
+        }
+
+        $dipakai = $this->userModel->countBimbinganByPembimbing($idUser);
+        if ($dipakai > 0) {
+            return redirect()->back()->with('error', "Tidak dapat menghapus karena sedang membimbing {$dipakai} kelompok aktif. Pindahkan pembimbing kelompok dahulu atau nonaktifkan akun.");
+        }
+
+        $this->userModel->delete($idUser);
+        return redirect()->to(base_url('superadmin/kelola-pembimbing'))
+                         ->with('success', "Akun Dosen Pembimbing {$user['namaLengkap']} berhasil dihapus.");
     }
 }

@@ -1,175 +1,166 @@
-<?= $this->extend('layouts/main_layout') ?>
+<?php use App\Models\InformasiLombaModel; ?>
+<?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<?php $prefix = $routePrefix ?? 'admin'; ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-  <div>
-    <h5 class="fw-bold mb-1">Kelola Papan Informasi Lomba</h5>
-    <p class="text-muted small mb-0">Publikasikan dan kelola informasi kompetisi mahasiswa di halaman depan publik.</p>
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+  <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <form method="get" action="<?= base_url($panelPrefix . '/lomba') ?>" class="flex items-center gap-2 w-full sm:w-auto">
+      <input type="text" name="search" value="<?= esc($keyword) ?>" placeholder="Cari judul atau kategori lomba..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cari</button>
+    </form>
+    <button type="button" onclick="openLombaModal()" class="px-4 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D]">
+      + Publikasi Lomba Baru
+    </button>
   </div>
-  <button type="button" class="btn btn-navy px-4" data-bs-toggle="modal" data-bs-target="#modalTambahLomba">
-    <i class="bi bi-plus-lg me-1"></i> Tambah Info Lomba
-  </button>
-</div>
 
-<div class="clean-card p-3">
-  <div class="table-responsive">
-    <table class="table clean-table mb-0">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs sm:text-sm">
       <thead>
-        <tr>
-          <th>Judul Lomba</th>
-          <th>Kategori</th>
-          <th>Timeline</th>
-          <th>Pengunggah</th>
-          <th class="text-end">Aksi</th>
+        <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
+          <th class="py-3.5 px-5">Judul Lomba & Poster</th>
+          <th class="py-3.5 px-5">Kategori</th>
+          <th class="py-3.5 px-5">Periode & Status Publik</th>
+          <th class="py-3.5 px-5">Tautan Eksternal</th>
+          <th class="py-3.5 px-5 text-right">Aksi</th>
         </tr>
       </thead>
-      <tbody>
-        <?php if (! empty($daftar_lomba)): ?>
-          <?php foreach ($daftar_lomba as $l): ?>
-            <tr>
-              <td>
-                <div class="fw-semibold text-dark"><?= esc($l['judul_lomba']) ?></div>
-                <small class="text-muted"><?= ! empty($l['poster_banner']) ? 'Poster terlampir' : 'Tanpa poster' ?></small>
-              </td>
-              <td><span class="badge-pastel badge-pastel-blue"><?= esc($l['kategori_lomba']) ?></span></td>
-              <td class="small"><?= esc($l['timeline_mulai']) ?> s/d <?= esc($l['timeline_selesai']) ?></td>
-              <td class="small"><?= esc($l['nama_admin'] ?? 'Admin DKKA') ?></td>
-              <td class="text-end">
-                <div class="d-inline-flex gap-1">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-light border btn-edit-lomba"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalEditLomba"
-                    data-id="<?= esc($l['id_lomba']) ?>"
-                    data-judul="<?= esc($l['judul_lomba']) ?>"
-                    data-kategori="<?= esc($l['kategori_lomba']) ?>"
-                    data-mulai="<?= esc($l['timeline_mulai']) ?>"
-                    data-selesai="<?= esc($l['timeline_selesai']) ?>"
-                    data-deskripsi="<?= esc($l['deskripsi_lomba']) ?>"
-                  ><i class="bi bi-pencil"></i></button>
-                  <a href="<?= base_url($prefix . '/lomba/hapus/' . $l['id_lomba']) ?>" class="btn btn-sm btn-outline-danger" data-confirm="Hapus informasi lomba ini?">
-                    <i class="bi bi-trash"></i>
-                  </a>
-                </div>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        <?php else: ?>
-          <tr><td colspan="5" class="text-center py-4 text-muted small">Belum ada informasi lomba.</td></tr>
-        <?php endif; ?>
+      <tbody class="divide-y divide-slate-100">
+        <?php foreach ($daftarLomba as $l):
+          $parsed  = InformasiLombaModel::parseDeskripsiDanSyarat((string) $l['deskripsiLomba']);
+          $expired = $l['timelineSelesai'] < date('Y-m-d');
+        ?>
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3.5 px-5 flex items-center gap-3">
+              <?php if (! empty($l['posterBanner'])): ?>
+                <img src="<?= base_url($l['posterBanner']) ?>" alt="Poster" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+              <?php else: ?>
+                <div class="w-12 h-12 rounded-xl bg-[#112250] text-[#E0C58F] flex items-center justify-center text-xs font-extrabold shrink-0">PKM</div>
+              <?php endif; ?>
+              <div>
+                <p class="font-bold text-[#112250]"><?= esc($l['judulLomba']) ?></p>
+                <p class="text-[11px] text-slate-500 line-clamp-1"><?= esc($parsed['ringkasan']) ?></p>
+              </div>
+            </td>
+            <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"><?= esc($l['kategoriLomba']) ?></span></td>
+            <td class="py-3.5 px-5 text-xs">
+              <p class="font-semibold"><?= esc($l['timelineMulai']) ?> s.d. <?= esc($l['timelineSelesai']) ?></p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold <?= $expired ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700' ?>">
+                <?= $expired ? 'Kedaluwarsa (Disembunyikan)' : 'Aktif Tampil Publik' ?>
+              </span>
+            </td>
+            <td class="py-3.5 px-5 text-xs">
+              <?php if (! empty($l['tautanPendaftaran'])): ?>
+                <a href="<?= esc($l['tautanPendaftaran']) ?>" target="_blank" class="text-[#3C507D] font-bold hover:underline">Tautan + QR &rarr;</a>
+              <?php else: ?>
+                <span class="text-slate-400">Internal UBL</span>
+              <?php endif; ?>
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick='openEditLombaModal(<?= json_encode([
+                  "idLomba" => (int) $l["idLomba"],
+                  "judulLomba" => $l["judulLomba"],
+                  "kategoriLomba" => $l["kategoriLomba"],
+                  "ringkasan" => $parsed["ringkasan"],
+                  "syarat" => implode("\n", $parsed["syarat"]),
+                  "tautanPendaftaran" => $l["tautanPendaftaran"] ?? "",
+                  "timelineMulai" => $l["timelineMulai"],
+                  "timelineSelesai" => $l["timelineSelesai"],
+                ]) ?>)' class="p-2 rounded-lg bg-slate-100 text-[#112250] hover:bg-[#E0C58F]/40">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <form action="<?= base_url($panelPrefix . '/lomba/hapus/' . (int) $l['idLomba']) ?>" method="post" onsubmit="return confirm('Hapus informasi lomba ini?')" class="inline">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <?php endforeach; ?>
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- Modal Tambah Lomba -->
-<div class="modal fade" id="modalTambahLomba" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Publikasikan Lomba Baru</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <form action="<?= base_url($prefix . '/lomba/tambah') ?>" method="post" enctype="multipart/form-data" class="sipkm-form">
-        <?= csrf_field() ?>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label small fw-semibold">Judul Lomba</label>
-              <input type="text" name="judul_lomba" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Kategori</label>
-              <input type="text" name="kategori_lomba" class="form-control" placeholder="cth: PKM & Karya Ilmiah" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Tanggal Mulai</label>
-              <input type="date" name="timeline_mulai" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Tenggat Pendaftaran</label>
-              <input type="date" name="timeline_selesai" class="form-control" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Poster Banner (JPG/PNG/WEBP, maks. 2MB)</label>
-              <input type="file" name="poster" class="form-control" accept=".jpg,.jpeg,.png,.webp">
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Deskripsi &amp; Ketentuan</label>
-              <textarea name="deskripsi_lomba" class="form-control" rows="4" required></textarea>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Mempublikasikan...">Publikasikan</button>
-        </div>
-      </form>
+<!-- MODAL TAMBAH / EDIT LOMBA -->
+<div id="modalLomba" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 p-4 flex">
+  <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 id="modalLombaTitle" class="text-base font-extrabold text-[#112250]">Publikasi Lomba Baru</h3>
+      <button type="button" onclick="document.getElementById('modalLomba').classList.add('hidden')" class="text-slate-400 text-lg">&times;</button>
     </div>
-  </div>
-</div>
-
-<!-- Modal Edit Lomba -->
-<div class="modal fade" id="modalEditLomba" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold">Edit Informasi Lomba</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    <form id="formLomba" action="<?= base_url($panelPrefix . '/lomba/tambah') ?>" method="post" enctype="multipart/form-data" class="space-y-4">
+      <?= csrf_field() ?>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Judul Lomba</label>
+          <input type="text" id="lmbJudul" name="judulLomba" required maxlength="100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Lomba</label>
+          <input type="text" id="lmbKat" name="kategoriLomba" required maxlength="30" placeholder="Mis. Teknologi & IT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+        </div>
       </div>
-      <form id="formEditLomba" method="post" enctype="multipart/form-data" class="sipkm-form">
-        <?= csrf_field() ?>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label small fw-semibold">Judul Lomba</label>
-              <input type="text" name="judul_lomba" id="editLombaJudul" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Kategori</label>
-              <input type="text" name="kategori_lomba" id="editLombaKat" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Tanggal Mulai</label>
-              <input type="date" name="timeline_mulai" id="editLombaMulai" class="form-control" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Tenggat Pendaftaran</label>
-              <input type="date" name="timeline_selesai" id="editLombaSelesai" class="form-control" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Ganti Poster Banner (opsional, maks. 2MB)</label>
-              <input type="file" name="poster" class="form-control" accept=".jpg,.jpeg,.png,.webp">
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Deskripsi &amp; Ketentuan</label>
-              <textarea name="deskripsi_lomba" id="editLombaDesc" class="form-control" rows="4" required></textarea>
-            </div>
-          </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Lomba</label>
+        <textarea id="lmbRingkas" name="ringkasan" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-[#112250]"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Syarat Pendaftaran (1 poin per baris)</label>
+        <textarea id="lmbSyarat" name="syarat" rows="3" placeholder="Mahasiswa aktif S1/D3&#10;Tim 3-5 orang lintas prodi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-[#112250]"></textarea>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Mulai</label>
+          <input type="date" id="lmbMulai" name="timelineMulai" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold">
         </div>
-        <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-navy rounded-pill px-4" data-loading-text="Memperbarui...">Simpan Perubahan</button>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Selesai</label>
+          <input type="date" id="lmbSelesai" name="timelineSelesai" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold">
         </div>
-      </form>
-    </div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tautan Pendaftaran Eksternal (Opsional)</label>
+          <input type="url" id="lmbUrl" name="tautanPendaftaran" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Poster Banner (JPG/PNG/WEBP)</label>
+          <input type="file" name="posterBanner" accept=".jpg,.jpeg,.png,.webp" class="w-full text-xs text-slate-500">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('modalLomba').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-[#112250] text-white hover:bg-[#3C507D]">Simpan</button>
+      </div>
+    </form>
   </div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
-document.querySelectorAll('.btn-edit-lomba').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById('formEditLomba').action    = '<?= base_url($prefix . '/lomba/edit') ?>/' + btn.dataset.id;
-    document.getElementById('editLombaJudul').value    = btn.dataset.judul || '';
-    document.getElementById('editLombaKat').value      = btn.dataset.kategori || '';
-    document.getElementById('editLombaMulai').value    = btn.dataset.mulai || '';
-    document.getElementById('editLombaSelesai').value  = btn.dataset.selesai || '';
-    document.getElementById('editLombaDesc').value     = btn.dataset.deskripsi || '';
-  });
-});
+  function openLombaModal() {
+    document.getElementById('modalLombaTitle').textContent = 'Publikasi Lomba Baru';
+    document.getElementById('formLomba').action = '<?= base_url($panelPrefix . '/lomba/tambah') ?>';
+    ['lmbJudul', 'lmbKat', 'lmbRingkas', 'lmbSyarat', 'lmbUrl', 'lmbMulai', 'lmbSelesai'].forEach((id) => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('modalLomba').classList.remove('hidden');
+  }
+  function openEditLombaModal(d) {
+    document.getElementById('modalLombaTitle').textContent = 'Ubah Informasi Lomba';
+    document.getElementById('formLomba').action = `<?= base_url($panelPrefix . '/lomba/edit') ?>/${d.idLomba}`;
+    document.getElementById('lmbJudul').value = d.judulLomba;
+    document.getElementById('lmbKat').value = d.kategoriLomba;
+    document.getElementById('lmbRingkas').value = d.ringkasan;
+    document.getElementById('lmbSyarat').value = d.syarat;
+    document.getElementById('lmbUrl').value = d.tautanPendaftaran;
+    document.getElementById('lmbMulai').value = d.timelineMulai;
+    document.getElementById('lmbSelesai').value = d.timelineSelesai;
+    document.getElementById('modalLomba').classList.remove('hidden');
+  }
 </script>
 <?= $this->endSection() ?>
