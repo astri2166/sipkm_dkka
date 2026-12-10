@@ -1,368 +1,314 @@
+<?php
+
+use App\Filters\RoleFilter;
+use App\Libraries\SipkmHelper;
+use App\Models\InformasiLombaModel;
+
+$lang         = $lang ?? SipkmHelper::getLang();
+$isLoggedIn   = (bool) (session()->get('logged_in') || session()->get('isLoggedIn'));
+$dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()->get('role')) : base_url('login');
+?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= esc($lang) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= esc($title ?? 'SIPKM-DKKA | Universitas Budi Luhur') ?></title>
-  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-budiluhur.png') ?>">
+  <title><?= esc($title) ?></title>
+  <link rel="alternate" hreflang="id" href="<?= base_url('lang/id') ?>">
+  <link rel="alternate" hreflang="en" href="<?= base_url('lang/en') ?>">
+  <link rel="alternate" hreflang="x-default" href="<?= base_url('/') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <link href="<?= base_url('assets/css/sipkm-clean.css?v=3.0') ?>" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="<?= base_url('assets/css/sipkm-ui.css') ?>">
 </head>
-<body>
+<body class="bg-[#FAF8F5] text-slate-800 antialiased">
 
-<!-- 1. Top Info Bar Tipis (Navy) -->
-<div class="landing-topbar">
-  <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div class="d-flex align-items-center gap-3">
-      <span><i class="bi bi-building me-1 text-warning"></i> DKKA Universitas Budi Luhur</span>
-      <span class="d-none d-md-inline"><i class="bi bi-envelope me-1 text-warning"></i> dkka@budiluhur.ac.id</span>
-    </div>
-    <div>
-      <a href="<?= base_url('login') ?>" class="text-warning text-decoration-none fw-semibold">
-        <i class="bi bi-box-arrow-in-right me-1"></i> Portal Login
-      </a>
-    </div>
-  </div>
-</div>
-
-<!-- 2. Sticky Navbar Putih Bersih -->
-<nav class="navbar navbar-expand-lg sticky-top landing-navbar py-2">
-  <div class="container">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="<?= base_url('/') ?>">
-      <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="Logo Universitas Budi Luhur" class="rounded-circle border p-1 bg-white" style="width: 40px; height: 40px; object-fit: contain;">
+<!-- NAVBAR PUBLIK -->
+<header class="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur border-b border-slate-200/80">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <a href="<?= base_url('/') ?>" class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shadow-xs">
+        <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="Logo UBL" class="w-full h-full object-contain">
+      </div>
       <div>
-        <div class="fw-bold text-dark lh-1" style="font-size: 16px;">SIPKM-DKKA</div>
-        <small class="text-muted" style="font-size: 11px;">Universitas Budi Luhur</small>
+        <span class="text-base font-extrabold text-[#112250] tracking-tight block leading-tight">SIPKM-DKKA</span>
+        <span class="text-[11px] font-semibold text-[#3C507D] block">Universitas Budi Luhur</span>
       </div>
     </a>
 
-    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="landingNav">
-      <ul class="navbar-nav mx-auto gap-lg-3 fw-medium">
-        <li class="nav-item"><a class="nav-link text-dark" href="#beranda">Beranda</a></li>
-        <li class="nav-item"><a class="nav-link text-dark" href="#katalog-lomba">Info Lomba</a></li>
-        <li class="nav-item"><a class="nav-link text-dark" href="#alur-pkm">Alur PKM</a></li>
-      </ul>
-      <div class="d-flex gap-2 mt-2 mt-lg-0">
-        <?php if (session()->get('logged_in')): ?>
-          <a href="<?= \App\Filters\RoleFilter::dashboardUrlByRole((string) session()->get('role')) ?>" class="btn btn-gold px-4">
-            <i class="bi bi-grid-1x2 me-1"></i> Dashboard Saya
-          </a>
-        <?php else: ?>
-          <a href="<?= base_url('login') ?>" class="btn btn-outline-navy px-3">Masuk</a>
-          <a href="<?= base_url('register') ?>" class="btn btn-gold px-4">Daftar Akun</a>
-        <?php endif; ?>
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <div class="inline-flex items-center bg-[#F3EFEA] p-0.5 rounded-full border border-slate-200 text-xs font-bold">
+        <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-1 rounded-full <?= $lang === 'id' ? 'bg-[#112250] text-white' : 'text-slate-600' ?>">ID</a>
+        <a href="<?= base_url('lang/en') ?>" class="px-2.5 py-1 rounded-full <?= $lang === 'en' ? 'bg-[#112250] text-white' : 'text-slate-600' ?>">EN</a>
       </div>
+
+      <?php if ($isLoggedIn): ?>
+        <a href="<?= esc($dashboardUrl) ?>" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs sm:text-sm font-bold hover:bg-[#3C507D] transition shadow-sm">
+          <?= esc(SipkmHelper::t('dashboard', $lang)) ?>
+        </a>
+      <?php else: ?>
+        <a href="<?= base_url('login') ?>" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-[#112250] text-xs sm:text-sm font-bold hover:border-[#112250] transition">
+          <?= esc(SipkmHelper::t('login', $lang)) ?>
+        </a>
+        <a href="<?= base_url('register') ?>" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs sm:text-sm font-bold hover:bg-[#3C507D] transition shadow-sm">
+          <?= esc(SipkmHelper::t('register', $lang)) ?>
+        </a>
+      <?php endif; ?>
     </div>
   </div>
-</nav>
+</header>
 
-<!-- 3. Hero Section (2 Kolom) -->
-<section class="landing-hero" id="beranda">
-  <div class="container">
-    <div class="row align-items-center g-5">
-      <div class="col-lg-7">
-        <span class="badge-pastel badge-pastel-yellow mb-3">
-          <i class="bi bi-award-fill"></i> Portal Resmi Kemahasiswaan UBL
-        </span>
-        <h1 class="font-serif-headline fw-bold display-5 mb-3 lh-sm text-white">
-          Wujudkan Inovasi, Raih Prestasi PKM &amp; Lomba
-        </h1>
-        <p class="lead text-white-50 mb-4" style="max-width: 560px; font-size: 16.5px;">
-          Kelola kelompok PKM, peninjauan dosen 1-tab, pengesahan tanda tangan pembimbing digital, hingga informasi kompetisi kampus dalam satu portal terpadu.
-        </p>
-        <div class="d-flex flex-wrap gap-3">
-          <a href="#katalog-lomba" class="btn btn-gold btn-lg px-4">
-            <i class="bi bi-compass me-1"></i> Lihat Info Lomba
-          </a>
-          <a href="<?= base_url('register') ?>" class="btn btn-outline-light btn-lg px-4 rounded-3">
-            <i class="bi bi-person-plus me-1"></i> Daftar Akun PKM
-          </a>
-        </div>
+<!-- HERO SECTION INTERAKTIF (CURSOR SPOTLIGHT + LATAR GERBANG UBL) -->
+<section id="heroSpotlightSection" class="relative overflow-hidden bg-[#112250] text-white">
+  <div class="absolute inset-0">
+    <img src="<?= base_url('assets/img/ubl-gate.jpg') ?>" alt="Kampus Universitas Budi Luhur" class="w-full h-full object-cover opacity-20">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#112250]/95 via-[#112250]/85 to-[#3C507D]/85"></div>
+    <div id="heroGlow" class="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300" style="background: radial-gradient(520px circle at 50% 50%, rgba(224, 197, 143, 0.22), transparent 65%);"></div>
+  </div>
+
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
+    <div class="lg:col-span-7 space-y-5">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#E0C58F]/40 text-[#E0C58F] text-xs font-bold">
+        <span class="w-2 h-2 rounded-full bg-[#E0C58F]"></span>
+        <span><?= esc(SipkmHelper::t('hero_badge', $lang)) ?></span>
       </div>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+        <?= esc(SipkmHelper::t('hero_title', $lang)) ?>
+      </h1>
+      <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+        <?= esc(SipkmHelper::t('hero_subtitle', $lang)) ?>
+      </p>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <a href="<?= esc($dashboardUrl) ?>" class="px-6 py-3 rounded-xl bg-[#E0C58F] text-[#112250] text-sm font-extrabold hover:bg-[#ebd3a6] transition shadow-lg">
+          <?= esc(SipkmHelper::t('cta_portal', $lang)) ?>
+        </a>
+        <a href="#papan-lomba" class="px-6 py-3 rounded-xl bg-white/10 border border-white/25 text-white text-sm font-bold hover:bg-white/20 transition">
+          <?= esc(SipkmHelper::t('cta_explore', $lang)) ?>
+        </a>
+      </div>
+    </div>
 
-      <div class="col-lg-5">
-        <div class="landing-hero-visual position-relative">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <div class="d-flex align-items-center gap-2">
-              <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="UBL" class="rounded-circle bg-white p-1" style="width: 36px; height: 36px;">
-              <div>
-                <div class="fw-bold small text-white">Siklus PKM Terintegrasi</div>
-                <small class="text-white-50">Revisi 1× End-to-End</small>
-              </div>
-            </div>
-            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">Aktif 2026</span>
+    <div class="lg:col-span-5 hidden lg:block">
+      <div class="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-[#3C507D]/30 p-2">
+        <img src="<?= base_url('assets/img/hero-students.jpg') ?>" alt="Mahasiswa PKM UBL" class="w-full h-72 object-cover rounded-2xl">
+        <div class="absolute bottom-5 left-5 right-5 bg-[#112250]/90 backdrop-blur rounded-2xl p-4 border border-[#E0C58F]/30 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-[#E0C58F] font-bold">Lomba Aktif Terbuka</p>
+            <p class="text-lg font-extrabold text-white"><?= count($daftarLomba) ?> Kompetisi</p>
           </div>
-
-          <div class="bg-white bg-opacity-10 rounded-3 p-3 mb-2 d-flex align-items-center gap-3">
-            <i class="bi bi-people-fill text-warning fs-4"></i>
-            <div>
-              <div class="fw-semibold small text-white">Tim &amp; Pembimbing Tervalidasi</div>
-              <small class="text-white-50">Pilih pembimbing dengan kuota real-time</small>
-            </div>
-          </div>
-
-          <div class="bg-white bg-opacity-10 rounded-3 p-3 mb-2 d-flex align-items-center gap-3">
-            <i class="bi bi-layout-split text-warning fs-4"></i>
-            <div>
-              <div class="fw-semibold small text-white">Review Split-Screen 1 Tab</div>
-              <small class="text-white-50">Preview Google Drive &amp; kirim kartu revisi langsung</small>
-            </div>
-          </div>
-
-          <div class="bg-white bg-opacity-10 rounded-3 p-3 d-flex align-items-center gap-3">
-            <i class="bi bi-pen-fill text-warning fs-4"></i>
-            <div>
-              <div class="fw-semibold small text-white">TTD Digital &amp; Cetak Surat Revisi</div>
-              <small class="text-white-50">Pengesahan langsung tanpa tatap muka manual</small>
-            </div>
-          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">Siap Didaftarkan</span>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 4. Feature Strip Melayang (Dark Navy) -->
-<div class="container">
-  <div class="feature-strip p-4">
-    <div class="row g-3 text-white">
-      <div class="col-6 col-lg-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-file-earmark-check"></i></div>
-          <div>
-            <div class="fw-bold small">Pengajuan Terpadu</div>
-            <small class="text-white-50">Proposal Google Drive</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-window-sidebar"></i></div>
-          <div>
-            <div class="fw-bold small">Review 1-Tab</div>
-            <small class="text-white-50">Embed Preview Otomatis</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-vector-pen"></i></div>
-          <div>
-            <div class="fw-bold small">TTD Digital Pembimbing</div>
-            <small class="text-white-50">Surat Revisi PDF Sah</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning"><i class="bi bi-trophy"></i></div>
-          <div>
-            <div class="fw-bold small">Portal Lomba Kampus</div>
-            <small class="text-white-50">Informasi Terkurasi DKKA</small>
-          </div>
-        </div>
-      </div>
+<!-- PAPAN INFORMASI LOMBA PUBLIK + SIDE DRAWER NON-BLOCKING -->
+<section id="papan-lomba" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+    <div>
+      <h2 class="text-2xl font-extrabold text-[#112250]"><?= esc(SipkmHelper::t('lomba_heading', $lang)) ?></h2>
+      <p class="text-sm text-slate-500 mt-1"><?= esc(SipkmHelper::t('lomba_sub', $lang)) ?></p>
     </div>
+
+    <form method="get" action="<?= base_url('/') ?>#papan-lomba" class="flex items-center gap-2 w-full md:w-auto">
+      <?php if ($kategoriAktif !== ''): ?>
+        <input type="hidden" name="kategori" value="<?= esc($kategoriAktif) ?>">
+      <?php endif; ?>
+      <input type="text" name="search" value="<?= esc($keyword) ?>" placeholder="<?= esc(SipkmHelper::t('search_lomba', $lang)) ?>"
+             class="w-full md:w-72 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-[#112250] outline-none">
+      <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#112250] text-white text-sm font-bold hover:bg-[#3C507D] transition">Cari</button>
+    </form>
   </div>
-</div>
 
-<!-- 5. Katalog Papan Informasi Lomba -->
-<section class="py-5 mt-3" id="katalog-lomba">
-  <div class="container">
-    <div class="row align-items-end mb-4 g-3">
-      <div class="col-lg-6">
-        <span class="badge-pastel badge-pastel-blue mb-2">Kompetisi Aktif</span>
-        <h2 class="font-serif-headline fw-bold mb-1">Papan Informasi Lomba &amp; PKM</h2>
-        <p class="text-muted mb-0">Temukan informasi kompetisi nasional maupun internal Universitas Budi Luhur.</p>
-      </div>
-      <div class="col-lg-6">
-        <div class="sipkm-input-wrap">
-          <i class="bi bi-search input-icon-left"></i>
-          <input type="text" id="landingSearchInput" class="form-control rounded-pill bg-white" placeholder="Cari judul lomba atau kategori..." value="<?= esc($keyword ?? '') ?>">
+  <!-- Strip Filter Kategori -->
+  <div class="flex flex-wrap items-center gap-2 mb-7">
+    <a href="<?= base_url('/') ?>#papan-lomba"
+       class="px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === '' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+      <?= esc(SipkmHelper::t('all_categories', $lang)) ?>
+    </a>
+    <?php foreach ($daftarKategori as $kat): ?>
+      <a href="<?= base_url('/?kategori=' . urlencode($kat) . ($keyword !== '' ? '&search=' . urlencode($keyword) : '')) ?>#papan-lomba"
+         class="px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === $kat ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+        <?= esc($kat) ?>
+      </a>
+    <?php endforeach; ?>
+  </div>
+
+  <!-- Wrapper Flex Reflow (Kiri: Grid Lomba, Kanan: Desktop Side Drawer Non-Blocking) -->
+  <div class="flex flex-col md:flex-row items-start gap-6 transition-all">
+
+    <div id="lombaGridWrapper" class="flex-1 min-w-0 w-full">
+      <?php if (empty($daftarLomba)): ?>
+        <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center">
+          <p class="text-base font-bold text-[#112250]">Belum ada informasi lomba aktif yang sesuai pencarian Anda.</p>
+          <p class="text-xs text-slate-500 mt-1">Coba kata kunci atau kategori lain.</p>
         </div>
-      </div>
-    </div>
-
-    <!-- Pill Filter Kategori -->
-    <div class="d-flex flex-wrap gap-2 mb-4">
-      <button type="button" class="pill-filter-btn active" data-kategori="">Semua</button>
-      <?php foreach (($daftar_kategori ?? []) as $kat): ?>
-        <button type="button" class="pill-filter-btn" data-kategori="<?= esc($kat) ?>"><?= esc($kat) ?></button>
-      <?php endforeach; ?>
-    </div>
-
-    <!-- Skeleton Shimmer Cards (saat filter / loading) -->
-    <div class="row g-4 d-none" id="lombaSkeletonGrid">
-      <?php for ($s = 0; $s < 3; $s++): ?>
-        <div class="col-md-6 col-lg-4">
-          <div class="clean-card overflow-hidden">
-            <div class="skeleton-shimmer skeleton-poster"></div>
-            <div class="p-4">
-              <div class="skeleton-shimmer skeleton-line skeleton-line-sm mb-3"></div>
-              <div class="skeleton-shimmer skeleton-line mb-2"></div>
-              <div class="skeleton-shimmer skeleton-line" style="width: 80%;"></div>
-            </div>
+      <?php else: ?>
+        <?php if (count($daftarLomba) > 3): ?>
+          <div class="flex items-center justify-end gap-2 mb-3">
+            <button type="button" onclick="scrollLombaCarousel(-340)" class="w-9 h-9 rounded-full bg-white border border-slate-200 text-[#112250] font-bold hover:bg-slate-50 shadow-xs">&lsaquo;</button>
+            <button type="button" onclick="scrollLombaCarousel(340)" class="w-9 h-9 rounded-full bg-white border border-slate-200 text-[#112250] font-bold hover:bg-slate-50 shadow-xs">&rsaquo;</button>
           </div>
-        </div>
-      <?php endfor; ?>
-    </div>
+        <?php endif; ?>
 
-    <!-- Grid 3 Kolom -->
-    <div class="row g-4" id="lombaGrid">
-      <?php if (! empty($daftar_lomba)): ?>
-        <?php foreach ($daftar_lomba as $lomba): ?>
-          <?php
-            $posterUrl = ! empty($lomba['poster_banner'])
-                ? base_url('assets/uploads/poster/' . $lomba['poster_banner'])
-                : '';
+        <div id="lombaCardsGrid" class="<?= count($daftarLomba) > 3 ? 'flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' ?>">
+          <?php foreach ($daftarLomba as $lomba):
+            $sisaHari = max(0, (int) floor((strtotime($lomba['timelineSelesai']) - strtotime(date('Y-m-d'))) / 86400));
+            $parsed   = InformasiLombaModel::parseDeskripsiDanSyarat((string) $lomba['deskripsiLomba']);
+            $hasUrl   = ! empty($lomba['posterBanner']);
           ?>
-          <div class="col-md-6 col-lg-4 lomba-grid-item" data-kategori="<?= esc($lomba['kategori_lomba']) ?>" data-title="<?= esc($lomba['judul_lomba'] . ' ' . $lomba['deskripsi_lomba']) ?>">
-            <div class="clean-card lomba-card">
-              <div class="lomba-poster-wrap">
-                <?php if ($posterUrl !== ''): ?>
-                  <img src="<?= esc($posterUrl) ?>" alt="<?= esc($lomba['judul_lomba']) ?>" loading="lazy">
+            <article onclick="openLombaDetail(<?= (int) $lomba['idLomba'] ?>)"
+                     data-lomba-card="<?= (int) $lomba['idLomba'] ?>"
+                     class="<?= count($daftarLomba) > 3 ? 'min-w-[300px] sm:min-w-[330px] snap-start' : '' ?> group cursor-pointer bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-xl hover:border-[#3C507D]/50 transition flex flex-col">
+              <div class="h-44 bg-gradient-to-br from-[#112250] to-[#3C507D] relative overflow-hidden">
+                <?php if ($hasUrl): ?>
+                  <img src="<?= base_url($lomba['posterBanner']) ?>" alt="<?= esc($lomba['judulLomba']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                 <?php else: ?>
-                  <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white p-3 text-center">
-                    <i class="bi bi-trophy-fill text-warning fs-1 mb-2"></i>
-                    <small class="fw-semibold opacity-75"><?= esc($lomba['kategori_lomba']) ?></small>
+                  <div class="w-full h-full flex flex-col justify-end p-5 text-white">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#E0C58F]"><?= esc($lomba['kategoriLomba']) ?></span>
+                    <p class="text-sm font-bold mt-1 line-clamp-2"><?= esc($lomba['judulLomba']) ?></p>
                   </div>
                 <?php endif; ?>
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#112250]/90 text-[#E0C58F] text-[11px] font-bold backdrop-blur">
+                  <?= esc($lomba['kategoriLomba']) ?>
+                </span>
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full <?= $sisaHari <= 7 ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white' ?> text-[11px] font-bold shadow-sm">
+                  Sisa <?= $sisaHari ?> Hari
+                </span>
               </div>
 
-              <div class="p-4 d-flex flex-column flex-grow-1">
-                <div class="mb-2">
-                  <span class="badge-pastel badge-pastel-blue"><?= esc($lomba['kategori_lomba']) ?></span>
+              <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 class="text-base font-extrabold text-[#112250] group-hover:text-[#3C507D] line-clamp-2"><?= esc($lomba['judulLomba']) ?></h3>
+                  <p class="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed"><?= esc($parsed['ringkasan']) ?></p>
                 </div>
-                <h6 class="fw-bold text-dark line-clamp-2 mb-2"><?= esc($lomba['judul_lomba']) ?></h6>
-                <p class="small text-muted mb-3">
-                  <i class="bi bi-calendar-event me-1 text-primary"></i>
-                  Tenggat: <strong><?= esc($lomba['timeline_selesai']) ?></strong>
-                </p>
-
-                <button
-                  type="button"
-                  class="btn btn-outline-navy btn-sm mt-auto w-100 rounded-pill btn-detail-lomba"
-                  data-bs-toggle="modal"
-                  data-bs-target="#modalDetailLomba"
-                  data-judul="<?= esc($lomba['judul_lomba']) ?>"
-                  data-kategori="<?= esc($lomba['kategori_lomba']) ?>"
-                  data-mulai="<?= esc($lomba['timeline_mulai']) ?>"
-                  data-selesai="<?= esc($lomba['timeline_selesai']) ?>"
-                  data-deskripsi="<?= esc($lomba['deskripsi_lomba']) ?>"
-                >
-                  <i class="bi bi-eye me-1"></i> Lihat Detail
-                </button>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="text-slate-500 font-medium">s.d. <?= date('d M Y', strtotime($lomba['timelineSelesai'])) ?></span>
+                  <span class="font-bold text-[#112250] group-hover:translate-x-0.5 transition">Lihat Detail &rarr;</span>
+                </div>
               </div>
-            </div>
-          </div>
-        <?php endforeach; ?>
+            </article>
+          <?php endforeach; ?>
+        </div>
       <?php endif; ?>
     </div>
 
-    <div id="lombaEmptyState" class="text-center py-5 <?= ! empty($daftar_lomba) ? 'd-none' : '' ?>">
-      <i class="bi bi-inbox fs-1 text-muted"></i>
-      <p class="text-muted mt-2 mb-0">Tidak ada informasi lomba yang sesuai dengan pencarian.</p>
-    </div>
+    <!-- NON-BLOCKING SIDE DRAWER (DESKTOP PUSH/REFLOW) + BOTTOM-SHEET (MOBILE) -->
+    <aside id="lombaDetailDrawer" class="hidden fixed inset-x-0 bottom-0 z-50 md:static md:z-auto w-full md:w-[370px] lg:w-[430px] xl:w-[480px] shrink-0 bg-white border border-slate-200 rounded-t-3xl md:rounded-3xl shadow-2xl md:shadow-lg max-h-[86vh] md:max-h-[calc(100vh-110px)] md:sticky md:top-20 overflow-y-auto">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <span id="drawerKat" class="px-3 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold">Kategori</span>
+        <button type="button" onclick="closeLombaDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">&times;</button>
+      </div>
+      <div id="drawerBody" class="p-6 space-y-5"></div>
+    </aside>
+
   </div>
 </section>
 
-<!-- Alur Singkat PKM -->
-<section class="py-5 bg-white border-top" id="alur-pkm">
-  <div class="container">
-    <div class="text-center mb-4">
-      <span class="badge-pastel badge-pastel-yellow mb-2">Alur Revisi 1×</span>
-      <h2 class="font-serif-headline fw-bold">Tahapan Pengelolaan PKM</h2>
-    </div>
-    <div class="row g-3">
-      <div class="col-md-6 col-lg-3">
-        <div class="clean-card p-4 h-100">
-          <div class="badge-pastel badge-pastel-blue mb-3">01 • Kelompok</div>
-          <h6 class="fw-bold">Bentuk Tim &amp; Proposal</h6>
-          <p class="small text-muted mb-0">Pilih anggota tim bebas &amp; Dosen Pembimbing, lalu unggah link Google Drive awal.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="clean-card p-4 h-100">
-          <div class="badge-pastel badge-pastel-yellow mb-3">02 • Peninjau</div>
-          <h6 class="fw-bold">Evaluasi 1-Tab</h6>
-          <p class="small text-muted mb-0">Admin plotting ke Dosen Peninjau yang mengisi Card Administrasi &amp; Substansi.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="clean-card p-4 h-100">
-          <div class="badge-pastel badge-pastel-green mb-3">03 • Pembimbing</div>
-          <h6 class="fw-bold">TTD Digital Surat Revisi</h6>
-          <p class="small text-muted mb-0">Tim memperbaiki proposal dan Dosen Pembimbing mengesahkan surat revisi dengan TTD digital.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="clean-card p-4 h-100">
-          <div class="badge-pastel badge-pastel-blue mb-3">04 • Final DKKA</div>
-          <h6 class="fw-bold">Revisi Final &amp; Kelayakan</h6>
-          <p class="small text-muted mb-0">Ketua unggah Folder Drive Revisi Final untuk ditetapkan Layak / Tidak Layak oleh Admin.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Footer Ringkas -->
-<footer class="landing-footer py-4">
-  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
-    <div class="d-flex align-items-center gap-2">
-      <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="UBL" class="rounded-circle bg-white p-1" style="width: 30px; height: 30px;">
-      <small><strong>SIPKM-DKKA</strong> &mdash; Direktorat Kemahasiswaan &amp; Karir Alumni Universitas Budi Luhur</small>
-    </div>
-    <small class="text-white-50">&copy; <?= date('Y') ?> Universitas Budi Luhur</small>
-  </div>
+<footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+  &copy; <?= date('Y') ?> Direktorat Kemahasiswaan dan Karir Alumni (DKKA) · Universitas Budi Luhur
 </footer>
 
-<!-- Modal Detail Lomba -->
-<div class="modal fade" id="modalDetailLomba" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 rounded-4 shadow">
-      <div class="modal-header border-bottom">
-        <div>
-          <span class="badge-pastel badge-pastel-blue mb-1" id="modalLombaKategori">Kategori</span>
-          <h5 class="modal-title fw-bold" id="modalLombaJudul">Judul Lomba</h5>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body p-4">
-        <div class="d-flex flex-wrap gap-3 mb-3 p-3 bg-light rounded-3 border">
-          <div class="small"><i class="bi bi-calendar-check me-1 text-primary"></i> Mulai: <strong id="modalLombaMulai"></strong></div>
-          <div class="small"><i class="bi bi-calendar-x me-1 text-danger"></i> Tenggat: <strong id="modalLombaSelesai"></strong></div>
-        </div>
-        <div class="text-dark" id="modalLombaDeskripsi" style="white-space: pre-line;"></div>
-      </div>
-      <div class="modal-footer border-top">
-        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Tutup</button>
-        <a href="<?= base_url('login') ?>" class="btn btn-gold rounded-pill px-4">Masuk untuk Ajukan Tim</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="<?= base_url('assets/js/sipkm-ui.js?v=3.0') ?>"></script>
+<script src="<?= base_url('assets/js/sipkm-ui.js') ?>"></script>
 <script>
-document.querySelectorAll('.btn-detail-lomba').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById('modalLombaJudul').textContent     = btn.dataset.judul || '';
-    document.getElementById('modalLombaKategori').textContent  = btn.dataset.kategori || '';
-    document.getElementById('modalLombaMulai').textContent     = btn.dataset.mulai || '';
-    document.getElementById('modalLombaSelesai').textContent   = btn.dataset.selesai || '';
-    document.getElementById('modalLombaDeskripsi').textContent = btn.dataset.deskripsi || '';
-  });
-});
+  // Spotlight cursor glow Hero
+  const hero = document.getElementById('heroSpotlightSection');
+  const glow = document.getElementById('heroGlow');
+  if (hero && glow) {
+    hero.addEventListener('mousemove', (e) => {
+      const rect = hero.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      glow.style.opacity = '1';
+      glow.style.background = `radial-gradient(520px circle at ${x}px ${y}px, rgba(224, 197, 143, 0.24), transparent 65%)`;
+    });
+    hero.addEventListener('mouseleave', () => { glow.style.opacity = '0'; });
+  }
+
+  function scrollLombaCarousel(delta) {
+    const grid = document.getElementById('lombaCardsGrid');
+    if (grid) grid.scrollBy({ left: delta, behavior: 'smooth' });
+  }
+
+  async function openLombaDetail(idLomba) {
+    const drawer = document.getElementById('lombaDetailDrawer');
+    const body = document.getElementById('drawerBody');
+    const kat = document.getElementById('drawerKat');
+    if (!drawer || !body) return;
+
+    drawer.classList.remove('hidden');
+    body.innerHTML = '<div class="py-12 text-center text-xs text-slate-400 font-semibold">Memuat detail lomba...</div>';
+
+    document.querySelectorAll('[data-lomba-card]').forEach((el) => {
+      el.classList.toggle('ring-2', el.dataset.lombaCard === String(idLomba));
+      el.classList.toggle('ring-[#112250]', el.dataset.lombaCard === String(idLomba));
+    });
+
+    try {
+      const res = await fetch(`<?= base_url('lomba/detail') ?>/${idLomba}`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.lomba) throw new Error(json.error || 'Gagal memuat detail.');
+
+      const d = json.lomba;
+      kat.textContent = d.kategoriLomba || 'Informasi Lomba';
+
+      let html = '';
+      if (d.posterUrl) {
+        html += `<img src="${d.posterUrl}" alt="Poster" class="w-full max-h-56 object-cover rounded-2xl border border-slate-200">`;
+      }
+      html += `
+        <div>
+          <h3 class="text-lg font-extrabold text-[#112250] leading-snug">${escapeHtml(d.judulLomba)}</h3>
+          <p class="text-xs font-semibold text-slate-500 mt-1.5">Periode: ${escapeHtml(d.timelineMulai)} s.d. ${escapeHtml(d.timelineSelesai)}</p>
+        </div>
+        <div class="bg-[#FAF8F5] rounded-2xl p-4 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          ${escapeHtml(d.ringkasan || d.deskripsiLomba)}
+        </div>
+      `;
+
+      if (Array.isArray(d.syaratList) && d.syaratList.length > 0) {
+        html += `<div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#112250] mb-2">Syarat & Ketentuan</h4>
+          <ul class="space-y-1.5 text-xs text-slate-600">
+            ${d.syaratList.map((s) => `<li class="flex items-start gap-2"><span class="text-emerald-600 font-bold mt-0.5">&#10003;</span><span>${escapeHtml(s)}</span></li>`).join('')}
+          </ul>
+        </div>`;
+      }
+
+      if (d.tautanPendaftaran) {
+        html += `<div class="pt-3 border-t border-slate-100 space-y-4">
+          <a href="${encodeURI(d.tautanPendaftaran)}" target="_blank" rel="noopener noreferrer"
+             class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition shadow-sm">
+            <span><?= esc(SipkmHelper::t('register_link', $lang)) ?></span>
+            <span>&#8599;</span>
+          </a>
+          <div class="flex justify-center">${buildQrCodeHtml(d.tautanPendaftaran)}</div>
+        </div>`;
+      }
+
+      body.innerHTML = html;
+    } catch (err) {
+      body.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function closeLombaDetail() {
+    const drawer = document.getElementById('lombaDetailDrawer');
+    if (drawer) drawer.classList.add('hidden');
+    document.querySelectorAll('[data-lomba-card]').forEach((el) => {
+      el.classList.remove('ring-2', 'ring-[#112250]');
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
 </script>
 </body>
 </html>

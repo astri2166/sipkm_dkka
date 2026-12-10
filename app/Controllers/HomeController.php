@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\SipkmHelper;
 use App\Models\InformasiLombaModel;
 
 class HomeController extends BaseController
@@ -14,7 +15,7 @@ class HomeController extends BaseController
     }
 
     /**
-     * Halaman Utama Papan Informasi Lomba Publik (Landing Page)
+     * Papan Informasi Lomba Publik (Landing Page).
      */
     public function index()
     {
@@ -22,24 +23,25 @@ class HomeController extends BaseController
         $kategori = trim((string) ($this->request->getGet('kategori') ?? ''));
 
         $data = [
-            'title'           => 'Papan Informasi Lomba & PKM | SIPKM-DKKA Universitas Budi Luhur',
-            'daftar_lomba'    => $this->lombaModel->getActiveLomba($keyword, $kategori),
-            'daftar_kategori' => $this->lombaModel->getKategoriList(),
-            'keyword'         => $keyword,
-            'kategori_aktif'  => $kategori,
+            'title'          => 'Papan Informasi Lomba & PKM | SIPKM-DKKA Universitas Budi Luhur',
+            'daftarLomba'    => $this->lombaModel->getActiveLomba($keyword, $kategori),
+            'daftarKategori' => $this->lombaModel->getKategoriList(true),
+            'keyword'        => $keyword,
+            'kategoriAktif'  => $kategori,
+            'lang'           => SipkmHelper::getLang(),
         ];
 
         return view('home/landing', $data);
     }
 
     /**
-     * Rincian Informasi Lomba (mendukung halaman maupun AJAX modal)
+     * Rincian Informasi Lomba (mendukung AJAX Drawer maupun fallback halaman penuh).
      */
     public function detailLomba(int $idLomba)
     {
-        $lomba = $this->lombaModel->select('informasi_lomba.*, users.nama_lengkap AS nama_admin')
-                                  ->join('users', 'users.id_user = informasi_lomba.id_user', 'left')
-                                  ->where('informasi_lomba.id_lomba', $idLomba)
+        $lomba = $this->lombaModel->select('informasi_lomba.*, user.namaLengkap AS namaAdmin')
+                                  ->join('user', 'user.idUser = informasi_lomba.idAdmin', 'left')
+                                  ->where('informasi_lomba.idLomba', $idLomba)
                                   ->first();
 
         if (! $lomba) {
@@ -49,13 +51,32 @@ class HomeController extends BaseController
             return redirect()->to(base_url('/'))->with('error', 'Informasi lomba tidak ditemukan.');
         }
 
+        $parsed = InformasiLombaModel::parseDeskripsiDanSyarat((string) $lomba['deskripsiLomba']);
+        $lomba['ringkasan']    = $parsed['ringkasan'];
+        $lomba['syaratList']   = $parsed['syarat'];
+        $lomba['posterUrl']    = ! empty($lomba['posterBanner']) ? base_url($lomba['posterBanner']) : null;
+
         if ($this->request->isAJAX()) {
             return $this->response->setJSON(['lomba' => $lomba]);
         }
 
         return view('home/detail_lomba', [
-            'title' => $lomba['judul_lomba'] . ' | SIPKM-DKKA',
+            'title' => $lomba['judulLomba'] . ' | SIPKM-DKKA',
             'lomba' => $lomba,
         ]);
+    }
+
+    /**
+     * Pengalih bahasa dwibahasa (ID / EN) di sesi.
+     */
+    public function setLanguage(string $lang)
+    {
+        $clean = strtolower(trim($lang));
+        if (in_array($clean, ['id', 'en'], true)) {
+            session()->set('lang', $clean);
+        }
+
+        $referer = (string) $this->request->getServer('HTTP_REFERER');
+        return redirect()->to($referer !== '' ? $referer : base_url('/'));
     }
 }
