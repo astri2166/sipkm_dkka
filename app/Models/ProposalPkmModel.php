@@ -7,21 +7,20 @@ use CodeIgniter\Model;
 class ProposalPkmModel extends Model
 {
     protected $table            = 'proposal_pkm';
-    protected $primaryKey       = 'id_proposal';
+    protected $primaryKey       = 'idProposal';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'id_kelompok',
-        'judul_proposal',
-        'jenis_pkm',
-        'tautan_google_docs',
-        'tautan_proposal_revisi',
-        'tautan_revisi_final',
-        'status_proposal',
-        'tgl_unggah',
-        'tgl_unggah_revisi',
+        'idKelompok',
+        'judulProposal',
+        'jenisPKM',
+        'tautanGoogleDocs',
+        'tautanRevisiFinal',
+        'statusProposal',
+        'tglUnggah',
+        'tglUnggahRevisi',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -29,115 +28,160 @@ class ProposalPkmModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'id_kelompok'            => 'required|is_natural_no_zero|is_unique[proposal_pkm.id_kelompok,id_proposal,{id_proposal}]',
-        'judul_proposal'         => 'required|max_length[255]',
-        'jenis_pkm'              => 'required|max_length[50]',
-        'tautan_google_docs'     => 'required|valid_url',
-        'tautan_proposal_revisi' => 'permit_empty|valid_url',
-        'tautan_revisi_final'    => 'permit_empty|valid_url',
-        'status_proposal'     => 'required|in_list[Diunggah,Sedang Ditinjau,Perlu Revisi,Revisi Final Diunggah,Layak,Tidak Layak]',
-        'tgl_unggah'          => 'required|valid_date[Y-m-d]',
-        'tgl_unggah_revisi'   => 'permit_empty|valid_date[Y-m-d]',
+        'idKelompok'        => 'required|is_natural_no_zero|is_unique[proposal_pkm.idKelompok,idProposal,{idProposal}]',
+        'judulProposal'     => 'required|max_length[150]',
+        'jenisPKM'          => 'required|max_length[20]',
+        'tautanGoogleDocs'  => 'required|valid_url|max_length[150]',
+        'tautanRevisiFinal' => 'permit_empty|valid_url|max_length[150]',
+        'statusProposal'    => 'required|in_list[Diunggah,Sedang Ditinjau,Revisi,Revisi Final Terkirim,Layak,Tidak Layak]',
+        'tglUnggah'         => 'required|valid_date[Y-m-d]',
+        'tglUnggahRevisi'   => 'permit_empty|valid_date[Y-m-d]',
     ];
 
-    /**
-     * Cari proposal berdasarkan id_kelompok
-     */
+    public const JENIS_PKM_LIST = [
+        'PKM-RE', 'PKM-RSH', 'PKM-K', 'PKM-PM', 'PKM-PI',
+        'PKM-KC', 'PKM-KI', 'PKM-VGK', 'PKM-GFT', 'PKM-AI',
+    ];
+
     public function findByKelompokId(int $idKelompok): ?array
     {
-        return $this->where('id_kelompok', $idKelompok)->first();
+        return $this->where('idKelompok', $idKelompok)->first();
     }
 
     /**
-     * Base query proposal lengkap dengan kelompok, ketua, pembimbing, peninjauan, dan dosen peninjau
+     * Base query lengkap (Kelompok, Ketua, Pembimbing, Peninjauan, Peninjau, jumlah Anggota & Prodi).
      */
     private function baseProposalBuilder()
     {
-        return $this->select('proposal_pkm.*,
-                              kelompok_pkm.nama_kelompok,
-                              kelompok_pkm.tahun_periode,
-                              kelompok_pkm.nim_ketua,
-                              kelompok_pkm.id_user AS id_pembimbing,
-                              ketua.nama_lengkap AS nama_ketua,
-                              pembimbing.nama_lengkap AS nama_pembimbing,
-                              pembimbing.nip AS nip_pembimbing,
-                              peninjauan_proposal.id_peninjauan,
-                              peninjauan_proposal.id_user AS id_peninjau,
-                              peninjauan_proposal.catatan_administrasi,
-                              peninjauan_proposal.catatan_substansi,
-                              peninjauan_proposal.status_penugasan,
-                              peninjauan_proposal.status_surat_revisi,
-                              peninjauan_proposal.ttd_pembimbing,
-                              peninjauan_proposal.tgl_penugasan,
-                              peninjauan_proposal.tgl_selesai_tinjau,
-                              peninjauan_proposal.tgl_ttd_pembimbing,
-                              peninjau.nama_lengkap AS nama_peninjau,
-                              peninjau.nip AS nip_peninjau')
-                    ->join('kelompok_pkm', 'kelompok_pkm.id_kelompok = proposal_pkm.id_kelompok')
-                    ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                    ->join('users AS pembimbing', 'pembimbing.id_user = kelompok_pkm.id_user', 'left')
-                    ->join('peninjauan_proposal', 'peninjauan_proposal.id_proposal = proposal_pkm.id_proposal', 'left')
-                    ->join('users AS peninjau', "peninjau.id_user = peninjauan_proposal.id_user AND peninjau.role = 'Dosen'", 'left');
+        return $this->select("proposal_pkm.*,
+                              kelompok_pkm.namaKelompok,
+                              kelompok_pkm.tahunPeriode,
+                              kelompok_pkm.idPembimbing,
+                              ketua.idUser AS idKetua,
+                              ketua.namaLengkap AS namaKetua,
+                              ketua.nim AS nimKetua,
+                              ketua.programStudi AS prodiKetua,
+                              pembimbing.namaLengkap AS namaPembimbing,
+                              pembimbing.nip AS nipPembimbing,
+                              peninjauan_proposal.idPeninjauan,
+                              peninjauan_proposal.idPeninjau,
+                              peninjauan_proposal.catatanAdministrasi,
+                              peninjauan_proposal.catatanSubstansi,
+                              peninjauan_proposal.statusSuratRevisi,
+                              peninjauan_proposal.catatanPenolakanPembimbing,
+                              peninjauan_proposal.ttdPeninjau,
+                              peninjauan_proposal.ttdPembimbing,
+                              peninjauan_proposal.tglTtdPembimbing,
+                              peninjauan_proposal.statusPenugasan,
+                              peninjauan_proposal.tglPenugasan,
+                              peninjauan_proposal.tglSelesaiTinjau,
+                              peninjau.namaLengkap AS namaPeninjau,
+                              peninjau.nip AS nipPeninjau,
+                              (SELECT COUNT(*) FROM user u WHERE u.idKelompok = proposal_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota")
+                    ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
+                    ->join('user AS ketua', "ketua.idKelompok = proposal_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                    ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
+                    ->join('peninjauan_proposal', 'peninjauan_proposal.idProposal = proposal_pkm.idProposal', 'left')
+                    ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left');
     }
 
     /**
-     * Tab 1 Admin DKKA: Proposal Awal & Plotting ke Dosen Peninjau
+     * Tab 1 Admin DKKA: Proposal Awal & Plotting Dosen Peninjau.
      */
-    public function getTab1ProposalAwal(): array
+    public function getTab1ProposalAwal(?string $jenisPKM = null): array
     {
-        return $this->baseProposalBuilder()
-                    ->whereIn('proposal_pkm.status_proposal', ['Diunggah', 'Sedang Ditinjau', 'Perlu Revisi'])
-                    ->orderBy("CASE WHEN proposal_pkm.status_proposal = 'Diunggah' THEN 0 WHEN proposal_pkm.status_proposal = 'Sedang Ditinjau' THEN 1 ELSE 2 END", 'ASC', false)
-                    ->orderBy('proposal_pkm.id_proposal', 'DESC')
-                    ->findAll();
+        $builder = $this->baseProposalBuilder()
+                        ->whereIn('proposal_pkm.statusProposal', ['Diunggah', 'Sedang Ditinjau', 'Revisi']);
+
+        if ($jenisPKM !== null && $jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy("CASE WHEN proposal_pkm.statusProposal = 'Diunggah' THEN 0 WHEN proposal_pkm.statusProposal = 'Sedang Ditinjau' THEN 1 ELSE 2 END", 'ASC', false)
+                       ->orderBy('proposal_pkm.idProposal', 'DESC')
+                       ->findAll();
     }
 
     /**
-     * Tab 2 Admin DKKA: Pengumpulan Link Folder Drive Revisi Final dari Mahasiswa
+     * Tab 2 Admin DKKA: Revisi Final (Folder Drive) & Penetapan Kelayakan (Layak / Tidak Layak).
      */
-    public function getTab2RevisiFinal(): array
+    public function getTab2RevisiFinal(?string $jenisPKM = null): array
     {
-        return $this->baseProposalBuilder()
-                    ->whereIn('proposal_pkm.status_proposal', ['Perlu Revisi', 'Revisi Final Diunggah'])
-                    ->groupStart()
-                        ->where('proposal_pkm.status_proposal', 'Revisi Final Diunggah')
-                        ->orWhere('peninjauan_proposal.status_surat_revisi', 'Disetujui & Ber-TTD')
-                    ->groupEnd()
-                    ->orderBy("CASE WHEN proposal_pkm.status_proposal = 'Revisi Final Diunggah' THEN 0 ELSE 1 END", 'ASC', false)
-                    ->orderBy('proposal_pkm.tgl_unggah_revisi', 'DESC')
-                    ->findAll();
+        $builder = $this->baseProposalBuilder()
+                        ->whereIn('proposal_pkm.statusProposal', ['Revisi Final Terkirim', 'Layak', 'Tidak Layak']);
+
+        if ($jenisPKM !== null && $jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy("CASE WHEN proposal_pkm.statusProposal = 'Revisi Final Terkirim' THEN 0 WHEN proposal_pkm.statusProposal = 'Layak' THEN 1 ELSE 2 END", 'ASC', false)
+                       ->orderBy('proposal_pkm.tglUnggahRevisi', 'DESC')
+                       ->orderBy('proposal_pkm.idProposal', 'DESC')
+                       ->findAll();
     }
 
     /**
-     * Tab 3 Admin DKKA: Penetapan Kelayakan Akhir (Layak / Tidak Layak)
+     * Seluruh proposal lengkap untuk rekapitulasi laporan DKKA.
      */
-    public function getTab3PenetapanKelayakan(): array
+    public function getAllWithRelations(string $tahunPeriode = '', string $status = '', string $jenisPKM = ''): array
     {
-        return $this->baseProposalBuilder()
-                    ->whereIn('proposal_pkm.status_proposal', ['Revisi Final Diunggah', 'Layak', 'Tidak Layak'])
-                    ->orderBy("CASE WHEN proposal_pkm.status_proposal = 'Revisi Final Diunggah' THEN 0 ELSE 1 END", 'ASC', false)
-                    ->orderBy('proposal_pkm.id_proposal', 'DESC')
-                    ->findAll();
+        $builder = $this->baseProposalBuilder();
+
+        if ($tahunPeriode !== '') {
+            $builder->where('kelompok_pkm.tahunPeriode', $tahunPeriode);
+        }
+        if ($status !== '') {
+            $builder->where('proposal_pkm.statusProposal', $status);
+        }
+        if ($jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy('proposal_pkm.idProposal', 'DESC')->findAll();
     }
 
     /**
-     * Daftar ringkas proposal untuk Dashboard Admin (diutamakan yang perlu plotting)
+     * Statistik status proposal untuk Chart.js Doughnut dashboard.
      */
-    public function getProposalDashboard(int $limit = 10): array
+    public function getStatistikByStatus(): array
     {
-        return $this->baseProposalBuilder()
-                    ->orderBy("CASE WHEN proposal_pkm.status_proposal = 'Diunggah' THEN 0 WHEN proposal_pkm.status_proposal = 'Revisi Final Diunggah' THEN 1 ELSE 2 END", 'ASC', false)
-                    ->orderBy('proposal_pkm.id_proposal', 'DESC')
-                    ->findAll($limit);
+        $rows = $this->select('statusProposal, COUNT(*) AS total')
+                     ->groupBy('statusProposal')
+                     ->findAll();
+
+        $res = [
+            'Diunggah'              => 0,
+            'Sedang Ditinjau'       => 0,
+            'Revisi'                => 0,
+            'Revisi Final Terkirim' => 0,
+            'Layak'                 => 0,
+            'Tidak Layak'           => 0,
+        ];
+
+        foreach ($rows as $row) {
+            $st = $row['statusProposal'];
+            if (isset($res[$st])) {
+                $res[$st] = (int) $row['total'];
+            }
+        }
+
+        return $res;
     }
 
     /**
-     * Query Dual Tracking lengkap untuk Mahasiswa (Jalur 1 Status Proposal + Jalur 2 Surat Revisi & TTD Pembimbing)
+     * Hitung proposal per jenis PKM untuk kartu kategori dinamis.
      */
-    public function getDualTrackingByKelompok(int $idKelompok): ?array
+    public function getCountsByJenisPkm(array $statusFilter = []): array
     {
-        return $this->baseProposalBuilder()
-                    ->where('proposal_pkm.id_kelompok', $idKelompok)
-                    ->first();
+        $builder = $this->select('jenisPKM, COUNT(*) AS total')->groupBy('jenisPKM');
+        if (! empty($statusFilter)) {
+            $builder->whereIn('statusProposal', $statusFilter);
+        }
+        $rows = $builder->findAll();
+        $out  = [];
+        foreach ($rows as $r) {
+            $out[$r['jenisPKM']] = (int) $r['total'];
+        }
+        return $out;
     }
 }

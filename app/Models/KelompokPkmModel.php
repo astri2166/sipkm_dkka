@@ -7,17 +7,15 @@ use CodeIgniter\Model;
 class KelompokPkmModel extends Model
 {
     protected $table            = 'kelompok_pkm';
-    protected $primaryKey       = 'id_kelompok';
+    protected $primaryKey       = 'idKelompok';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'id_user',
-        'nama_kelompok',
-        'tahun_periode',
-        'nim_ketua',
-        'jumlah_anggota',
+        'idPembimbing',
+        'namaKelompok',
+        'tahunPeriode',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -25,63 +23,112 @@ class KelompokPkmModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'id_user'        => 'required|is_natural_no_zero',
-        'nama_kelompok'  => 'required|max_length[100]',
-        'tahun_periode'  => 'required|max_length[10]',
-        'nim_ketua'      => 'required|max_length[20]',
-        'jumlah_anggota' => 'required|is_natural_no_zero',
+        'idPembimbing' => 'required|is_natural_no_zero',
+        'namaKelompok' => 'required|max_length[50]',
+        'tahunPeriode' => 'required|exact_length[4]',
     ];
 
     /**
-     * Daftar kelompok beserta detail Ketua, Dosen Pembimbing, dan Proposal PKM
+     * Daftar kelompok beserta detail Ketua, Pembimbing, jumlah anggota (COUNT), dan Proposal PKM.
      */
-    public function getKelompokWithDetails(string $tahunPeriode = '', string $jenisPkm = ''): array
+    public function getKelompokWithDetails(string $tahunPeriode = '', string $jenisPKM = ''): array
     {
-        $builder = $this->select('kelompok_pkm.*,
-                                pembimbing.nama_lengkap AS nama_pembimbing,
-                                pembimbing.nip AS nip_pembimbing,
-                                pembimbing.email AS email_pembimbing,
-                                ketua.id_user AS id_ketua,
-                                ketua.nama_lengkap AS nama_ketua,
-                                ketua.program_studi AS prodi_ketua,
-                                proposal_pkm.id_proposal,
-                                proposal_pkm.judul_proposal,
-                                proposal_pkm.jenis_pkm,
-                                proposal_pkm.status_proposal,
-                                proposal_pkm.tautan_google_docs,
-                                proposal_pkm.tautan_revisi_final')
-                        ->join('users AS pembimbing', 'pembimbing.id_user = kelompok_pkm.id_user', 'left')
-                        ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                        ->join('proposal_pkm', 'proposal_pkm.id_kelompok = kelompok_pkm.id_kelompok', 'left')
-                        ->orderBy('kelompok_pkm.id_kelompok', 'DESC');
+        $builder = $this->select("kelompok_pkm.*,
+                                pembimbing.namaLengkap AS namaPembimbing,
+                                pembimbing.nip AS nipPembimbing,
+                                pembimbing.email AS emailPembimbing,
+                                ketua.idUser AS idKetua,
+                                ketua.namaLengkap AS namaKetua,
+                                ketua.nim AS nimKetua,
+                                ketua.programStudi AS prodiKetua,
+                                proposal_pkm.idProposal,
+                                proposal_pkm.judulProposal,
+                                proposal_pkm.jenisPKM,
+                                proposal_pkm.statusProposal,
+                                proposal_pkm.tautanGoogleDocs,
+                                proposal_pkm.tautanRevisiFinal,
+                                (SELECT COUNT(*) FROM user u WHERE u.idKelompok = kelompok_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota,
+                                (SELECT COUNT(DISTINCT u.programStudi) FROM user u WHERE u.idKelompok = kelompok_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahProdi")
+                        ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
+                        ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                        ->join('proposal_pkm', 'proposal_pkm.idKelompok = kelompok_pkm.idKelompok', 'left')
+                        ->orderBy('kelompok_pkm.idKelompok', 'DESC');
 
         if ($tahunPeriode !== '') {
-            $builder->where('kelompok_pkm.tahun_periode', $tahunPeriode);
+            $builder->where('kelompok_pkm.tahunPeriode', $tahunPeriode);
         }
 
-        if ($jenisPkm !== '') {
-            $builder->where('proposal_pkm.jenis_pkm', $jenisPkm);
+        if ($jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
         }
 
-        return $builder->findAll();
+        $rows = $builder->findAll();
+
+        foreach ($rows as &$row) {
+            $row['jumlahAnggota'] = (int) ($row['jumlahAnggota'] ?? 0);
+            $row['jumlahProdi']   = (int) ($row['jumlahProdi'] ?? 0);
+        }
+
+        return $rows;
     }
 
     /**
-     * Detail 1 kelompok beserta data Dosen Pembimbing dan Ketua
+     * Detail 1 kelompok beserta data Dosen Pembimbing dan Ketua (real-time tanpa kolom turunan).
      */
     public function findDetailById(int $idKelompok): ?array
     {
-        return $this->select('kelompok_pkm.*,
-                              pembimbing.nama_lengkap AS nama_pembimbing,
-                              pembimbing.nip AS nip_pembimbing,
-                              pembimbing.email AS email_pembimbing,
-                              pembimbing.kuota_bimbingan,
-                              ketua.id_user AS id_ketua,
-                              ketua.nama_lengkap AS nama_ketua,
-                              ketua.program_studi AS prodi_ketua')
-                    ->join('users AS pembimbing', 'pembimbing.id_user = kelompok_pkm.id_user', 'left')
-                    ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                    ->where('kelompok_pkm.id_kelompok', $idKelompok)
+        $row = $this->select("kelompok_pkm.*,
+                              pembimbing.namaLengkap AS namaPembimbing,
+                              pembimbing.nip AS nipPembimbing,
+                              pembimbing.email AS emailPembimbing,
+                              pembimbing.kuotaBimbingan,
+                              ketua.idUser AS idKetua,
+                              ketua.namaLengkap AS namaKetua,
+                              ketua.nim AS nimKetua,
+                              ketua.programStudi AS prodiKetua,
+                              (SELECT COUNT(*) FROM user u WHERE u.idKelompok = kelompok_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota")
+                    ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
+                    ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                    ->where('kelompok_pkm.idKelompok', $idKelompok)
                     ->first();
+
+        if ($row) {
+            $row['jumlahAnggota'] = (int) ($row['jumlahAnggota'] ?? 0);
+        }
+
+        return $row;
+    }
+
+    /**
+     * Kelompok yang dibimbing oleh seorang Dosen Pembimbing tertentu.
+     */
+    public function getByPembimbing(int $idPembimbing): array
+    {
+        return $this->select("kelompok_pkm.*,
+                              ketua.idUser AS idKetua,
+                              ketua.namaLengkap AS namaKetua,
+                              ketua.nim AS nimKetua,
+                              ketua.programStudi AS prodiKetua,
+                              proposal_pkm.idProposal,
+                              proposal_pkm.judulProposal,
+                              proposal_pkm.jenisPKM,
+                              proposal_pkm.statusProposal,
+                              proposal_pkm.tautanGoogleDocs,
+                              proposal_pkm.tautanRevisiFinal,
+                              peninjauan_proposal.idPeninjauan,
+                              peninjauan_proposal.statusSuratRevisi,
+                              peninjauan_proposal.statusPenugasan,
+                              peninjauan_proposal.ttdPeninjau,
+                              peninjauan_proposal.ttdPembimbing,
+                              (SELECT COUNT(*) FROM user u WHERE u.idKelompok = kelompok_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota,
+                              (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok) AS totalBimbingan,
+                              (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok AND b.statusBimbingan = 'Menunggu Review') AS bimbinganPending,
+                              (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok AND b.statusBimbingan = 'Disetujui') AS bimbinganDisetujui")
+                    ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                    ->join('proposal_pkm', 'proposal_pkm.idKelompok = kelompok_pkm.idKelompok', 'left')
+                    ->join('peninjauan_proposal', 'peninjauan_proposal.idProposal = proposal_pkm.idProposal', 'left')
+                    ->where('kelompok_pkm.idPembimbing', $idPembimbing)
+                    ->orderBy('kelompok_pkm.idKelompok', 'DESC')
+                    ->findAll();
     }
 }

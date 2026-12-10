@@ -6,25 +6,23 @@ use CodeIgniter\Model;
 
 class UserModel extends Model
 {
-    protected $table            = 'users';
-    protected $primaryKey       = 'id_user';
+    protected $table            = 'user';
+    protected $primaryKey       = 'idUser';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'id_kelompok',
-        'username',
+        'idKelompok',
         'email',
         'password',
-        'nama_lengkap',
+        'namaLengkap',
         'role',
         'nim',
         'nip',
-        'program_studi',
-        'jabatan',
-        'kuota_bimbingan',
-        'status_akun',
+        'programStudi',
+        'kuotaBimbingan',
+        'statusAkun',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -32,72 +30,83 @@ class UserModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'username'        => 'required|min_length[3]|max_length[50]|is_unique[users.username,id_user,{id_user}]',
-        'email'           => 'required|valid_email|max_length[100]|is_unique[users.email,id_user,{id_user}]',
-        'password'        => 'permit_empty|min_length[6]',
-        'nama_lengkap'    => 'required|max_length[100]',
-        'role'            => 'required|in_list[SuperAdmin,Admin,Dosen,Pembimbing,Ketua,Member]',
-        'nim'             => 'permit_empty|max_length[20]|is_unique[users.nim,id_user,{id_user}]',
-        'nip'             => 'permit_empty|max_length[30]|is_unique[users.nip,id_user,{id_user}]',
-        'program_studi'   => 'permit_empty|max_length[100]',
-        'jabatan'         => 'permit_empty|max_length[50]',
-        'kuota_bimbingan' => 'permit_empty|integer',
-        'status_akun'     => 'required|in_list[Aktif,Nonaktif]',
+        'email'          => 'required|valid_email|max_length[60]|is_unique[user.email,idUser,{idUser}]',
+        'password'       => 'permit_empty|max_length[60]',
+        'namaLengkap'    => 'required|max_length[60]',
+        'role'           => 'required|in_list[SuperAdmin,Admin,Dosen,Pembimbing,Ketua,Member]',
+        'nim'            => 'permit_empty|max_length[10]|is_unique[user.nim,idUser,{idUser}]',
+        'nip'            => 'permit_empty|max_length[6]|is_unique[user.nip,idUser,{idUser}]',
+        'programStudi'   => 'permit_empty|max_length[40]',
+        'kuotaBimbingan' => 'permit_empty|integer',
+        'statusAkun'     => 'required|in_list[Aktif,Nonaktif]',
     ];
 
     protected $validationMessages = [
-        'username' => ['is_unique' => 'Username ini sudah terdaftar di sistem.'],
-        'email'    => ['is_unique' => 'Email ini sudah terdaftar di sistem.'],
-        'nim'      => ['is_unique' => 'NIM ini sudah terdaftar di sistem.'],
-        'nip'      => ['is_unique' => 'NIP ini sudah terdaftar di sistem.'],
+        'email' => ['is_unique' => 'Surel (Email) ini sudah terdaftar di sistem.'],
+        'nim'   => ['is_unique' => 'NIM ini sudah terdaftar di sistem.'],
+        'nip'   => ['is_unique' => 'NIP ini sudah terdaftar di sistem.'],
     ];
 
     /**
-     * Cari user berdasarkan username ATAU email (untuk login)
+     * Login Pintu Tunggal strictly menggunakan NIM (10 digit) atau NIP (6 digit).
      */
-    public function findByLogin(string $login): ?array
+    public function findByLoginIdentity(string $identity): ?array
     {
-        return $this->where('username', $login)
-                    ->orWhere('email', $login)
-                    ->first();
+        $clean = preg_replace('/\D/', '', trim($identity));
+        if ($clean === '') {
+            return null;
+        }
+
+        if (strlen($clean) === 10) {
+            return $this->where('nim', $clean)->first();
+        }
+
+        if (strlen($clean) === 6) {
+            return $this->where('nip', $clean)->first();
+        }
+
+        return null;
     }
 
     /**
-     * Cari user berdasarkan username, email, NIM, atau NIP (untuk reset password)
+     * Pencarian akun untuk Lupa Kata Sandi berdasarkan Email, NIM, atau NIP.
      */
-    public function findByLoginOrIdentifier(string $identifier): ?array
+    public function findByResetIdentifier(string $identifier): ?array
     {
+        $val = trim($identifier);
+        if ($val === '') {
+            return null;
+        }
+
         return $this->groupStart()
-                    ->where('username', $identifier)
-                    ->orWhere('email', $identifier)
-                    ->orWhere('nim', $identifier)
-                    ->orWhere('nip', $identifier)
+                    ->where('email', $val)
+                    ->orWhere('nim', $val)
+                    ->orWhere('nip', $val)
                     ->groupEnd()
                     ->first();
     }
 
-    /**
-     * Cari user berdasarkan id_user
-     */
     public function findByUserId(int $idUser): ?array
     {
-        return $this->where('id_user', $idUser)->first();
+        return $this->where('idUser', $idUser)->first();
     }
 
-    /**
-     * Cari mahasiswa berdasarkan NIM
-     */
     public function findByNim(string $nim): ?array
     {
-        return $this->where('nim', $nim)->first();
+        return $this->where('nim', trim($nim))->first();
+    }
+
+    public function findByNip(string $nip): ?array
+    {
+        return $this->where('nip', trim($nip))->first();
     }
 
     /**
-     * Ambil daftar user berdasarkan role tertentu (atau daftar role)
+     * Daftar user berdasarkan 1 atau beberapa role.
      */
     public function getByRole(string|array $role, bool $onlyActive = false): array
     {
-        $builder = $this->orderBy('nama_lengkap', 'ASC');
+        $builder = $this->orderBy('namaLengkap', 'ASC');
 
         if (is_array($role)) {
             $builder->whereIn('role', $role);
@@ -106,184 +115,123 @@ class UserModel extends Model
         }
 
         if ($onlyActive) {
-            $builder->where('status_akun', 'Aktif');
+            $builder->where('statusAkun', 'Aktif');
         }
 
         return $builder->findAll();
     }
 
     /**
-     * Daftar Dosen Peninjau beserta statistik beban penugasan
+     * Mahasiswa terdaftar (Aktif) yang belum tergabung ke kelompok manapun (idKelompok IS NULL).
      */
-    public function getDosenWithStats(): array
-    {
-        return $this->select("users.*,
-            (SELECT COUNT(*) FROM peninjauan_proposal
-             WHERE peninjauan_proposal.id_user = users.id_user
-               AND peninjauan_proposal.status_penugasan = 'Selesai') AS tugas_selesai,
-            (SELECT COUNT(*) FROM peninjauan_proposal
-             WHERE peninjauan_proposal.id_user = users.id_user
-               AND peninjauan_proposal.status_penugasan = 'Belum Ditinjau') AS tugas_pending")
-            ->where('users.role', 'Dosen')
-            ->orderBy('users.nama_lengkap', 'ASC')
-            ->findAll();
-    }
-
-    /**
-     * Daftar Dosen Pembimbing beserta perhitungan jumlah bimbingan dan sisa kuota
-     */
-    public function getPembimbingWithSisaKuota(string $tahunPeriode = '', bool $onlyActive = true): array
-    {
-        $db = \Config\Database::connect();
-
-        $builder = $db->table('users')
-            ->select('users.id_user, users.username, users.email, users.nama_lengkap, users.nip, users.kuota_bimbingan, users.status_akun')
-            ->where('users.role', 'Pembimbing')
-            ->orderBy('users.nama_lengkap', 'ASC');
-
-        if ($onlyActive) {
-            $builder->where('users.status_akun', 'Aktif');
-        }
-
-        $pembimbings = $builder->get()->getResultArray();
-
-        $countBuilder = $db->table('kelompok_pkm')
-            ->select('id_user, COUNT(*) AS terpakai')
-            ->groupBy('id_user');
-
-        if ($tahunPeriode !== '') {
-            $countBuilder->where('tahun_periode', $tahunPeriode);
-        }
-
-        $countRows = $countBuilder->get()->getResultArray();
-        $usageMap  = [];
-        foreach ($countRows as $row) {
-            $usageMap[(int) $row['id_user']] = (int) $row['terpakai'];
-        }
-
-        foreach ($pembimbings as &$p) {
-            $kuotaMaks          = (int) ($p['kuota_bimbingan'] ?? 2);
-            $terpakai           = $usageMap[(int) $p['id_user']] ?? 0;
-            $sisa               = max(0, $kuotaMaks - $terpakai);
-            $p['kuota_maks']    = $kuotaMaks;
-            $p['jumlah_bimbingan'] = $terpakai;
-            $p['sisa_kuota']    = $sisa;
-            $p['is_penuh']      = $sisa <= 0;
-        }
-
-        return $pembimbings;
-    }
-
-    /**
-     * Hitung sisa kuota satu Dosen Pembimbing pada periode tertentu
-     */
-    public function getSinglePembimbingQuota(int $idPembimbing, string $tahunPeriode = '', ?int $excludeKelompokId = null): array
-    {
-        $pembimbing = $this->where('id_user', $idPembimbing)
-                           ->where('role', 'Pembimbing')
-                           ->first();
-
-        if (! $pembimbing) {
-            return [
-                'found'            => false,
-                'pembimbing'       => null,
-                'kuota_maks'       => 0,
-                'jumlah_bimbingan' => 0,
-                'sisa_kuota'       => 0,
-            ];
-        }
-
-        $builder = \Config\Database::connect()->table('kelompok_pkm')
-            ->where('id_user', $idPembimbing);
-
-        if ($tahunPeriode !== '') {
-            $builder->where('tahun_periode', $tahunPeriode);
-        }
-
-        if ($excludeKelompokId !== null) {
-            $builder->where('id_kelompok !=', $excludeKelompokId);
-        }
-
-        $terpakai  = $builder->countAllResults();
-        $kuotaMaks = (int) ($pembimbing['kuota_bimbingan'] ?? 2);
-        $sisa      = max(0, $kuotaMaks - $terpakai);
-
-        return [
-            'found'            => true,
-            'pembimbing'       => $pembimbing,
-            'kuota_maks'       => $kuotaMaks,
-            'jumlah_bimbingan' => $terpakai,
-            'sisa_kuota'       => $sisa,
-        ];
-    }
-
-    /**
-     * Daftar mahasiswa yang tersedia untuk dipilih menjadi anggota kelompok (id_kelompok IS NULL)
-     */
-    public function getAvailableMahasiswa(?int $excludeUserId = null): array
+    public function getFreeStudents(string $keyword = ''): array
     {
         $builder = $this->whereIn('role', ['Member', 'Ketua'])
-                        ->where('id_kelompok IS NULL', null, false)
-                        ->where('status_akun', 'Aktif')
-                        ->orderBy('nama_lengkap', 'ASC');
+                        ->where('idKelompok', null)
+                        ->where('statusAkun', 'Aktif');
 
-        if ($excludeUserId !== null) {
-            $builder->where('id_user !=', $excludeUserId);
+        if ($keyword !== '') {
+            $builder->groupStart()
+                    ->like('namaLengkap', $keyword)
+                    ->orLike('nim', $keyword)
+                    ->orLike('programStudi', $keyword)
+                    ->groupEnd();
         }
 
-        return $builder->findAll();
+        return $builder->orderBy('namaLengkap', 'ASC')->findAll();
     }
 
     /**
-     * Seluruh mahasiswa aktif beserta informasi status kelompok (untuk tampilan daftar pemilihan tim)
-     */
-    public function getAllMahasiswaWithKelompok(?int $excludeUserId = null): array
-    {
-        $builder = $this->select('users.*, kelompok_pkm.nama_kelompok')
-                        ->join('kelompok_pkm', 'kelompok_pkm.id_kelompok = users.id_kelompok', 'left')
-                        ->whereIn('users.role', ['Member', 'Ketua'])
-                        ->where('users.status_akun', 'Aktif')
-                        ->orderBy('CASE WHEN users.id_kelompok IS NULL THEN 0 ELSE 1 END', 'ASC', false)
-                        ->orderBy('users.nama_lengkap', 'ASC');
-
-        if ($excludeUserId !== null) {
-            $builder->where('users.id_user !=', $excludeUserId);
-        }
-
-        return $builder->findAll();
-    }
-
-    /**
-     * Daftar seluruh anggota dalam satu kelompok PKM
+     * Anggota suatu kelompok PKM, diurutkan Ketua paling atas.
      */
     public function getAnggotaByKelompok(int $idKelompok): array
     {
-        return $this->where('id_kelompok', $idKelompok)
+        return $this->where('idKelompok', $idKelompok)
+                    ->whereIn('role', ['Ketua', 'Member'])
                     ->orderBy("CASE WHEN role = 'Ketua' THEN 0 ELSE 1 END", 'ASC', false)
-                    ->orderBy('nama_lengkap', 'ASC')
+                    ->orderBy('namaLengkap', 'ASC')
                     ->findAll();
     }
 
     /**
-     * Lepaskan seluruh user dari kelompok tertentu (id_kelompok = NULL, role = 'Member')
+     * Hitung jumlah kelompok yang dibimbing oleh 1 Dosen Pembimbing (real-time 3NF).
      */
-    public function resetKelompokUsers(int $idKelompok): bool
+    public function countBimbinganByPembimbing(int $idPembimbing): int
     {
-        return (bool) $this->where('id_kelompok', $idKelompok)
-                           ->set([
-                               'id_kelompok' => null,
-                               'role'        => 'Member',
-                           ])
-                           ->update();
+        return $this->db->table('kelompok_pkm')
+                        ->where('idPembimbing', $idPembimbing)
+                        ->countAllResults();
     }
 
     /**
-     * Reset password user berdasarkan id_user
+     * Daftar Dosen Pembimbing beserta jumlah kelompok aktif dan sisa kuota secara real-time.
      */
-    public function resetUserPassword(int $idUser, string $newPassword): bool
+    public function getPembimbingWithKuota(bool $onlyActive = false): array
     {
-        return (bool) $this->update($idUser, [
-            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
-        ]);
+        $builder = $this->where('role', 'Pembimbing');
+        if ($onlyActive) {
+            $builder->where('statusAkun', 'Aktif');
+        }
+
+        $list = $builder->orderBy('namaLengkap', 'ASC')->findAll();
+
+        $counts = [];
+        $rows   = $this->db->table('kelompok_pkm')
+                           ->select('idPembimbing, COUNT(*) AS jumlah_dibimbing')
+                           ->groupBy('idPembimbing')
+                           ->get()
+                           ->getResultArray();
+
+        foreach ($rows as $row) {
+            $counts[(int) $row['idPembimbing']] = (int) $row['jumlah_dibimbing'];
+        }
+
+        foreach ($list as &$pembimbing) {
+            $idUser     = (int) $pembimbing['idUser'];
+            $kuotaMaks  = max(0, (int) ($pembimbing['kuotaBimbingan'] ?? 2));
+            $terpakai   = $counts[$idUser] ?? 0;
+
+            $pembimbing['kuotaBimbingan']   = $kuotaMaks;
+            $pembimbing['jumlah_dibimbing'] = $terpakai;
+            $pembimbing['sisa_kuota']       = max(0, $kuotaMaks - $terpakai);
+        }
+
+        return $list;
+    }
+
+    /**
+     * Daftar Dosen Peninjau beserta statistik penugasan review.
+     */
+    public function getPeninjauWithStatistik(bool $onlyActive = false): array
+    {
+        $builder = $this->where('role', 'Dosen');
+        if ($onlyActive) {
+            $builder->where('statusAkun', 'Aktif');
+        }
+
+        $list = $builder->orderBy('namaLengkap', 'ASC')->findAll();
+
+        $stats = [];
+        $rows  = $this->db->table('peninjauan_proposal')
+                          ->select("idPeninjau,
+                                    COUNT(*) AS total_tugas,
+                                    SUM(CASE WHEN statusPenugasan = 'Selesai' THEN 1 ELSE 0 END) AS total_selesai,
+                                    SUM(CASE WHEN statusPenugasan = 'Belum Ditinjau' THEN 1 ELSE 0 END) AS total_pending")
+                          ->groupBy('idPeninjau')
+                          ->get()
+                          ->getResultArray();
+
+        foreach ($rows as $row) {
+            $stats[(int) $row['idPeninjau']] = $row;
+        }
+
+        foreach ($list as &$dosen) {
+            $st = $stats[(int) $dosen['idUser']] ?? null;
+            $dosen['total_tugas']   = $st ? (int) $st['total_tugas'] : 0;
+            $dosen['total_selesai'] = $st ? (int) $st['total_selesai'] : 0;
+            $dosen['total_pending'] = $st ? (int) $st['total_pending'] : 0;
+        }
+
+        return $list;
     }
 }

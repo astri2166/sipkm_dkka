@@ -7,22 +7,24 @@ use CodeIgniter\Model;
 class PeninjauanProposalModel extends Model
 {
     protected $table            = 'peninjauan_proposal';
-    protected $primaryKey       = 'id_peninjauan';
+    protected $primaryKey       = 'idPeninjauan';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
-        'id_proposal',
-        'id_user',
-        'catatan_administrasi',
-        'catatan_substansi',
-        'status_penugasan',
-        'status_surat_revisi',
-        'ttd_pembimbing',
-        'tgl_penugasan',
-        'tgl_selesai_tinjau',
-        'tgl_ttd_pembimbing',
+        'idProposal',
+        'idPeninjau',
+        'catatanAdministrasi',
+        'catatanSubstansi',
+        'statusSuratRevisi',
+        'catatanPenolakanPembimbing',
+        'ttdPeninjau',
+        'ttdPembimbing',
+        'tglTtdPembimbing',
+        'statusPenugasan',
+        'tglPenugasan',
+        'tglSelesaiTinjau',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -30,19 +32,28 @@ class PeninjauanProposalModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'id_proposal'         => 'required|is_natural_no_zero|is_unique[peninjauan_proposal.id_proposal,id_peninjauan,{id_peninjauan}]',
-        'id_user'             => 'required|is_natural_no_zero',
-        'status_penugasan'    => 'required|in_list[Belum Ditinjau,Selesai]',
-        'status_surat_revisi' => 'required|in_list[Belum Ada,Tersedia,Menunggu TTD Pembimbing,Disetujui & Ber-TTD]',
-        'tgl_penugasan'       => 'required|valid_date[Y-m-d]',
-        'tgl_selesai_tinjau'  => 'permit_empty|valid_date[Y-m-d]',
-        'tgl_ttd_pembimbing'  => 'permit_empty|valid_date[Y-m-d]',
+        'idProposal'        => 'required|is_natural_no_zero|is_unique[peninjauan_proposal.idProposal,idPeninjauan,{idPeninjauan}]',
+        'idPeninjau'        => 'required|is_natural_no_zero',
+        'statusSuratRevisi' => 'required|in_list[Belum Terbit,Terkirim ke Mahasiswa,Diajukan ke Pembimbing,Ditolak Pembimbing,Disetujui & Ber-TTD]',
+        'statusPenugasan'   => 'required|in_list[Belum Ditinjau,Selesai]',
+        'tglPenugasan'      => 'required|valid_date[Y-m-d]',
+        'tglSelesaiTinjau'  => 'permit_empty|valid_date[Y-m-d]',
+        'tglTtdPembimbing'  => 'permit_empty|valid_date[Y-m-d]',
+    ];
+
+    public const SKOR_SUBSTANSI = [
+        1 => 'Buruk',
+        2 => 'Sangat Kurang',
+        3 => 'Kurang',
+        5 => 'Cukup',
+        6 => 'Baik',
+        7 => 'Sangat Baik',
     ];
 
     /**
-     * Daftar 29 Aspek Penilaian Administrasi Proposal PKM Universitas Budi Luhur.
+     * Daftar 29 Aspek Penilaian Administrasi Proposal PKM Universitas Budi Luhur (Fallback Default).
      */
-    public const ASPEK_ADMINISTRASI = [
+    public const ASPEK_ADMINISTRASI_DEFAULT = [
         1  => 'Kesalahan Ketidaksesuaian Isi Proposal Dengan Bidang Yang Diusulkan',
         2  => 'Kesalahan Judul (Akronim, Singkatan Tidak Baku, Atau Lebih Dari 20 Kata Pada Proposal)',
         3  => 'Kesalahan Sampul (Terdapat Halaman Sampul/Cover)',
@@ -75,18 +86,34 @@ class PeninjauanProposalModel extends Model
     ];
 
     /**
-     * Format hasil checklist 29 aspek administrasi menjadi teks terstruktur untuk disimpan & dicetak.
+     * Format hasil checklist Administrasi menjadi JSON/teks terstruktur yang mudah diparse & dicetak.
+     *
+     * @param array<int, array{no: int, aspek: string}> $aspekList
      */
     public static function formatCatatanAdministrasi(
         array $meta,
         array $checks,
         array $notes,
         string $catatanTambahan,
-        bool $semuaSesuai = false
+        bool $semuaSesuai = false,
+        ?array $aspekList = null
     ): string {
         $bidangIlmu = trim((string) ($meta['bidang_ilmu'] ?? '-'));
         $reviewer   = trim((string) ($meta['reviewer'] ?? '-'));
         $tanggal    = trim((string) ($meta['tanggal'] ?? date('d M Y')));
+
+        $aspekMap = [];
+        if ($aspekList !== null && ! empty($aspekList)) {
+            foreach ($aspekList as $row) {
+                $no = (int) ($row['no'] ?? 0);
+                if ($no > 0) {
+                    $aspekMap[$no] = (string) ($row['aspek'] ?? '');
+                }
+            }
+        }
+        if (empty($aspekMap)) {
+            $aspekMap = self::ASPEK_ADMINISTRASI_DEFAULT;
+        }
 
         $lines = [
             'FORMULIR PENILAIAN ADMINISTRASI PROPOSAL PKM — UNIVERSITAS BUDI LUHUR',
@@ -95,7 +122,7 @@ class PeninjauanProposalModel extends Model
         ];
 
         $checkedItems = [];
-        foreach (self::ASPEK_ADMINISTRASI as $no => $label) {
+        foreach ($aspekMap as $no => $label) {
             if (! empty($checks[$no])) {
                 $noteText = trim((string) ($notes[$no] ?? ''));
                 $line     = "[✓] {$no}. {$label}";
@@ -112,7 +139,7 @@ class PeninjauanProposalModel extends Model
                 $lines[] = $ci;
             }
         } else {
-            $lines[] = 'Temuan Kesalahan Administrasi: Tidak ada kesalahan administrasi (29 aspek sesuai).';
+            $lines[] = 'Temuan Kesalahan Administrasi: Tidak ada kesalahan administrasi (' . count($aspekMap) . ' aspek sesuai).';
         }
 
         $extra = trim($catatanTambahan);
@@ -126,9 +153,7 @@ class PeninjauanProposalModel extends Model
     }
 
     /**
-     * Parse teks catatan_administrasi terstruktur kembali menjadi state checklist 29 aspek.
-     *
-     * @return array{bidang_ilmu: string, semua_sesuai: bool, checked: array<int, bool>, notes: array<int, string>, catatan_tambahan: string, is_structured: bool}
+     * Parse teks catatanAdministrasi kembali menjadi state terstruktur.
      */
     public static function parseCatatanAdministrasi(?string $raw): array
     {
@@ -138,6 +163,7 @@ class PeninjauanProposalModel extends Model
             'tanggal'          => '',
             'semua_sesuai'     => false,
             'checked'          => [],
+            'items'            => [],
             'notes'            => [],
             'catatan_tambahan' => '',
             'is_structured'    => false,
@@ -162,15 +188,22 @@ class PeninjauanProposalModel extends Model
             $result['tanggal']     = trim($m[3]);
         }
 
-        if (str_contains($text, 'Tidak ada kesalahan administrasi (29 aspek sesuai).')) {
+        if (str_contains($text, 'Tidak ada kesalahan administrasi')) {
             $result['semua_sesuai'] = true;
         }
 
-        if (preg_match_all('/^\[✓\]\s*(\d+)\.\s*[^\r\n|]+(?:\s*\|\s*Catatan:\s*(.*))?$/mu', $text, $matches, PREG_SET_ORDER)) {
+        if (preg_match_all('/^\[✓\]\s*(\d+)\.\s*([^\r\n|]+?)(?:\s*\|\s*Catatan:\s*(.*))?$/mu', $text, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
-                $no = (int) $m[1];
+                $no    = (int) $m[1];
+                $label = trim($m[2]);
+                $note  = isset($m[3]) ? trim($m[3]) : '';
                 $result['checked'][$no] = true;
-                $result['notes'][$no]   = isset($m[2]) ? trim($m[2]) : '';
+                $result['notes'][$no]   = $note;
+                $result['items'][]      = [
+                    'no'    => $no,
+                    'aspek' => $label,
+                    'note'  => $note,
+                ];
             }
         }
 
@@ -182,154 +215,43 @@ class PeninjauanProposalModel extends Model
     }
 
     /**
-     * Pilihan skor resmi penilaian substansi PKM (1, 2, 3, 5, 6, 7).
-     */
-    public const SKOR_SUBSTANSI = [
-        1 => 'Buruk',
-        2 => 'Sangat Kurang',
-        3 => 'Kurang',
-        5 => 'Cukup',
-        6 => 'Baik',
-        7 => 'Sangat Baik',
-    ];
-
-    /**
-     * Mengembalikan rubrik penilaian substansi sesuai jenis/skema PKM mahasiswa (Total Bobot = 100).
+     * Format hasil penilaian Substansi berdasarkan rubrik dinamis dari TemplatePenilaianModel.
      *
-     * @return array<int, array{key: string, no: string, group: ?string, kriteria: string, bobot: int}>
-     */
-    public static function getSubstansiRubrikBySkema(string $jenisPkm): array
-    {
-        $skema = strtoupper(trim($jenisPkm));
-
-        $rubrics = [
-            'PKM-AI' => [
-                ['key' => '1', 'no' => '1', 'group' => null, 'kriteria' => 'JUDUL: Kesesuaian isi dan judul artikel', 'bobot' => 5],
-                ['key' => '2', 'no' => '2', 'group' => null, 'kriteria' => 'ABSTRAK/ABSTRACT: Latar belakang, Tujuan, Metode, Hasil, Kesimpulan, Kata Kunci', 'bobot' => 10],
-                ['key' => '3', 'no' => '3', 'group' => null, 'kriteria' => 'PENDAHULUAN: Persoalan yang mendasari pelaksanaan dan uraian dasar keilmuan yang mendukung kemutakhiran substansi kajian', 'bobot' => 15],
-                ['key' => '4', 'no' => '4', 'group' => null, 'kriteria' => 'METODE: Kesesuaian dengan persoalan yang telah diselesaikan, Pengembangan metode baru, Penggunaan metode yang sudah ada', 'bobot' => 25],
-                ['key' => '5', 'no' => '5', 'group' => null, 'kriteria' => 'HASIL DAN PEMBAHASAN: Kumpulan dan kejelasan penampilan data, Proses/teknik pengolahan data, Ketajaman analisis dan sintesis data, perbandingan hasil dengan hipotesis atau hasil sejenis sebelumnya', 'bobot' => 30],
-                ['key' => '6', 'no' => '6', 'group' => null, 'kriteria' => 'KESIMPULAN: Tingkat ketercapaian hasil dengan tujuan', 'bobot' => 10],
-                ['key' => '7', 'no' => '7', 'group' => null, 'kriteria' => 'DAFTAR PUSTAKA: Ditulis dengan sistem Harvard (nama, tahun), sesuai dengan uraian sitasi, kemutakhiran pustaka', 'bobot' => 5],
-            ],
-            'PKM-K' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan Usaha (analisis peluang pasar, dukungan sumber data yang berkualitas)', 'bobot' => 15],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Keunggulan Produk (berbasis iptek, unik, dan bermanfaat)', 'bobot' => 20],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Rancangan Usaha', 'bobot' => 20],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Pelaksanaan dan Perolehan Profit', 'bobot' => 20],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Usaha', 'bobot' => 15],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-GFT' => [
-                ['key' => '1', 'no' => '1', 'group' => null, 'kriteria' => 'Format Makalah: Tata tulis (ukuran kertas, tipografi, kerapihan ketik, tata letak, jumlah halaman); Penggunaan Bahasa Indonesia yang baik dan benar; Kesesuaian dengan format penulisan yang tercantum di Panduan', 'bobot' => 10],
-                ['key' => '2', 'no' => '2', 'group' => null, 'kriteria' => 'Gagasan: Kreativitas gagasan (visioner/futuristik, unik, manfaat dan dampak sistemik); Kelayakan realisasi; Ruang lingkup/skala permasalahan yang ditangani', 'bobot' => 35],
-                ['key' => '3', 'no' => '3', 'group' => null, 'kriteria' => 'Tahapan solusi yang ditawarkan dan prediksi keberhasilan (Ketepatan solusi, Pemanfaatan iptek, Keterlibatan pihak terkait, Jangka waktu realisasi gagasan)', 'bobot' => 30],
-                ['key' => '4', 'no' => '4', 'group' => null, 'kriteria' => 'Sumber informasi: Kesesuaian sumber informasi dengan gagasan yang ditawarkan; Akurasi dan kemutakhiran sumber informasi', 'bobot' => 15],
-                ['key' => '5', 'no' => '5', 'group' => null, 'kriteria' => 'Kesimpulan: Prediksi dampak terealisasikannya gagasan data, perbandingan hasil dengan hipotesis atau hasil sejenis sebelumnya', 'bobot' => 10],
-            ],
-            'PKM-KC' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan manfaat masa depan)', 'bobot' => 20],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kemutakhiran ipteks yang diadopsi', 'bobot' => 20],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Produk Luaran Terhadap Perkembangan IPTEKS', 'bobot' => 25],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Publikasi Artikel Ilmiah/KI', 'bobot' => 10],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-KI' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Urgensi Permasalahan, Cakupan Pengguna', 'bobot' => 15],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Gagasan Solusi (orisinalitas, problem based, specific, measurable)', 'bobot' => 25],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi & Ketepatan Iptek', 'kriteria' => 'Potensi Produk (dampak ekonomi nasional)', 'bobot' => 10],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi & Ketepatan Iptek', 'kriteria' => 'Ketepatan Iptek, Standar, Regulasi dan Metode yang Digunakan', 'bobot' => 25],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-PI' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Identifikasi Permasalahan atau Kebutuhan Mitra', 'bobot' => 10],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Ketepatan Solusi yang Ditawarkan', 'bobot' => 20],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Ketepatan Mitra Program', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Nilai Tambah untuk Mitra Program', 'bobot' => 25],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Program', 'bobot' => 20],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-PM' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah', 'bobot' => 10],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Ketepatan Solusi (fokus dan atraktif)', 'bobot' => 20],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Ketepatan Masyarakat Mitra dan Kondisi Existing Mitra', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Nilai Tambah untuk Mitra Program', 'bobot' => 25],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Keberlanjutan Program', 'bobot' => 20],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-RE' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan bermanfaat)', 'bobot' => 15],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah (fokus dan atraktif)', 'bobot' => 10],
-                ['key' => '1c', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Tinjauan Pustaka (state of the art)', 'bobot' => 10],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian dan Kemutakhiran Metode Riset', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Perkembangan Ilmu dan Teknologi', 'bobot' => 10],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Sintesis Telaah Literatur, Potensi dan Prediksi Hasil Riset', 'bobot' => 20],
-                ['key' => '3c', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kemanfaatan', 'bobot' => 10],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-RSH' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Gagasan (orisinalitas, unik dan bermanfaat)', 'bobot' => 15],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Perumusan Masalah (fokus dan atraktif)', 'bobot' => 10],
-                ['key' => '1c', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Tinjauan Pustaka (state of the art)', 'bobot' => 10],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian dan Kemutakhiran Metode Riset', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Perkembangan Ilmu dan Teknologi', 'bobot' => 10],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Sintesis Telaah Literatur, Potensi dan Prediksi Hasil Riset', 'bobot' => 20],
-                ['key' => '3c', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kemanfaatan', 'bobot' => 10],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-            'PKM-VGK' => [
-                ['key' => '1a', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Gagasan (ketepatan solusi, komprehensif, unik, originalitas, dan konstruktif)', 'bobot' => 20],
-                ['key' => '1b', 'no' => '1', 'group' => '1. Kreatifitas', 'kriteria' => 'Kreativitas Komunikasi pada Skenario Konten Video (informatif, kejelasan alur, unik, objektif, & originalitas)', 'bobot' => 20],
-                ['key' => '2',  'no' => '2', 'group' => null, 'kriteria' => 'Kesesuaian Tahap Pelaksanaan', 'bobot' => 15],
-                ['key' => '3a', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Kontribusi Gagasan Terhadap Keprihatinan Bangsa/SDGs', 'bobot' => 15],
-                ['key' => '3b', 'no' => '3', 'group' => '3. Potensi Program', 'kriteria' => 'Potensi Efektivitas Informasi Pada Skenario Video', 'bobot' => 15],
-                ['key' => '4',  'no' => '4', 'group' => null, 'kriteria' => 'Sumber Informasi', 'bobot' => 5],
-                ['key' => '5',  'no' => '5', 'group' => null, 'kriteria' => 'Penjadwalan Kegiatan dan Personalia (lengkap, jelas, waktu, dan personalianya sesuai)', 'bobot' => 5],
-                ['key' => '6',  'no' => '6', 'group' => null, 'kriteria' => 'Penyusunan Anggaran Biaya (lengkap, rinci, wajar, dan jelas peruntukannya)', 'bobot' => 5],
-            ],
-        ];
-
-        return $rubrics[$skema] ?? $rubrics['PKM-RE'];
-    }
-
-    /**
-     * Format hasil penilaian substansi sesuai skema PKM menjadi teks terstruktur untuk disimpan & dicetak.
+     * @param array<int, array{key: string, no: string, group?: ?string, kriteria: string, bobot: int}> $rubrik
      */
     public static function formatCatatanSubstansi(
-        string $jenisPkm,
+        string $jenisPKM,
         array $meta,
         array $scores,
         array $notes,
-        string $komentar
+        string $komentar,
+        array $rubrik
     ): string {
-        $skema    = strtoupper(trim($jenisPkm));
-        $rubrik   = self::getSubstansiRubrikBySkema($skema);
+        $skema    = strtoupper(trim($jenisPKM));
         $reviewer = trim((string) ($meta['reviewer'] ?? '-'));
         $tanggal  = trim((string) ($meta['tanggal'] ?? date('d M Y')));
 
-        $totalNilai = 0;
+        $totalNilai  = 0;
         $detailLines = [];
-        foreach ($rubrik as $item) {
-            $k     = $item['key'];
-            $bobot = (int) $item['bobot'];
-            $skor  = (int) ($scores[$k] ?? 0);
-            $nilai = $bobot * $skor;
-            $totalNilai += $nilai;
 
-            $skorLabel = self::SKOR_SUBSTANSI[$skor] ?? '-';
-            $line = "[{$k}] {$item['kriteria']} | Bobot: {$bobot} | Skor: {$skor} ({$skorLabel}) | Nilai: {$nilai}";
-            $noteText = trim((string) ($notes[$k] ?? ''));
-            if ($noteText !== '') {
-                $line .= " | Catatan: {$noteText}";
+        foreach ($rubrik as $item) {
+            $key     = (string) ($item['key'] ?? '');
+            $bobot   = (int) ($item['bobot'] ?? 0);
+            $skorRaw = $scores[$key] ?? ($scores[(string) ($item['no'] ?? $key)] ?? null);
+            $skor    = is_numeric($skorRaw) ? (int) $skorRaw : 0;
+
+            if (! array_key_exists($skor, self::SKOR_SUBSTANSI)) {
+                $skor = 0;
+            }
+
+            $nilai      = $bobot * $skor;
+            $totalNilai += $nilai;
+            $skorLabel  = $skor > 0 ? "{$skor} (" . self::SKOR_SUBSTANSI[$skor] . ')' : '-';
+            $catatanRow = trim((string) ($notes[$key] ?? ''));
+
+            $line = "[{$key}] {$item['kriteria']} | Bobot: {$bobot} | Skor: {$skorLabel} | Nilai: {$nilai}";
+            if ($catatanRow !== '') {
+                $line .= " | Catatan: {$catatanRow}";
             }
             $detailLines[] = $line;
         }
@@ -340,6 +262,7 @@ class PeninjauanProposalModel extends Model
             '',
             'Aspek Penilaian Substansi (Nilai = Bobot x Skor):',
         ];
+
         foreach ($detailLines as $dl) {
             $lines[] = $dl;
         }
@@ -347,7 +270,7 @@ class PeninjauanProposalModel extends Model
         $extra = trim($komentar);
         if ($extra !== '') {
             $lines[] = '';
-            $lines[] = 'Komentar Substansi:';
+            $lines[] = 'Komentar & Masukan Substansi:';
             $lines[] = $extra;
         }
 
@@ -355,18 +278,18 @@ class PeninjauanProposalModel extends Model
     }
 
     /**
-     * Parse teks catatan_substansi terstruktur kembali menjadi state skor & catatan per kriteria.
-     *
-     * @return array{scores: array<string, int>, notes: array<string, string>, komentar: string, is_structured: bool}
+     * Parse teks catatanSubstansi menjadi state terstruktur (mendukung rubrik dinamis).
      */
-    public static function parseCatatanSubstansi(?string $raw, string $jenisPkm): array
+    public static function parseCatatanSubstansi(?string $raw): array
     {
         $result = [
+            'skema'         => '',
             'reviewer'      => '',
             'tanggal'       => '',
             'total_nilai'   => 0,
             'scores'        => [],
             'notes'         => [],
+            'rows'          => [],
             'komentar'      => '',
             'is_structured' => false,
         ];
@@ -383,159 +306,150 @@ class PeninjauanProposalModel extends Model
 
         $result['is_structured'] = true;
 
-        if (preg_match('/^Reviewer:\s*(.*?)\s*\|\s*Tanggal:\s*(.*?)\s*\|\s*Total Nilai:\s*(\d+)/mu', $text, $hm)) {
-            $result['reviewer']    = trim($hm[1]);
-            $result['tanggal']     = trim($hm[2]);
-            $result['total_nilai'] = (int) $hm[3];
+        if (preg_match('/^FORMULIR PENILAIAN SUBSTANSI PROPOSAL\s+([A-Z0-9-]+)\s+/mu', $text, $hm)) {
+            $result['skema'] = trim($hm[1]);
         }
 
-        if (preg_match_all('/^\[([a-z0-9]+)\]\s*.*?\|\s*Bobot:\s*\d+\s*\|\s*Skor:\s*(\d+)\s*\([^)]*\)\s*\|\s*Nilai:\s*\d+(?:\s*\|\s*Catatan:\s*(.*))?$/imu', $text, $matches, PREG_SET_ORDER)) {
+        if (preg_match('/^Reviewer:\s*(.*?)\s*\|\s*Tanggal:\s*(.*?)\s*\|\s*Total Nilai:\s*(\d+)/mu', $text, $mm)) {
+            $result['reviewer']    = trim($mm[1]);
+            $result['tanggal']     = trim($mm[2]);
+            $result['total_nilai'] = (int) $mm[3];
+        }
+
+        if (preg_match_all('/^\[([^\]]+)\]\s*(.*?)\s*\|\s*Bobot:\s*(\d+)\s*\|\s*Skor:\s*(\d+|-)(?:\s*\([^)]+\))?\s*\|\s*Nilai:\s*(\d+)(?:\s*\|\s*Catatan:\s*(.*))?$/mu', $text, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
-                $k = strtolower(trim($m[1]));
-                $result['scores'][$k] = (int) $m[2];
-                $result['notes'][$k]  = isset($m[3]) ? trim($m[3]) : '';
+                $key   = trim($m[1]);
+                $skor  = is_numeric($m[4]) ? (int) $m[4] : 0;
+                $note  = isset($m[6]) ? trim($m[6]) : '';
+                if ($skor > 0) {
+                    $result['scores'][$key] = $skor;
+                }
+                $result['notes'][$key] = $note;
+                $result['rows'][] = [
+                    'key'      => $key,
+                    'kriteria' => trim($m[2]),
+                    'bobot'    => (int) $m[3],
+                    'skor'     => $skor,
+                    'nilai'    => (int) $m[5],
+                    'note'     => $note,
+                ];
             }
         }
 
-        if (preg_match('/Komentar Substansi:\R([\s\S]+)$/u', $text, $km)) {
+        if (preg_match('/Komentar & Masukan Substansi:\R([\s\S]+)$/u', $text, $km)) {
             $result['komentar'] = trim($km[1]);
         }
 
         return $result;
     }
 
-    /**
-     * Cari data peninjauan berdasarkan id_proposal
-     */
     public function findByProposalId(int $idProposal): ?array
     {
-        return $this->where('id_proposal', $idProposal)->first();
+        return $this->where('idProposal', $idProposal)->first();
     }
 
     /**
-     * Daftar penugasan proposal yang di-plotting ke Dosen Peninjau tertentu (peninjauan_proposal.id_user)
+     * Daftar proposal yang di-plotting ke seorang Dosen Peninjau.
      */
-    public function getTugasByDosenPeninjau(int $idDosen): array
+    public function getTugasByPeninjau(int $idPeninjau, ?string $jenisPKM = null): array
     {
-        return $this->select('peninjauan_proposal.*,
-                              proposal_pkm.judul_proposal,
-                              proposal_pkm.jenis_pkm,
-                              proposal_pkm.tautan_google_docs,
-                              proposal_pkm.status_proposal,
-                              proposal_pkm.tgl_unggah,
-                              kelompok_pkm.nama_kelompok,
-                              kelompok_pkm.nim_ketua,
-                              kelompok_pkm.tahun_periode,
-                              ketua.nama_lengkap AS nama_ketua')
-                    ->join('proposal_pkm', 'proposal_pkm.id_proposal = peninjauan_proposal.id_proposal')
-                    ->join('kelompok_pkm', 'kelompok_pkm.id_kelompok = proposal_pkm.id_kelompok')
-                    ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                    ->where('peninjauan_proposal.id_user', $idDosen)
-                    ->orderBy("CASE WHEN peninjauan_proposal.status_penugasan = 'Belum Ditinjau' THEN 0 ELSE 1 END", 'ASC', false)
-                    ->orderBy('peninjauan_proposal.id_peninjauan', 'DESC')
-                    ->findAll();
+        $builder = $this->select("peninjauan_proposal.*,
+                                  proposal_pkm.judulProposal,
+                                  proposal_pkm.jenisPKM,
+                                  proposal_pkm.tautanGoogleDocs,
+                                  proposal_pkm.tautanRevisiFinal,
+                                  proposal_pkm.statusProposal,
+                                  proposal_pkm.tglUnggah,
+                                  proposal_pkm.idKelompok,
+                                  kelompok_pkm.namaKelompok,
+                                  kelompok_pkm.tahunPeriode,
+                                  ketua.namaLengkap AS namaKetua,
+                                  ketua.nim AS nimKetua,
+                                  pembimbing.namaLengkap AS namaPembimbing,
+                                  (SELECT COUNT(*) FROM user u WHERE u.idKelompok = proposal_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota")
+                        ->join('proposal_pkm', 'proposal_pkm.idProposal = peninjauan_proposal.idProposal')
+                        ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
+                        ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                        ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
+                        ->where('peninjauan_proposal.idPeninjau', $idPeninjau);
+
+        if ($jenisPKM !== null && $jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy("CASE WHEN peninjauan_proposal.statusPenugasan = 'Belum Ditinjau' THEN 0 ELSE 1 END", 'ASC', false)
+                       ->orderBy('peninjauan_proposal.idPeninjauan', 'DESC')
+                       ->findAll();
     }
 
     /**
-     * Detail 1 peninjauan lengkap (untuk Dosen Peninjau maupun cetak/detail Surat Revisi)
+     * Detail 1 peninjauan lengkap untuk Split-Screen Peninjau / Cetak Surat Revisi PDF.
      */
-    public function getDetailPeninjauan(int $idPeninjauan): ?array
+    public function findDetailForReview(int $idPeninjauan): ?array
     {
-        return $this->select('peninjauan_proposal.*,
-                              proposal_pkm.id_kelompok,
-                              proposal_pkm.judul_proposal,
-                              proposal_pkm.jenis_pkm,
-                              proposal_pkm.tautan_google_docs,
-                              proposal_pkm.tautan_proposal_revisi,
-                              proposal_pkm.tautan_revisi_final,
-                              proposal_pkm.status_proposal,
-                              proposal_pkm.tgl_unggah,
-                              kelompok_pkm.nama_kelompok,
-                              kelompok_pkm.nim_ketua,
-                              kelompok_pkm.tahun_periode,
-                              kelompok_pkm.id_user AS id_pembimbing,
-                              ketua.nama_lengkap AS nama_ketua,
-                              ketua.program_studi AS prodi_ketua,
-                              peninjau.nama_lengkap AS nama_peninjau,
-                              peninjau.nip AS nip_peninjau,
-                              pembimbing.nama_lengkap AS nama_pembimbing,
-                              pembimbing.nip AS nip_pembimbing')
-                    ->join('proposal_pkm', 'proposal_pkm.id_proposal = peninjauan_proposal.id_proposal')
-                    ->join('kelompok_pkm', 'kelompok_pkm.id_kelompok = proposal_pkm.id_kelompok')
-                    ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                    ->join('users AS peninjau', "peninjau.id_user = peninjauan_proposal.id_user AND peninjau.role = 'Dosen'", 'left')
-                    ->join('users AS pembimbing', 'pembimbing.id_user = kelompok_pkm.id_user', 'left')
-                    ->where('peninjauan_proposal.id_peninjauan', $idPeninjauan)
+        return $this->select("peninjauan_proposal.*,
+                              proposal_pkm.idKelompok,
+                              proposal_pkm.judulProposal,
+                              proposal_pkm.jenisPKM,
+                              proposal_pkm.tautanGoogleDocs,
+                              proposal_pkm.tautanRevisiFinal,
+                              proposal_pkm.statusProposal,
+                              proposal_pkm.tglUnggah,
+                              proposal_pkm.tglUnggahRevisi,
+                              kelompok_pkm.namaKelompok,
+                              kelompok_pkm.tahunPeriode,
+                              kelompok_pkm.idPembimbing,
+                              ketua.namaLengkap AS namaKetua,
+                              ketua.nim AS nimKetua,
+                              ketua.programStudi AS prodiKetua,
+                              pembimbing.namaLengkap AS namaPembimbing,
+                              pembimbing.nip AS nipPembimbing,
+                              peninjau.namaLengkap AS namaPeninjau,
+                              peninjau.nip AS nipPeninjau")
+                    ->join('proposal_pkm', 'proposal_pkm.idProposal = peninjauan_proposal.idProposal')
+                    ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
+                    ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                    ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
+                    ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left')
+                    ->where('peninjauan_proposal.idPeninjauan', $idPeninjauan)
                     ->first();
     }
 
     /**
-     * Daftar kelompok bimbingan & status pengesahan surat revisi milik Dosen Pembimbing (kelompok_pkm.id_user)
+     * Pengesahan TTD Surat Revisi oleh Dosen Pembimbing (filter idPembimbing).
      */
-    public function getDaftarBimbinganByPembimbing(int $idPembimbing): array
+    public function getPengesahanByPembimbing(int $idPembimbing, ?string $jenisPKM = null): array
     {
-        return \Config\Database::connect()->table('kelompok_pkm')
-            ->select('kelompok_pkm.*,
-                      ketua.nama_lengkap AS nama_ketua,
-                      ketua.program_studi AS prodi_ketua,
-                      proposal_pkm.id_proposal,
-                      proposal_pkm.judul_proposal,
-                      proposal_pkm.jenis_pkm,
-                      proposal_pkm.tautan_google_docs,
-                      proposal_pkm.tautan_revisi_final,
-                      proposal_pkm.status_proposal,
-                      proposal_pkm.tgl_unggah,
-                      peninjauan_proposal.id_peninjauan,
-                      peninjauan_proposal.catatan_administrasi,
-                      peninjauan_proposal.catatan_substansi,
-                      peninjauan_proposal.status_penugasan,
-                      peninjauan_proposal.status_surat_revisi,
-                      peninjauan_proposal.ttd_pembimbing,
-                      peninjauan_proposal.tgl_selesai_tinjau,
-                      peninjauan_proposal.tgl_ttd_pembimbing,
-                      peninjau.nama_lengkap AS nama_peninjau,
-                      peninjau.nip AS nip_peninjau')
-            ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-            ->join('proposal_pkm', 'proposal_pkm.id_kelompok = kelompok_pkm.id_kelompok', 'left')
-            ->join('peninjauan_proposal', 'peninjauan_proposal.id_proposal = proposal_pkm.id_proposal', 'left')
-            ->join('users AS peninjau', "peninjau.id_user = peninjauan_proposal.id_user AND peninjau.role = 'Dosen'", 'left')
-            ->where('kelompok_pkm.id_user', $idPembimbing)
-            ->orderBy("CASE WHEN peninjauan_proposal.status_surat_revisi = 'Menunggu TTD Pembimbing' THEN 0 WHEN peninjauan_proposal.status_surat_revisi = 'Tersedia' THEN 1 ELSE 2 END", 'ASC', false)
-            ->orderBy('kelompok_pkm.id_kelompok', 'DESC')
-            ->get()
-            ->getResultArray();
-    }
+        $builder = $this->select("peninjauan_proposal.*,
+                                  proposal_pkm.idKelompok,
+                                  proposal_pkm.judulProposal,
+                                  proposal_pkm.jenisPKM,
+                                  proposal_pkm.tautanGoogleDocs,
+                                  proposal_pkm.tautanRevisiFinal,
+                                  proposal_pkm.statusProposal,
+                                  kelompok_pkm.namaKelompok,
+                                  kelompok_pkm.tahunPeriode,
+                                  ketua.namaLengkap AS namaKetua,
+                                  ketua.nim AS nimKetua,
+                                  peninjau.namaLengkap AS namaPeninjau")
+                        ->join('proposal_pkm', 'proposal_pkm.idProposal = peninjauan_proposal.idProposal')
+                        ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
+                        ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
+                        ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left')
+                        ->where('kelompok_pkm.idPembimbing', $idPembimbing)
+                        ->where('peninjauan_proposal.ttdPeninjau IS NOT NULL', null, false);
 
-    /**
-     * Detail Surat Revisi untuk Dosen Pembimbing dengan verifikasi kepemilikan bimbingan (kelompok_pkm.id_user)
-     */
-    public function getDetailSuratRevisiForPembimbing(int $idPeninjauan, int $idPembimbing): ?array
-    {
-        return $this->select('peninjauan_proposal.*,
-                              proposal_pkm.id_kelompok,
-                              proposal_pkm.judul_proposal,
-                              proposal_pkm.jenis_pkm,
-                              proposal_pkm.tautan_google_docs,
-                              proposal_pkm.tautan_proposal_revisi,
-                              proposal_pkm.tautan_revisi_final,
-                              proposal_pkm.status_proposal,
-                              kelompok_pkm.nama_kelompok,
-                              kelompok_pkm.nim_ketua,
-                              kelompok_pkm.tahun_periode,
-                              kelompok_pkm.id_user AS id_pembimbing,
-                              ketua.nama_lengkap AS nama_ketua,
-                              ketua.program_studi AS prodi_ketua,
-                              peninjau.nama_lengkap AS nama_peninjau,
-                              peninjau.nip AS nip_peninjau,
-                              pembimbing.nama_lengkap AS nama_pembimbing,
-                              pembimbing.nip AS nip_pembimbing')
-                    ->join('proposal_pkm', 'proposal_pkm.id_proposal = peninjauan_proposal.id_proposal')
-                    ->join('kelompok_pkm', 'kelompok_pkm.id_kelompok = proposal_pkm.id_kelompok')
-                    ->join('users AS ketua', 'ketua.nim = kelompok_pkm.nim_ketua', 'left')
-                    ->join('users AS peninjau', "peninjau.id_user = peninjauan_proposal.id_user AND peninjau.role = 'Dosen'", 'left')
-                    ->join('users AS pembimbing', 'pembimbing.id_user = kelompok_pkm.id_user', 'left')
-                    ->where('peninjauan_proposal.id_peninjauan', $idPeninjauan)
-                    ->where('kelompok_pkm.id_user', $idPembimbing)
-                    ->first();
+        if ($jenisPKM !== null && $jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy("CASE
+                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Diajukan ke Pembimbing' THEN 0
+                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Terkirim ke Mahasiswa' THEN 1
+                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Ditolak Pembimbing' THEN 2
+                                    ELSE 3
+                                  END", 'ASC', false)
+                       ->orderBy('peninjauan_proposal.idPeninjauan', 'DESC')
+                       ->findAll();
     }
 }
