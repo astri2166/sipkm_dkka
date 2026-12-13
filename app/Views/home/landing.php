@@ -94,10 +94,10 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
         <img src="<?= base_url('assets/img/hero-students.jpg') ?>" alt="Mahasiswa PKM UBL" class="w-full h-72 object-cover rounded-2xl">
         <div class="absolute bottom-5 left-5 right-5 bg-[#112250]/90 backdrop-blur rounded-2xl p-4 border border-[#E0C58F]/30 flex items-center justify-between">
           <div>
-            <p class="text-xs text-[#E0C58F] font-bold">Lomba Aktif Terbuka</p>
-            <p class="text-lg font-extrabold text-white"><?= count($daftarLomba) ?> Kompetisi</p>
+            <p class="text-xs text-[#E0C58F] font-bold"><?= esc(SipkmHelper::t('hero_open_label', $lang)) ?></p>
+            <p class="text-lg font-extrabold text-white"><?= count($daftarLomba) ?> <?= esc(SipkmHelper::t('hero_competitions', $lang)) ?></p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">Siap Didaftarkan</span>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30"><?= esc(SipkmHelper::t('hero_ready_badge', $lang)) ?></span>
         </div>
       </div>
     </div>
@@ -118,7 +118,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
       <?php endif; ?>
       <input type="text" name="search" value="<?= esc($keyword) ?>" placeholder="<?= esc(SipkmHelper::t('search_lomba', $lang)) ?>"
              class="w-full md:w-72 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-[#112250] outline-none">
-      <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#112250] text-white text-sm font-bold hover:bg-[#3C507D] transition">Cari</button>
+      <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#112250] text-white text-sm font-bold hover:bg-[#3C507D] transition"><?= esc(SipkmHelper::t('search_btn', $lang)) ?></button>
     </form>
   </div>
 
@@ -142,8 +142,8 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
     <div id="lombaGridWrapper" class="flex-1 min-w-0 w-full">
       <?php if (empty($daftarLomba)): ?>
         <div class="bg-white rounded-3xl border border-slate-200 p-10 text-center">
-          <p class="text-base font-bold text-[#112250]">Belum ada informasi lomba aktif yang sesuai pencarian Anda.</p>
-          <p class="text-xs text-slate-500 mt-1">Coba kata kunci atau kategori lain.</p>
+          <p class="text-base font-bold text-[#112250]"><?= esc(SipkmHelper::t('lomba_empty_title', $lang)) ?></p>
+          <p class="text-xs text-slate-500 mt-1"><?= esc(SipkmHelper::t('lomba_empty_sub', $lang)) ?></p>
         </div>
       <?php else: ?>
         <?php if (count($daftarLomba) > 3): ?>
@@ -175,7 +175,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
                   <?= esc($lomba['kategoriLomba']) ?>
                 </span>
                 <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full <?= $sisaHari <= 7 ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white' ?> text-[11px] font-bold shadow-sm">
-                  Sisa <?= $sisaHari ?> Hari
+                  <?= $lang === 'en' ? ($sisaHari . ' ' . SipkmHelper::t('days_unit', $lang)) : (SipkmHelper::t('days_left', $lang) . ' ' . $sisaHari . ' ' . SipkmHelper::t('days_unit', $lang)) ?>
                 </span>
               </div>
 
@@ -185,8 +185,8 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
                   <p class="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed"><?= esc($parsed['ringkasan']) ?></p>
                 </div>
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span class="text-slate-500 font-medium">s.d. <?= date('d M Y', strtotime($lomba['timelineSelesai'])) ?></span>
-                  <span class="font-bold text-[#112250] group-hover:translate-x-0.5 transition">Lihat Detail &rarr;</span>
+                  <span class="text-slate-500 font-medium"><?= esc(SipkmHelper::t('until_short', $lang)) ?> <?= date('d M Y', strtotime($lomba['timelineSelesai'])) ?></span>
+                  <span class="font-bold text-[#112250] group-hover:translate-x-0.5 transition"><?= esc(SipkmHelper::t('view_detail', $lang)) ?> &rarr;</span>
                 </div>
               </div>
             </article>
@@ -208,7 +208,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
 </section>
 
 <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-  &copy; <?= date('Y') ?> Direktorat Kemahasiswaan dan Karir Alumni (DKKA) · Universitas Budi Luhur
+  &copy; <?= date('Y') ?> <?= esc(SipkmHelper::t('footer_copy', $lang)) ?>
 </footer>
 
 <script src="<?= base_url('assets/js/sipkm-ui.js') ?>"></script>
@@ -239,7 +239,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
     if (!drawer || !body) return;
 
     drawer.classList.remove('hidden');
-    body.innerHTML = '<div class="py-12 text-center text-xs text-slate-400 font-semibold">Memuat detail lomba...</div>';
+    body.innerHTML = '<div class="py-12 text-center text-xs text-slate-400 font-semibold"><?= esc(SipkmHelper::t('loading_detail', $lang)) ?></div>';
 
     document.querySelectorAll('[data-lomba-card]').forEach((el) => {
       el.classList.toggle('ring-2', el.dataset.lombaCard === String(idLomba));
@@ -263,7 +263,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
       html += `
         <div>
           <h3 class="text-lg font-extrabold text-[#112250] leading-snug">${escapeHtml(d.judulLomba)}</h3>
-          <p class="text-xs font-semibold text-slate-500 mt-1.5">Periode: ${escapeHtml(d.timelineMulai)} s.d. ${escapeHtml(d.timelineSelesai)}</p>
+          <p class="text-xs font-semibold text-slate-500 mt-1.5"><?= esc(SipkmHelper::t('period_label', $lang)) ?>: ${escapeHtml(d.timelineMulai)} <?= esc(SipkmHelper::t('until_short', $lang)) ?> ${escapeHtml(d.timelineSelesai)}</p>
         </div>
         <div class="bg-[#FAF8F5] rounded-2xl p-4 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">
           ${escapeHtml(d.ringkasan || d.deskripsiLomba)}
@@ -272,7 +272,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
 
       if (Array.isArray(d.syaratList) && d.syaratList.length > 0) {
         html += `<div>
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#112250] mb-2">Syarat & Ketentuan</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#112250] mb-2"><?= esc(SipkmHelper::t('requirements', $lang)) ?></h4>
           <ul class="space-y-1.5 text-xs text-slate-600">
             ${d.syaratList.map((s) => `<li class="flex items-start gap-2"><span class="text-emerald-600 font-bold mt-0.5">&#10003;</span><span>${escapeHtml(s)}</span></li>`).join('')}
           </ul>

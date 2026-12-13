@@ -1,10 +1,15 @@
-<?php use App\Libraries\SipkmHelper; ?>
+<?php
+
+use App\Libraries\SipkmHelper;
+
+$lang = SipkmHelper::getLang();
+?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= esc($lang) ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= esc($title ?? 'Masuk Portal | SIPKM-DKKA') ?></title>
+  <title><?= esc(SipkmHelper::t('login_page_title', $lang)) ?></title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="<?= base_url('assets/css/sipkm-ui.css') ?>">
@@ -14,7 +19,7 @@
 
     <!-- PANEL KIRI ARSITEKTUR UBL -->
     <div class="lg:col-span-5 relative bg-[#112250] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden">
-      <img src="<?= base_url('assets/img/ubl-gate.jpg') ?>" alt="Gerbang UBL" class="absolute inset-0 w-full h-full object-cover opacity-20">
+      <img src="<?= base_url('assets/img/ubl-gate.jpg') ?>" alt="Universitas Budi Luhur" class="absolute inset-0 w-full h-full object-cover opacity-20">
       <div class="absolute inset-0 bg-gradient-to-b from-[#112250]/90 via-[#112250]/85 to-[#3C507D]/95"></div>
 
       <div class="relative space-y-6">
@@ -30,20 +35,20 @@
 
         <div class="space-y-3 pt-4">
           <span class="inline-block px-3 py-1 rounded-full bg-white/10 border border-[#E0C58F]/30 text-[#E0C58F] text-[11px] font-bold">
-            Portal Pintu Tunggal (Single-Door Auth)
+            <?= esc(SipkmHelper::t('login_badge', $lang)) ?>
           </span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Masuk Portal PKM & Pembinaan DKKA</h1>
+          <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight"><?= esc(SipkmHelper::t('login_left_title', $lang)) ?></h1>
           <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
-            Gunakan <strong>NIM (10 digit)</strong> untuk Mahasiswa/Ketua Kelompok atau <strong>NIP (6 digit)</strong> untuk Dosen Pembimbing, Dosen Peninjau, Admin DKKA, dan Super Admin.
+            <?= SipkmHelper::t('login_left_desc', $lang) ?>
           </p>
         </div>
       </div>
 
       <div class="relative pt-8 border-t border-white/15 flex items-center justify-between text-xs text-slate-300">
-        <a href="<?= base_url('/') ?>" class="hover:text-[#E0C58F] font-semibold">&larr; Papan Informasi Lomba</a>
-        <div class="flex gap-1.5">
-          <a href="<?= base_url('lang/id') ?>" class="px-2 py-0.5 rounded bg-white/10 font-bold">ID</a>
-          <a href="<?= base_url('lang/en') ?>" class="px-2 py-0.5 rounded bg-white/10 font-bold">EN</a>
+        <a href="<?= base_url('/') ?>" class="hover:text-[#E0C58F] font-semibold">&larr; <?= esc(SipkmHelper::t('lomba_board', $lang)) ?></a>
+        <div class="inline-flex items-center gap-1 bg-white/10 p-0.5 rounded-full">
+          <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-0.5 rounded-full font-bold <?= $lang === 'id' ? 'bg-[#E0C58F] text-[#112250]' : 'text-white/80 hover:text-white' ?>">ID</a>
+          <a href="<?= base_url('lang/en') ?>" class="px-2.5 py-0.5 rounded-full font-bold <?= $lang === 'en' ? 'bg-[#E0C58F] text-[#112250]' : 'text-white/80 hover:text-white' ?>">EN</a>
         </div>
       </div>
     </div>
@@ -51,8 +56,8 @@
     <!-- PANEL KANAN FORM LOGIN -->
     <div class="lg:col-span-7 p-8 sm:p-10 lg:p-12 flex flex-col justify-center">
       <div class="mb-6">
-        <h2 class="text-2xl font-extrabold text-[#112250]">Masuk ke Akun Anda</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan nomor induk resmi dan kata sandi Anda.</p>
+        <h2 class="text-2xl font-extrabold text-[#112250]"><?= esc(SipkmHelper::t('login_form_title', $lang)) ?></h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1"><?= esc(SipkmHelper::t('login_form_sub', $lang)) ?></p>
       </div>
 
       <?php if (session()->getFlashdata('success')): ?>
@@ -72,28 +77,28 @@
 
         <div>
           <label for="identityInput" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">
-            NIM (10 Digit) atau NIP (6 Digit)
+            <?= esc(SipkmHelper::t('login_id_label', $lang)) ?>
           </label>
           <input type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="10"
                  id="identityInput" name="identity" value="<?= esc(old('identity')) ?>" required autofocus
-                 placeholder="Contoh: 2412500401 atau 100001"
+                 placeholder="<?= esc(SipkmHelper::t('login_id_placeholder', $lang)) ?>"
                  oninput="this.value = this.value.replace(/\D/g, ''); validateLoginId(this)"
                  class="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none transition">
-          <p id="loginIdHint" class="mt-1.5 text-[11px] font-semibold text-slate-400">Ketik tepat 10 digit NIM Mahasiswa atau 6 digit NIP Dosen/Admin.</p>
+          <p id="loginIdHint" class="mt-1.5 text-[11px] font-semibold text-slate-400"><?= esc(SipkmHelper::t('login_id_hint', $lang)) ?></p>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-2">
             <label for="loginPassword" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600">
-              Kata Sandi
+              <?= esc(SipkmHelper::t('password_label', $lang)) ?>
             </label>
             <a href="<?= base_url('forgot-password') ?>" class="text-xs font-bold text-[#3C507D] hover:text-[#112250] hover:underline">
-              Lupa Kata Sandi?
+              <?= esc(SipkmHelper::t('forgot_password_q', $lang)) ?>
             </a>
           </div>
           <div class="relative">
             <input type="password" id="loginPassword" name="password" required
-                   placeholder="Masukkan kata sandi Anda"
+                   placeholder="<?= esc(SipkmHelper::t('password_placeholder', $lang)) ?>"
                    class="w-full px-4 py-3 pr-12 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none transition">
             <button type="button" onclick="togglePasswordVisibility('loginPassword', this)"
                     class="absolute right-3.5 top-3 text-slate-400 hover:text-[#112250]">
@@ -103,14 +108,14 @@
         </div>
 
         <button type="submit" class="w-full py-3.5 rounded-xl bg-[#112250] text-white text-sm font-extrabold hover:bg-[#3C507D] transition shadow-lg">
-          Masuk Sekarang
+          <?= esc(SipkmHelper::t('login_submit', $lang)) ?>
         </button>
       </form>
 
       <div class="mt-7 pt-6 border-t border-slate-100 text-center">
         <p class="text-xs text-slate-500">
-          Mahasiswa baru Universitas Budi Luhur dan belum memiliki akun?
-          <a href="<?= base_url('register') ?>" class="font-extrabold text-[#112250] hover:underline ml-1">Daftar Akun Mahasiswa</a>
+          <?= esc(SipkmHelper::t('login_no_account', $lang)) ?>
+          <a href="<?= base_url('register') ?>" class="font-extrabold text-[#112250] hover:underline ml-1"><?= esc(SipkmHelper::t('register_student_cta', $lang)) ?></a>
         </p>
       </div>
     </div>
@@ -118,21 +123,27 @@
 
 <script src="<?= base_url('assets/js/sipkm-ui.js') ?>"></script>
 <script>
+  const LOGIN_MSG = {
+    nimOk: <?= json_encode(SipkmHelper::t('login_id_nim_ok', $lang)) ?>,
+    nipOk: <?= json_encode(SipkmHelper::t('login_id_nip_ok', $lang)) ?>,
+    warn: <?= json_encode(SipkmHelper::t('login_id_len_warn', $lang)) ?>,
+    hint: <?= json_encode(SipkmHelper::t('login_id_hint', $lang)) ?>,
+  };
   function validateLoginId(el) {
     const len = el.value.length;
     const hint = document.getElementById('loginIdHint');
     if (!hint) return;
     if (len === 10) {
-      hint.textContent = 'Terdeteksi format NIM Mahasiswa (10 digit).';
+      hint.textContent = LOGIN_MSG.nimOk;
       hint.className = 'mt-1.5 text-[11px] font-bold text-emerald-600';
     } else if (len === 6) {
-      hint.textContent = 'Terdeteksi format NIP Dosen / Admin / Super Admin (6 digit).';
+      hint.textContent = LOGIN_MSG.nipOk;
       hint.className = 'mt-1.5 text-[11px] font-bold text-emerald-600';
     } else if (len > 0) {
-      hint.textContent = `Jumlah digit saat ini: ${len} (harus tepat 6 digit NIP atau 10 digit NIM).`;
+      hint.textContent = LOGIN_MSG.warn.replace('{n}', String(len));
       hint.className = 'mt-1.5 text-[11px] font-semibold text-amber-600';
     } else {
-      hint.textContent = 'Ketik tepat 10 digit NIM Mahasiswa atau 6 digit NIP Dosen/Admin.';
+      hint.textContent = LOGIN_MSG.hint;
       hint.className = 'mt-1.5 text-[11px] font-semibold text-slate-400';
     }
   }

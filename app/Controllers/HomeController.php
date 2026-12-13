@@ -67,16 +67,26 @@ class HomeController extends BaseController
     }
 
     /**
-     * Pengalih bahasa dwibahasa (ID / EN) di sesi.
+     * Pengalih bahasa dwibahasa (ID / EN) tersinkronisasi di sesi & cookie persisten 30 hari.
      */
     public function setLanguage(string $lang)
     {
-        $clean = strtolower(trim($lang));
+        $clean   = strtolower(trim($lang));
+        $referer = (string) $this->request->getServer('HTTP_REFERER');
+        $target  = $referer !== '' ? $referer : base_url('/');
+
         if (in_array($clean, ['id', 'en'], true)) {
             session()->set('lang', $clean);
+            return redirect()->to($target)->setCookie([
+                'name'     => 'sipkm_lang',
+                'value'    => $clean,
+                'expire'   => 60 * 60 * 24 * 30,
+                'path'     => '/',
+                'httponly' => false,
+                'samesite' => 'Lax',
+            ]);
         }
 
-        $referer = (string) $this->request->getServer('HTTP_REFERER');
-        return redirect()->to($referer !== '' ? $referer : base_url('/'));
+        return redirect()->to($target);
     }
 }

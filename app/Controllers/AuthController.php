@@ -54,6 +54,7 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Akun Anda berstatus Nonaktif. Hubungi Administrator DKKA.');
         }
 
+        $activeLang = SipkmHelper::getLang();
         $sessionData = [
             'idUser'       => (int) $user['idUser'],
             'email'        => $user['email'],
@@ -63,6 +64,7 @@ class AuthController extends BaseController
             'nim'          => $user['nim'],
             'nip'          => $user['nip'],
             'programStudi' => $user['programStudi'],
+            'lang'         => $activeLang,
             'logged_in'    => true,
             'isLoggedIn'   => true,
         ];
@@ -308,11 +310,23 @@ class AuthController extends BaseController
     }
 
     /**
-     * Keluar & Hapus Sesi
+     * Keluar & Hapus Sesi (tetap mempertahankan preferensi bahasa ID/EN pengguna)
      */
     public function logout()
     {
+        $activeLang = SipkmHelper::getLang();
         session()->destroy();
-        return redirect()->to(base_url('login'))->with('success', 'Anda telah berhasil keluar dari portal SIPKM-DKKA.');
+        $msg = $activeLang === 'en'
+            ? 'You have successfully signed out of the SIPKM-DKKA portal.'
+            : 'Anda telah berhasil keluar dari portal SIPKM-DKKA.';
+
+        return redirect()->to(base_url('login'))->setCookie([
+            'name'     => 'sipkm_lang',
+            'value'    => $activeLang,
+            'expire'   => 60 * 60 * 24 * 30,
+            'path'     => '/',
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ])->with('success', $msg);
     }
 }
