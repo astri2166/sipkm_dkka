@@ -1,3 +1,9 @@
+<?php
+
+use App\Libraries\SipkmHelper;
+
+$lang = SipkmHelper::getLang();
+?>
 <?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
@@ -8,17 +14,19 @@
 
   <div class="space-y-2">
     <span class="px-3 py-1 rounded-full bg-[#E0C58F]/35 text-[#112250] text-[11px] font-extrabold">
-      Status Akun: Mahasiswa (Belum Berkelompok)
+      <?= esc(SipkmHelper::t('onboarding_status', $lang)) ?>
     </span>
-    <h2 class="text-xl sm:text-2xl font-extrabold text-[#112250] pt-1"><?= esc($featureTitle ?? 'Selamat Datang di SIPKM-DKKA!') ?></h2>
+    <h2 class="text-xl sm:text-2xl font-extrabold text-[#112250] pt-1">
+      <?= $lang === 'en' ? 'Welcome to Universitas Budi Luhur PKM Portal!' : esc($featureTitle ?? 'Selamat Datang di Portal PKM Universitas Budi Luhur!') ?>
+    </h2>
     <p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-lg mx-auto">
-      Akun Anda saat ini berstatus <strong>Mahasiswa</strong> dan belum tergabung ke dalam Kelompok PKM. Daftarkan kelompok Anda (3–5 orang lintas minimal 2 Program Studi, maks. 2 dari Angkatan yang sama) atau tunggu Ketua tim Anda mendaftarkan NIM Anda.
+      <?= SipkmHelper::t('onboarding_desc', $lang) ?>
     </p>
   </div>
 
   <div class="pt-2">
     <a href="<?= base_url('mahasiswa/kelompok') ?>" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#112250] text-white text-sm font-extrabold hover:bg-[#3C507D] transition shadow-lg">
-      <span>Daftarkan Kelompok Sekarang</span>
+      <span><?= esc(SipkmHelper::t('register_team', $lang)) ?></span>
       <span>&rarr;</span>
     </a>
   </div>

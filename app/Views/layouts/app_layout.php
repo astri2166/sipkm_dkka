@@ -12,48 +12,48 @@ $isSplitScreen     = $isSplitScreen ?? false;
 $isEmptyOnboarding = $isEmptyOnboarding ?? false;
 $rightSummary      = $rightSummary ?? [];
 
-$roleLabel = SipkmHelper::roleDisplayLabel($role, false);
+$roleLabel = SipkmHelper::roleDisplayLabel($role, false, $lang);
 $parts     = preg_split('/\s+/', trim($namaLengkap));
 $initials  = strtoupper(substr($parts[0] ?? 'U', 0, 1) . substr($parts[1] ?? '', 0, 1));
 
 $menuItems = match ($role) {
     'SuperAdmin' => [
-        ['label' => 'Dasbor', 'url' => 'superadmin/dashboard', 'icon' => 'home'],
-        ['label' => 'Kelola Admin', 'url' => 'superadmin/kelola-admin', 'icon' => 'shield'],
-        ['label' => 'Dosen Peninjau', 'url' => 'superadmin/dosen', 'icon' => 'users'],
-        ['label' => 'Dosen Pembimbing', 'url' => 'superadmin/kelola-pembimbing', 'icon' => 'user-check'],
-        ['label' => 'Kelompok PKM', 'url' => 'superadmin/kelompok', 'icon' => 'layers'],
-        ['label' => 'Template Penilaian', 'url' => 'superadmin/template', 'icon' => 'sliders'],
-        ['label' => 'Proposal PKM', 'url' => 'superadmin/proposal', 'icon' => 'file-text'],
-        ['label' => 'Informasi Lomba', 'url' => 'superadmin/lomba', 'icon' => 'award'],
-        ['label' => 'Laporan DKKA', 'url' => 'superadmin/laporan', 'icon' => 'printer'],
+        ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'superadmin/dashboard', 'icon' => 'home'],
+        ['label' => SipkmHelper::t('menu_kelola_admin', $lang), 'url' => 'superadmin/kelola-admin', 'icon' => 'shield'],
+        ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'superadmin/dosen', 'icon' => 'users'],
+        ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'superadmin/kelola-pembimbing', 'icon' => 'user-check'],
+        ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'superadmin/kelompok', 'icon' => 'layers'],
+        ['label' => SipkmHelper::t('menu_template', $lang), 'url' => 'superadmin/template', 'icon' => 'sliders'],
+        ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'superadmin/proposal', 'icon' => 'file-text'],
+        ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'superadmin/lomba', 'icon' => 'award'],
+        ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'superadmin/laporan', 'icon' => 'printer'],
     ],
     'Admin' => [
-        ['label' => 'Dasbor', 'url' => 'admin/dashboard', 'icon' => 'home'],
-        ['label' => 'Dosen Peninjau', 'url' => 'admin/dosen', 'icon' => 'users'],
-        ['label' => 'Dosen Pembimbing', 'url' => 'admin/pembimbing', 'icon' => 'user-check'],
-        ['label' => 'Kelompok PKM', 'url' => 'admin/kelompok', 'icon' => 'layers'],
-        ['label' => 'Template Penilaian', 'url' => 'admin/template', 'icon' => 'sliders'],
-        ['label' => 'Proposal PKM', 'url' => 'admin/proposal', 'icon' => 'file-text'],
-        ['label' => 'Informasi Lomba', 'url' => 'admin/lomba', 'icon' => 'award'],
-        ['label' => 'Laporan DKKA', 'url' => 'admin/laporan', 'icon' => 'printer'],
+        ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'admin/dashboard', 'icon' => 'home'],
+        ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'admin/dosen', 'icon' => 'users'],
+        ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'admin/pembimbing', 'icon' => 'user-check'],
+        ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'admin/kelompok', 'icon' => 'layers'],
+        ['label' => SipkmHelper::t('menu_template', $lang), 'url' => 'admin/template', 'icon' => 'sliders'],
+        ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'admin/proposal', 'icon' => 'file-text'],
+        ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'admin/lomba', 'icon' => 'award'],
+        ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'admin/laporan', 'icon' => 'printer'],
     ],
     'Dosen' => [
-        ['label' => 'Dasbor', 'url' => 'dosen/dashboard', 'icon' => 'home'],
-        ['label' => 'Peninjauan Proposal', 'url' => 'dosen/peninjauan', 'icon' => 'file-check'],
+        ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'dosen/dashboard', 'icon' => 'home'],
+        ['label' => SipkmHelper::t('menu_review_prop', $lang), 'url' => 'dosen/peninjauan', 'icon' => 'file-check'],
     ],
     'Pembimbing' => [
-        ['label' => 'Dasbor', 'url' => 'pembimbing/dashboard', 'icon' => 'home'],
-        ['label' => 'Logbook Bimbingan', 'url' => 'pembimbing/bimbingan', 'icon' => 'book-open'],
-        ['label' => 'Pengesahan TTD Surat', 'url' => 'pembimbing/pengesahan', 'icon' => 'pen-tool'],
+        ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'pembimbing/dashboard', 'icon' => 'home'],
+        ['label' => SipkmHelper::t('menu_logbook', $lang), 'url' => 'pembimbing/bimbingan', 'icon' => 'book-open'],
+        ['label' => SipkmHelper::t('menu_pengesahan', $lang), 'url' => 'pembimbing/pengesahan', 'icon' => 'pen-tool'],
     ],
     default => [
-        ['label' => 'Dasbor', 'url' => 'mahasiswa/dashboard', 'icon' => 'home'],
-        ['label' => 'Data Kelompok', 'url' => 'mahasiswa/kelompok', 'icon' => 'users'],
-        ['label' => 'Catatan Bimbingan', 'url' => 'mahasiswa/bimbingan', 'icon' => 'book-open'],
-        ['label' => 'Proposal Awal', 'url' => 'mahasiswa/proposal', 'icon' => 'file-text'],
-        ['label' => 'Surat & Revisi Final', 'url' => 'mahasiswa/revisi', 'icon' => 'file-check'],
-        ['label' => 'Pelacakan 2 Jalur', 'url' => 'mahasiswa/tracking', 'icon' => 'activity'],
+        ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'mahasiswa/dashboard', 'icon' => 'home'],
+        ['label' => SipkmHelper::t('menu_data_kelompok', $lang), 'url' => 'mahasiswa/kelompok', 'icon' => 'users'],
+        ['label' => SipkmHelper::t('menu_bimbingan', $lang), 'url' => 'mahasiswa/bimbingan', 'icon' => 'book-open'],
+        ['label' => SipkmHelper::t('menu_proposal_awal', $lang), 'url' => 'mahasiswa/proposal', 'icon' => 'file-text'],
+        ['label' => SipkmHelper::t('menu_surat_revisi', $lang), 'url' => 'mahasiswa/revisi', 'icon' => 'file-check'],
+        ['label' => SipkmHelper::t('menu_tracking', $lang), 'url' => 'mahasiswa/tracking', 'icon' => 'activity'],
     ],
 };
 
@@ -147,11 +147,11 @@ function renderSidebarIcon(string $name): string
     <div class="p-3 border-t border-white/10 space-y-1">
       <a href="<?= base_url('/') ?>" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition">
         <?= renderSidebarIcon('award') ?>
-        <span>Papan Informasi Lomba</span>
+        <span><?= esc(SipkmHelper::t('lomba_board', $lang)) ?></span>
       </a>
       <a href="<?= base_url('logout') ?>" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition">
         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span>Keluar</span>
+        <span><?= esc(SipkmHelper::t('logout', $lang)) ?></span>
       </a>
     </div>
   </aside>
@@ -181,9 +181,9 @@ function renderSidebarIcon(string $name): string
         </div>
 
         <!-- Tombol Ubah Kata Sandi -->
-        <button type="button" onclick="document.getElementById('modalUbahSandi').classList.remove('hidden')" title="Ubah Kata Sandi" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#112250] transition">
+        <button type="button" onclick="document.getElementById('modalUbahSandi').classList.remove('hidden')" title="<?= esc(SipkmHelper::t('change_pw_title', $lang)) ?>" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-[#112250] transition">
           <svg class="w-3.5 h-3.5 text-[#3C507D]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Kata Sandi</span>
+          <span><?= esc(SipkmHelper::t('change_pw_btn', $lang)) ?></span>
         </button>
 
         <!-- Badge Pengguna & Role -->
@@ -235,7 +235,7 @@ function renderSidebarIcon(string $name): string
           <?php if ($isEmptyOnboarding): ?>
             <!-- Aturan Prompt 4: Panel kanan hanya menampilkan judul "Pelacakan Progres Tim" dengan isi kosong -->
             <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs min-h-[220px]">
-              <h2 class="text-sm font-extrabold text-[#112250] pb-3 border-b border-slate-100">Pelacakan Progres Tim</h2>
+              <h2 class="text-sm font-extrabold text-[#112250] pb-3 border-b border-slate-100"><?= esc(SipkmHelper::t('team_tracking', $lang)) ?></h2>
             </div>
           <?php else: ?>
             <?= $this->renderSection('right_panel') ?>
@@ -267,13 +267,13 @@ function renderSidebarIcon(string $name): string
 <div id="modalUbahSandi" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 backdrop-blur-xs p-4 flex">
   <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-      <h3 class="text-base font-extrabold text-[#112250]">Ubah Kata Sandi</h3>
+      <h3 class="text-base font-extrabold text-[#112250]"><?= esc(SipkmHelper::t('change_pw_title', $lang)) ?></h3>
       <button type="button" onclick="document.getElementById('modalUbahSandi').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 p-1">&times;</button>
     </div>
     <form action="<?= base_url('ubah-password') ?>" method="post" class="mt-4 space-y-4">
       <?= csrf_field() ?>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi Lama</label>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= esc(SipkmHelper::t('old_pw_label', $lang)) ?></label>
         <div class="relative">
           <input type="password" id="oldPwModal" name="password_lama" required class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#112250] outline-none">
           <button type="button" onclick="togglePasswordVisibility('oldPwModal', this)" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#112250]">
@@ -282,7 +282,7 @@ function renderSidebarIcon(string $name): string
         </div>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1.5">Kata Sandi Baru</label>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= esc(SipkmHelper::t('rp_new_pw_label', $lang)) ?></label>
         <div class="relative">
           <input type="password" id="newPwModal" name="password_baru" required class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#112250] outline-none">
           <button type="button" onclick="togglePasswordVisibility('newPwModal', this)" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#112250]">
@@ -290,15 +290,15 @@ function renderSidebarIcon(string $name): string
           </button>
         </div>
         <div class="mt-2 grid grid-cols-2 gap-1 text-[11px] text-slate-400">
-          <span id="modalpw-len"><span data-dot>○</span> Min. 8 karakter</span>
-          <span id="modalpw-upper"><span data-dot>○</span> 1 huruf kapital</span>
-          <span id="modalpw-num"><span data-dot>○</span> 1 angka (0-9)</span>
-          <span id="modalpw-sym"><span data-dot>○</span> 1 simbol khusus</span>
+          <span id="modalpw-len"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_len', $lang)) ?></span>
+          <span id="modalpw-upper"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_upper', $lang)) ?></span>
+          <span id="modalpw-num"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_num', $lang)) ?></span>
+          <span id="modalpw-sym"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_sym', $lang)) ?></span>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('modalUbahSandi').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#112250] text-white hover:bg-[#3C507D]">Simpan Kata Sandi</button>
+        <button type="button" onclick="document.getElementById('modalUbahSandi').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200"><?= esc(SipkmHelper::t('cancel_btn', $lang)) ?></button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#112250] text-white hover:bg-[#3C507D]"><?= esc(SipkmHelper::t('save_pw_btn', $lang)) ?></button>
       </div>
     </form>
   </div>

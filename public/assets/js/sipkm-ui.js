@@ -279,13 +279,104 @@
    */
   window.buildQrCodeHtml = function (url) {
     if (!url) return '';
+    const isEn = (document.documentElement.lang || '').toLowerCase() === 'en';
+    const caption = isEn ? 'Scan QR Code to open link' : 'Pindai QR untuk membuka tautan';
     const encoded = encodeURIComponent(url);
     return `<div class="inline-flex flex-col items-center p-3 bg-white border border-slate-200 rounded-2xl shadow-sm">
       <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&color=112250&data=${encoded}"
-           alt="QR Code Pendaftaran"
+           alt="QR Code"
            class="w-36 h-36 rounded-lg object-contain bg-white"
            onerror="this.replaceWith(document.createTextNode('${url.replace(/'/g, '')}'))" />
-      <span class="mt-2 text-[11px] font-semibold text-slate-500">Pindai QR untuk membuka tautan</span>
+      <span class="mt-2 text-[11px] font-semibold text-slate-500">${caption}</span>
     </div>`;
   };
+
+  /**
+   * Sinkronisasi otomatis label antarmuka dasbor & operasional saat <html lang="en"> aktif.
+   */
+  const EN_UI_MAP = [
+    ['Dasbor Super Admin DKKA', 'DKKA Super Admin Dashboard'],
+    ['Dasbor Operasional Admin DKKA', 'DKKA Admin Operations Dashboard'],
+    ['Dasbor Mahasiswa PKM', 'Student PKM Dashboard'],
+    ['Dasbor Dosen Pembimbing PKM', 'Advisor Lecturer Dashboard'],
+    ['Dasbor Dosen Peninjau Proposal PKM', 'Reviewer Lecturer Dashboard'],
+    ['Dasbor Tim:', 'Team Dashboard:'],
+    ['Daftarkan Kelompok PKM Baru', 'Register New PKM Team'],
+    ['Form Pembentukan Kelompok PKM', 'PKM Team Registration Form'],
+    ['Profil & Komposisi Kelompok PKM', 'PKM Team Profile & Composition'],
+    ['Catatan Bimbingan & Pengajuan TTD Pembimbing', 'Mentoring Logbook & Advisor Signature Request'],
+    ['Pengajuan Proposal Awal PKM', 'Initial PKM Proposal Submission'],
+    ['Surat Hasil Revisi & Folder Drive Revisi Final', 'Revision Letter & Final Drive Folder'],
+    ['Pelacakan Progres 2 Jalur', '2-Track Progress Tracking'],
+    ['Kelola Akun Admin DKKA', 'Manage DKKA Admin Accounts'],
+    ['Kelola Akun Dosen Peninjau', 'Manage Reviewer Lecturers'],
+    ['Kelola Akun Dosen Pembimbing', 'Manage Advisor Lecturers'],
+    ['Kelola Kelompok & Komposisi Anggota PKM', 'Manage PKM Teams & Members'],
+    ['Kelola Template Penilaian PKM', 'Manage PKM Evaluation Templates'],
+    ['Kelola Proposal PKM (2 Tahap)', 'Manage PKM Proposals (2 Stages)'],
+    ['Kelola Papan Informasi Lomba', 'Manage Competition Board'],
+    ['Laporan Rekapitulasi Proposal & Kelayakan PKM', 'PKM Proposal & Eligibility Recap Report'],
+    ['Daftar Kelompok & Logbook Bimbingan', 'Teams & Mentoring Logbook'],
+    ['Pengesahan TTD Digital Surat Revisi', 'Revision Letter Digital Signature Approval'],
+    ['Daftar Tugas Peninjauan Proposal PKM', 'Assigned PKM Proposal Reviews'],
+    ['Ringkasan Master Sistem', 'System Master Summary'],
+    ['Antrean Tugas Admin DKKA', 'DKKA Admin Task Queue'],
+    ['Distribusi Status Proposal PKM', 'PKM Proposal Status Distribution'],
+    ['Sebaran Skema PKM Aktif', 'Active PKM Scheme Distribution'],
+    ['Grafik Status Proposal PKM', 'PKM Proposal Status Chart'],
+    ['Proposal per Jenis PKM', 'Proposals by PKM Scheme'],
+    ['Kendali Master & Operasional', 'Master & Operational Controls'],
+    ['Buka Pelacakan 2 Jalur', 'Open 2-Track Tracking'],
+    ['Pelacakan Progres Tim', 'Team Progress Tracking'],
+    ['Validasi Komposisi Tim (Live)', 'Live Team Composition Validator'],
+    ['Daftarkan & Kunci Kelompok PKM', 'Register & Lock PKM Team'],
+    ['Nama Kelompok / Tim', 'Team / Group Name'],
+    ['Tahun Periode', 'Period Year'],
+    ['Pilih Dosen Pembimbing (Tersedia Kuota)', 'Select Advisor Lecturer (Available Quota)'],
+    ['Ketua Kelompok', 'Team Leader'],
+    ['Anggota Kelompok', 'Team Members'],
+    ['Dosen Pembimbing', 'Advisor Lecturer'],
+    ['Dosen Peninjau', 'Reviewer Lecturer'],
+    ['Logbook Bimbingan', 'Mentoring Logbook'],
+    ['Proposal Awal', 'Initial Proposal'],
+    ['Surat & Revisi Final', 'Revision Letter & Final'],
+    ['Menunggu Plotting', 'Awaiting Plotting'],
+    ['Revisi Final Masuk', 'Final Revisions Submitted'],
+    ['Kelompok PKM', 'PKM Teams'],
+    ['Total Proposal PKM', 'Total PKM Proposals'],
+    ['Kuota Bimbingan', 'Mentoring Quota'],
+    ['Menunggu Review', 'Awaiting Review'],
+    ['Perlu Perbaikan', 'Needs Revision'],
+    ['Disetujui', 'Approved'],
+    ['Belum Ditinjau', 'Pending Review'],
+    ['Simpan', 'Save'],
+    ['Batal', 'Cancel'],
+    ['Cari', 'Search'],
+  ];
+
+  function applyEnglishUiSync() {
+    if ((document.documentElement.lang || '').toLowerCase() !== 'en') return;
+    if (document.body && document.body.dataset.enSynced === '1') return;
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement ? node.parentElement.tagName : '';
+      if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'CODE') continue;
+      let txt = node.nodeValue;
+      if (!txt || !txt.trim()) continue;
+      let changed = false;
+      for (const [idStr, enStr] of EN_UI_MAP) {
+        if (txt.includes(idStr)) {
+          txt = txt.split(idStr).join(enStr);
+          changed = true;
+        }
+      }
+      if (changed) node.nodeValue = txt;
+    }
+
+    if (document.body) document.body.dataset.enSynced = '1';
+  }
+
+  document.addEventListener('DOMContentLoaded', applyEnglishUiSync);
 })(window);
