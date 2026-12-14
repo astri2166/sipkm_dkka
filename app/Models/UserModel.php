@@ -48,7 +48,8 @@ class UserModel extends Model
     ];
 
     /**
-     * Login Pintu Tunggal strictly menggunakan NIM (10 digit) atau NIP (6 digit).
+     * Login Pintu Tunggal strictly menggunakan NIM (10 digit) atau NIP (6 digit)
+     * dengan Native Prepared Statement (placeholder `?`, data dikirim terpisah dari SQL).
      */
     public function findByLoginIdentity(string $identity): ?array
     {
@@ -58,18 +59,31 @@ class UserModel extends Model
         }
 
         if (strlen($clean) === 10) {
-            return $this->where('nim', $clean)->first();
+            $column = 'nim';
+        } elseif (strlen($clean) === 6) {
+            $column = 'nip';
+        } else {
+            return null;
         }
 
-        if (strlen($clean) === 6) {
-            return $this->where('nip', $clean)->first();
+        $pQuery = $this->db->prepare(static function ($db) use ($column) {
+            $sql = "SELECT * FROM `user` WHERE `{$column}` = ? LIMIT 1";
+            return (new \CodeIgniter\Database\Query($db))->setQuery($sql);
+        });
+
+        try {
+            $result = $pQuery->execute($clean);
+            $row    = $result ? $result->getRowArray() : null;
+        } finally {
+            $pQuery->close();
         }
 
-        return null;
+        return is_array($row) ? $row : null;
     }
 
     /**
-     * Pencarian akun untuk Lupa Kata Sandi berdasarkan Email, NIM, atau NIP.
+     * Pencarian akun untuk Lupa Kata Sandi berdasarkan Email, NIM, atau NIP
+     * menggunakan Native Prepared Statement (placeholder `?`).
      */
     public function findByResetIdentifier(string $identifier): ?array
     {
@@ -78,12 +92,19 @@ class UserModel extends Model
             return null;
         }
 
-        return $this->groupStart()
-                    ->where('email', $val)
-                    ->orWhere('nim', $val)
-                    ->orWhere('nip', $val)
-                    ->groupEnd()
-                    ->first();
+        $pQuery = $this->db->prepare(static function ($db) {
+            $sql = 'SELECT * FROM `user` WHERE `email` = ? OR `nim` = ? OR `nip` = ? LIMIT 1';
+            return (new \CodeIgniter\Database\Query($db))->setQuery($sql);
+        });
+
+        try {
+            $result = $pQuery->execute($val, $val, $val);
+            $row    = $result ? $result->getRowArray() : null;
+        } finally {
+            $pQuery->close();
+        }
+
+        return is_array($row) ? $row : null;
     }
 
     public function findByUserId(int $idUser): ?array
