@@ -542,12 +542,18 @@ class MahasiswaController extends BaseController
             return $this->response->setJSON(['ok' => false, 'message' => 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.']);
         }
 
+        if (! function_exists('curl_init')) {
+            return $this->response->setJSON(['ok' => true, 'message' => 'Format tautan Google Drive valid.']);
+        }
+
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_TIMEOUT        => 6,
+            CURLOPT_TIMEOUT        => 8,
             CURLOPT_NOBODY         => false,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => 0,
             CURLOPT_USERAGENT      => 'Mozilla/5.0 SIPKM-DKKA-Verifier',
         ]);
         $body    = (string) curl_exec($ch);
@@ -559,12 +565,36 @@ class MahasiswaController extends BaseController
             return $this->response->setJSON(['ok' => true, 'message' => 'Format tautan Google valid (koneksi pengecekan luar tidak terjangkau dari jaringan lokal).']);
         }
 
-        $needsLogin = str_contains($finalUrl, 'accounts.google.com') || str_contains($body, 'ServiceLogin');
-        if ($needsLogin || $code === 401 || $code === 403) {
-            return $this->response->setJSON(['ok' => false, 'message' => 'Peringatan: Tautan masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".']);
+        $redirectedToLogin = str_contains($finalUrl, 'accounts.google.com');
+        $titleIsLogin      = (bool) preg_match('/<title[^>]*>[^<]*(Sign-in|Masuk|You need access|Perlu akses)[^<]*<\/title>/i', $body);
+
+        if ($redirectedToLogin || $titleIsLogin || $code === 401 || $code === 403) {
+            return $this->response->setJSON([
+                'ok'      => false,
+                'message' => 'Peringatan: Tautan masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+            ]);
         }
 
-        return $this->response->setJSON(['ok' => true, 'message' => 'Tautan dapat diakses publik (Viewer terbuka).']);
+        if ($code === 404) {
+            return $this->response->setJSON([
+                'ok'      => false,
+                'message' => 'File atau folder Google Drive tidak ditemukan (404). Pastikan tautan yang disalin sudah benar.',
+            ]);
+        }
+
+        $docTitle = '';
+        if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $body, $m)) {
+            $clean = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES, 'UTF-8'));
+            $clean = preg_replace('/\s*-\s*Google Drive$/i', '', $clean);
+            if ($clean !== '' && ! str_contains(strtolower($clean), 'google drive')) {
+                $docTitle = ' (' . $clean . ')';
+            }
+        }
+
+        return $this->response->setJSON([
+            'ok'      => true,
+            'message' => '✓ Tautan Google Drive terbuka untuk publik / semua orang' . $docTitle . '.',
+        ]);
     }
 
     // =========================================================================

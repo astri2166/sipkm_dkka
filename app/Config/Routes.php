@@ -210,7 +210,7 @@ $routes->group('mahasiswa', ['filter' => 'role:Ketua,Member'], static function (
     // Proposal Awal
     $routes->get('proposal', 'MahasiswaController::proposal');
     $routes->post('proposal/simpan', 'MahasiswaController::kirimProposal');
-    $routes->post('proposal/cek-akses-drive', 'MahasiswaController::cekAksesDrive');
+    $routes->match(['get', 'post'], 'proposal/cek-akses-drive', 'MahasiswaController::cekAksesDrive');
 
     // Surat & Revisi Final (Preview resmi + Cetak PDF + Folder Drive Final + Pengumuman Kelayakan)
     $routes->get('revisi', 'MahasiswaController::revisi');

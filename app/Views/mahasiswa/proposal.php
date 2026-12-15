@@ -81,21 +81,27 @@ $editable  = $isKetua && (! $prop || $prop['statusProposal'] === 'Diunggah');
 <?= $this->section('scripts') ?>
 <script>
   async function cekAksesGoogleDrive() {
-    const url = document.getElementById('propDriveUrl')?.value || '';
+    const url = (document.getElementById('propDriveUrl')?.value || '').trim();
     const msg = document.getElementById('driveCheckMsg');
     if (!msg) return;
+    if (!url) {
+      msg.textContent = 'Masukkan tautan Google Drive terlebih dahulu.';
+      msg.className = 'mt-1.5 text-xs font-bold text-rose-600';
+      return;
+    }
     msg.textContent = 'Memeriksa keterbukaan hak akses tautan...';
     msg.className = 'mt-1.5 text-xs font-semibold text-slate-500';
     try {
-      const fd = new FormData();
-      fd.append('url', url);
-      fd.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
-      const res = await fetch('<?= base_url('mahasiswa/proposal/cek-akses-drive') ?>', { method: 'POST', body: fd });
+      const endpoint = '<?= base_url('mahasiswa/proposal/cek-akses-drive') ?>?url=' + encodeURIComponent(url);
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      });
       const data = await res.json();
       msg.textContent = data.message || '';
       msg.className = data.ok ? 'mt-1.5 text-xs font-bold text-emerald-600' : 'mt-1.5 text-xs font-bold text-rose-600';
     } catch (e) {
-      msg.textContent = 'Gagal melakukan pengecekan koneksi.';
+      msg.textContent = 'Gagal melakukan pengecekan koneksi. Pastikan server aktif lalu coba lagi.';
       msg.className = 'mt-1.5 text-xs font-bold text-rose-600';
     }
   }
