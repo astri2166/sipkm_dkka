@@ -486,7 +486,7 @@ class MahasiswaController extends BaseController
         return view('mahasiswa/proposal', [
             'title'          => 'Proposal Awal | SIPKM-DKKA',
             'pageHeading'    => 'Pengajuan Proposal Awal PKM',
-            'pageSubheading' => 'Pastikan tautan Google Docs telah dibuka akses Lihat (Viewer) untuk Peninjau & Admin DKKA',
+            'pageSubheading' => 'Pastikan tautan Google Drive telah dibuka akses untuk semua orang (Siapa saja yang memiliki link → Pelihat / Viewer)',
             'ctx'            => $ctx,
             'pkmList'        => $this->templateModel->getAvailableJenisPkm(),
         ]);
@@ -504,8 +504,8 @@ class MahasiswaController extends BaseController
         $tautan  = trim((string) $this->request->getPost('tautanGoogleDocs'));
         $pkmList = $this->templateModel->getAvailableJenisPkm();
 
-        if ($judul === '' || ! in_array($jenis, $pkmList, true) || ! $this->isValidGoogleUrl($tautan, false)) {
-            return redirect()->back()->withInput()->with('error', 'Judul proposal, Skema PKM valid, dan tautan Google Docs wajib diisi.');
+        if ($judul === '' || ! in_array($jenis, $pkmList, true) || ! $this->isValidGoogleUrl($tautan, true)) {
+            return redirect()->back()->withInput()->with('error', 'Judul proposal, Skema PKM valid, dan tautan Google Drive (https://drive.google.com/...) wajib diisi.');
         }
 
         $existing = $ctx['proposal'];
@@ -538,8 +538,8 @@ class MahasiswaController extends BaseController
     public function cekAksesDrive()
     {
         $url = trim((string) ($this->request->getPost('url') ?? $this->request->getGet('url') ?? ''));
-        if (! $this->isValidGoogleUrl($url, false)) {
-            return $this->response->setJSON(['ok' => false, 'message' => 'Format URL harus diawali https://docs.google.com/ atau https://drive.google.com/.']);
+        if (! $this->isValidGoogleUrl($url, true)) {
+            return $this->response->setJSON(['ok' => false, 'message' => 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.']);
         }
 
         $ch = curl_init($url);
