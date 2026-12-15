@@ -12,14 +12,14 @@
     <div class="p-10 text-center text-xs font-semibold text-slate-500">Belum ada kelompok PKM terdaftar.</div>
   <?php else: ?>
     <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
+      <table class="w-full min-w-[820px] text-left border-collapse">
         <thead>
           <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-            <th class="py-3.5 px-5">Kelompok & Periode</th>
+            <th class="py-3.5 px-5 whitespace-nowrap">Kelompok & Periode</th>
             <th class="py-3.5 px-5">Ketua & Anggota</th>
-            <th class="py-3.5 px-5">Dosen Pembimbing</th>
-            <th class="py-3.5 px-5">Proposal</th>
-            <th class="py-3.5 px-5 text-right">Kelola</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Dosen Pembimbing</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Proposal</th>
+            <th class="py-3.5 px-5 text-right whitespace-nowrap">Kelola</th>
           </tr>
         </thead>
         <tbody id="tbodyKelompok" class="divide-y divide-slate-100 text-xs sm:text-sm">
@@ -33,41 +33,48 @@
             ];
           ?>
             <tr data-row class="hover:bg-slate-50/70 transition">
-              <td class="py-4 px-5 align-top">
-                <p class="font-extrabold text-[#112250]"><?= esc($kel['namaKelompok']) ?></p>
-                <p class="text-[11px] font-semibold text-slate-500 mt-0.5">Periode <?= esc($kel['tahunPeriode']) ?> · <?= (int) $kel['jumlahAnggota'] ?>/5 Orang (<?= (int) $kel['jumlahProdi'] ?> Prodi)</p>
+              <td class="py-4 px-5 align-middle whitespace-nowrap">
+                <p class="font-extrabold text-[#112250] leading-snug"><?= esc($kel['namaKelompok']) ?></p>
+                <div class="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                  <span class="px-2 py-0.5 rounded-md bg-[#F3EFEA] text-[#112250] font-bold"><?= esc($kel['tahunPeriode']) ?></span>
+                  <span><?= (int) $kel['jumlahAnggota'] ?>/5 Orang · <?= (int) $kel['jumlahProdi'] ?> Prodi</span>
+                </div>
               </td>
-              <td class="py-4 px-5 align-top space-y-1">
-                <?php foreach ($kel['anggotaList'] as $a): ?>
-                  <div class="flex items-center gap-1.5 text-xs">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $a['role'] === 'Ketua' ? 'bg-[#112250] text-[#E0C58F]' : 'bg-slate-100 text-slate-600' ?>">
-                      <?= $a['role'] === 'Ketua' ? 'Ketua' : 'Anggota' ?>
-                    </span>
-                    <span class="font-semibold text-slate-700"><?= esc($a['namaLengkap']) ?></span>
-                    <span class="text-[11px] text-slate-400 font-mono">(<?= esc($a['nim']) ?>)</span>
-                  </div>
-                <?php endforeach; ?>
+              <td class="py-4 px-5 align-middle">
+                <div class="space-y-1.5">
+                  <?php foreach ($kel['anggotaList'] as $a): ?>
+                    <div class="flex items-center gap-2 text-xs whitespace-nowrap">
+                      <span class="w-16 text-center shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold <?= $a['role'] === 'Ketua' ? 'bg-[#112250] text-[#E0C58F]' : 'bg-slate-100 text-slate-600' ?>">
+                        <?= $a['role'] === 'Ketua' ? 'Ketua' : 'Anggota' ?>
+                      </span>
+                      <span class="font-bold text-slate-700"><?= esc($a['namaLengkap']) ?></span>
+                      <span class="text-[11px] text-slate-400 font-mono">(<?= esc($a['nim']) ?>)</span>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
               </td>
-              <td class="py-4 px-5 align-top text-xs">
-                <p class="font-bold text-slate-800"><?= esc($kel['namaPembimbing'] ?? '-') ?></p>
-                <p class="text-[11px] text-slate-400 font-mono">NIP <?= esc($kel['nipPembimbing'] ?? '-') ?></p>
+              <td class="py-4 px-4 align-middle whitespace-nowrap text-xs">
+                <p class="font-bold text-[#112250]"><?= esc($kel['namaPembimbing'] ?? '-') ?></p>
+                <p class="text-[11px] text-slate-400 font-mono mt-0.5">NIP <?= esc($kel['nipPembimbing'] ?? '-') ?></p>
               </td>
-              <td class="py-4 px-5 align-top text-xs">
+              <td class="py-4 px-4 align-middle whitespace-nowrap text-xs">
                 <?php if (! empty($kel['idProposal'])): ?>
-                  <span class="px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] font-bold text-[11px]"><?= esc($kel['jenisPKM']) ?></span>
-                  <p class="font-semibold text-slate-600 mt-1"><?= esc($kel['statusProposal']) ?></p>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] font-extrabold text-[11px] whitespace-nowrap">
+                    <?= esc($kel['jenisPKM']) ?>
+                  </span>
+                  <p class="font-semibold text-slate-600 mt-1 text-[11px]"><?= esc($kel['statusProposal']) ?></p>
                 <?php else: ?>
-                  <span class="text-slate-400 italic">Belum mengajukan proposal</span>
+                  <span class="text-slate-400 italic text-[11px]">Belum mengajukan</span>
                 <?php endif; ?>
               </td>
-              <td class="py-4 px-5 align-top text-right">
+              <td class="py-4 px-5 align-middle text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
-                  <button type="button" onclick='openKelompokEditModal(<?= json_encode($payload) ?>)' class="px-3 py-1.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">
+                  <button type="button" onclick='openKelompokEditModal(<?= json_encode($payload) ?>)' class="px-3.5 py-2 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] whitespace-nowrap transition">
                     Kelola Tim
                   </button>
-                  <form action="<?= base_url($panelPrefix . '/kelompok/hapus/' . (int) $kel['idKelompok']) ?>" method="post" onsubmit="return confirm('Bubarkan kelompok ini? Seluruh anggota akan dilepas dan bisa mendaftar kembali.')">
+                  <form action="<?= base_url($panelPrefix . '/kelompok/hapus/' . (int) $kel['idKelompok']) ?>" method="post" onsubmit="return confirm('Bubarkan kelompok ini? Seluruh anggota akan dilepas dan bisa mendaftar kembali.')" class="inline">
                     <?= csrf_field() ?>
-                    <button type="submit" title="Bubarkan Kelompok" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">
+                    <button type="submit" title="Bubarkan Kelompok" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     </button>
                   </form>
