@@ -53,6 +53,27 @@ $buildTemplateMenu = static function (string $prefix, string $lang, array $pkmSc
     ];
 };
 
+$buildProposalMenu = static function (string $prefix, string $lang): array {
+    return [
+        'label'    => SipkmHelper::t('menu_proposal', $lang),
+        'url'      => $prefix . '/proposal',
+        'icon'     => 'file-text',
+        'id'       => 'sub-' . $prefix . '-proposal',
+        'children' => [
+            [
+                'label' => $lang === 'en' ? 'Initial Proposal & Plotting' : 'Proposal Awal & Plotting',
+                'url'   => $prefix . '/proposal?tab=tab1',
+                'tab'   => 'tab1',
+            ],
+            [
+                'label' => $lang === 'en' ? 'Final Revision & Eligibility' : 'Revisi Final & Kelayakan',
+                'url'   => $prefix . '/proposal?tab=tab2',
+                'tab'   => 'tab2',
+            ],
+        ],
+    ];
+};
+
 $menuItems = match ($role) {
     'SuperAdmin' => [
         ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'superadmin/dashboard', 'icon' => 'home'],
@@ -61,7 +82,7 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'superadmin/kelola-pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'superadmin/kelompok', 'icon' => 'layers'],
         $buildTemplateMenu('superadmin', $lang, $sidebarPkmSchemes),
-        ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'superadmin/proposal', 'icon' => 'file-text'],
+        $buildProposalMenu('superadmin', $lang),
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'superadmin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'superadmin/laporan', 'icon' => 'printer'],
     ],
@@ -71,7 +92,7 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'admin/pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'admin/kelompok', 'icon' => 'layers'],
         $buildTemplateMenu('admin', $lang, $sidebarPkmSchemes),
-        ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'admin/proposal', 'icon' => 'file-text'],
+        $buildProposalMenu('admin', $lang),
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'admin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'admin/laporan', 'icon' => 'printer'],
     ],
@@ -168,8 +189,9 @@ function renderSidebarIcon(string $name): string
     <!-- Menu Navigasi Utama -->
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       <?php
-        $currentTabQuery = strtolower(trim((string) ($_GET['tab'] ?? 'administrasi')));
-        $currentPkmQuery = strtoupper(trim((string) ($_GET['pkm'] ?? ($sidebarPkmSchemes[0] ?? 'PKM-RE'))));
+        $defaultTabForUri = str_contains($uriPath, '/proposal') ? 'tab1' : 'administrasi';
+        $currentTabQuery  = strtolower(trim((string) ($_GET['tab'] ?? $defaultTabForUri)));
+        $currentPkmQuery  = strtoupper(trim((string) ($_GET['pkm'] ?? ($sidebarPkmSchemes[0] ?? 'PKM-RE'))));
       ?>
       <?php foreach ($menuItems as $item):
         $isActive    = str_starts_with($uriPath, $item['url']);
