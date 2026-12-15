@@ -111,7 +111,9 @@ $lang = SipkmHelper::getLang();
           <label for="regEmail" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5"><?= esc(SipkmHelper::t('reg_email_label', $lang)) ?></label>
           <input type="email" id="regEmail" name="email" value="<?= esc(old('email')) ?>" required maxlength="60"
                  placeholder="nama@student.budiluhur.ac.id"
+                 oninput="handleEmailCheck(this.value)"
                  class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+          <p id="emailFeedback" class="mt-1 text-[11px] font-semibold text-slate-500"><?= esc(SipkmHelper::t('reg_email_hint', $lang)) ?></p>
         </div>
 
         <div>
@@ -148,7 +150,41 @@ $lang = SipkmHelper::getLang();
     progress: <?= json_encode(SipkmHelper::t('reg_nim_progress', $lang)) ?>,
     valid: <?= json_encode(SipkmHelper::t('reg_nim_valid', $lang)) ?>,
     invalid: <?= json_encode(SipkmHelper::t('reg_nim_invalid', $lang)) ?>,
+    emailHint: <?= json_encode(SipkmHelper::t('reg_email_hint', $lang)) ?>,
+    emailOk: <?= json_encode(SipkmHelper::t('reg_email_ok', $lang)) ?>,
+    emailInvalid: <?= json_encode(SipkmHelper::t('reg_email_invalid', $lang)) ?>,
   };
+
+  let isNimValid = true;
+  let isEmailValid = true;
+
+  function syncRegisterBtn() {
+    const btn = document.getElementById('btnRegisterSubmit');
+    if (btn) btn.disabled = !(isNimValid && isEmailValid);
+  }
+
+  function handleEmailCheck(val) {
+    const fb = document.getElementById('emailFeedback');
+    if (!fb) return;
+    const clean = (val || '').trim();
+    if (clean === '') {
+      isEmailValid = true;
+      fb.textContent = REG_MSG.emailHint;
+      fb.className = 'mt-1 text-[11px] font-semibold text-slate-500';
+      syncRegisterBtn();
+      return;
+    }
+    if (/^[^@\s]+@student\.budiluhur\.ac\.id$/i.test(clean)) {
+      isEmailValid = true;
+      fb.textContent = REG_MSG.emailOk;
+      fb.className = 'mt-1 text-[11px] font-bold text-emerald-600';
+    } else {
+      isEmailValid = false;
+      fb.textContent = REG_MSG.emailInvalid;
+      fb.className = 'mt-1 text-[11px] font-bold text-rose-600';
+    }
+    syncRegisterBtn();
+  }
 
   bindPasswordChecklist('regPassword', 'regpw');
 
@@ -156,15 +192,16 @@ $lang = SipkmHelper::getLang();
     const prodiEl = document.getElementById('regProdi');
     const angEl = document.getElementById('regAngkatan');
     const fb = document.getElementById('nimFeedback');
-    const btn = document.getElementById('btnRegisterSubmit');
 
     if (nim.length < 10) {
+      isNimValid = true;
       prodiEl.value = '';
       angEl.value = '';
       fb.textContent = nim.length === 0
         ? REG_MSG.hint
         : REG_MSG.progress.replace('{n}', String(nim.length));
       fb.className = 'mt-1 text-[11px] font-semibold text-slate-400';
+      syncRegisterBtn();
       return;
     }
 
@@ -172,23 +209,26 @@ $lang = SipkmHelper::getLang();
     const data = await res.json();
 
     if (data.valid) {
+      isNimValid = true;
       prodiEl.value = data.programStudi;
       angEl.value = data.angkatan;
       fb.textContent = REG_MSG.valid.replace('{year}', data.angkatan).replace('{prodi}', data.programStudi);
       fb.className = 'mt-1 text-[11px] font-bold text-emerald-600';
-      btn.disabled = false;
     } else {
+      isNimValid = false;
       prodiEl.value = '';
       angEl.value = '';
       fb.textContent = REG_MSG.invalid;
       fb.className = 'mt-1 text-[11px] font-bold text-rose-600';
-      btn.disabled = true;
     }
+    syncRegisterBtn();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     const cur = document.getElementById('regNim')?.value || '';
     if (cur.length === 10) handleNimParse(cur);
+    const curEmail = document.getElementById('regEmail')?.value || '';
+    if (curEmail !== '') handleEmailCheck(curEmail);
   });
 </script>
 </body>

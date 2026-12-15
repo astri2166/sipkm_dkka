@@ -119,6 +119,13 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', (string) $parsed['error']);
         }
 
+        if (! preg_match('/^[^@\s]+@student\.budiluhur\.ac\.id$/i', $email)) {
+            $errMsg = SipkmHelper::getLang() === 'en'
+                ? 'Registration requires an official student email ending with @student.budiluhur.ac.id (not @gmail.com or other domains).'
+                : 'Surel wajib menggunakan email mahasiswa resmi berakhiran @student.budiluhur.ac.id (bukan @gmail.com atau domain lain).';
+            return redirect()->back()->withInput()->with('error', $errMsg);
+        }
+
         $pwCheck = SipkmHelper::validatePasswordStrength($password);
         if (! $pwCheck['valid']) {
             return redirect()->back()->withInput()->with('error', implode(' ', $pwCheck['errors']));
