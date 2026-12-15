@@ -23,7 +23,16 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'superadmin/dosen', 'icon' => 'users'],
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'superadmin/kelola-pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'superadmin/kelompok', 'icon' => 'layers'],
-        ['label' => SipkmHelper::t('menu_template', $lang), 'url' => 'superadmin/template', 'icon' => 'sliders'],
+        [
+            'label'    => SipkmHelper::t('menu_template', $lang),
+            'url'      => 'superadmin/template',
+            'icon'     => 'sliders',
+            'id'       => 'sub-sa-template',
+            'children' => [
+                ['label' => $lang === 'en' ? 'Administration Template' : 'Template Administrasi', 'url' => 'superadmin/template?tab=administrasi', 'tab' => 'administrasi'],
+                ['label' => $lang === 'en' ? 'Substance Template' : 'Template Substansi', 'url' => 'superadmin/template?tab=substansi', 'tab' => 'substansi'],
+            ],
+        ],
         ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'superadmin/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'superadmin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'superadmin/laporan', 'icon' => 'printer'],
@@ -33,7 +42,16 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'admin/dosen', 'icon' => 'users'],
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'admin/pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'admin/kelompok', 'icon' => 'layers'],
-        ['label' => SipkmHelper::t('menu_template', $lang), 'url' => 'admin/template', 'icon' => 'sliders'],
+        [
+            'label'    => SipkmHelper::t('menu_template', $lang),
+            'url'      => 'admin/template',
+            'icon'     => 'sliders',
+            'id'       => 'sub-adm-template',
+            'children' => [
+                ['label' => $lang === 'en' ? 'Administration Template' : 'Template Administrasi', 'url' => 'admin/template?tab=administrasi', 'tab' => 'administrasi'],
+                ['label' => $lang === 'en' ? 'Substance Template' : 'Template Substansi', 'url' => 'admin/template?tab=substansi', 'tab' => 'substansi'],
+            ],
+        ],
         ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'admin/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'admin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'admin/laporan', 'icon' => 'printer'],
@@ -130,16 +148,49 @@ function renderSidebarIcon(string $name): string
 
     <!-- Menu Navigasi Utama -->
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      <?php $currentTabQuery = strtolower(trim((string) ($_GET['tab'] ?? 'administrasi'))); ?>
       <?php foreach ($menuItems as $item):
-        $isActive = str_starts_with($uriPath, $item['url']);
-        $linkCls  = $isActive
+        $isActive    = str_starts_with($uriPath, $item['url']);
+        $hasChildren = ! empty($item['children']) && is_array($item['children']);
+        $linkCls     = $isActive
           ? 'bg-gradient-to-r from-[#3C507D] to-[#263868] text-white border-l-4 border-[#E0C58F] shadow-sm'
           : 'text-slate-300 hover:bg-white/10 hover:text-white border-l-4 border-transparent';
       ?>
-        <a href="<?= base_url($item['url']) ?>" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition <?= $linkCls ?>">
-          <?= renderSidebarIcon($item['icon']) ?>
-          <span class="truncate"><?= esc($item['label']) ?></span>
-        </a>
+        <?php if ($hasChildren):
+          $subId = (string) ($item['id'] ?? 'sub-menu');
+        ?>
+          <div class="space-y-1">
+            <button type="button" onclick="toggleSidebarSubmenu('<?= esc($subId) ?>', this)"
+                    class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition <?= $linkCls ?>">
+              <span class="flex items-center gap-3 min-w-0">
+                <?= renderSidebarIcon($item['icon']) ?>
+                <span class="truncate"><?= esc($item['label']) ?></span>
+              </span>
+              <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 <?= $isActive ? 'rotate-180' : '' ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div id="<?= esc($subId) ?>" class="<?= $isActive ? '' : 'hidden' ?> pl-4 space-y-1">
+              <?php foreach ($item['children'] as $child):
+                $childActive = $isActive && ($currentTabQuery === ($child['tab'] ?? ''));
+                $childCls    = $childActive
+                  ? 'bg-white/15 text-[#E0C58F] font-bold'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium';
+              ?>
+                <a href="<?= base_url($child['url']) ?>"
+                   class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition <?= $childCls ?>">
+                  <span class="w-1.5 h-1.5 rounded-full <?= $childActive ? 'bg-[#E0C58F]' : 'bg-slate-400' ?>"></span>
+                  <span class="truncate"><?= esc($child['label']) ?></span>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php else: ?>
+          <a href="<?= base_url($item['url']) ?>" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition <?= $linkCls ?>">
+            <?= renderSidebarIcon($item['icon']) ?>
+            <span class="truncate"><?= esc($item['label']) ?></span>
+          </a>
+        <?php endif; ?>
       <?php endforeach; ?>
     </nav>
 
@@ -317,6 +368,13 @@ function renderSidebarIcon(string $name): string
       sb.classList.add('-translate-x-full');
       bd.classList.add('hidden');
     }
+  }
+  function toggleSidebarSubmenu(subId, btn) {
+    const box = document.getElementById(subId);
+    if (!box) return;
+    box.classList.toggle('hidden');
+    const chevron = btn ? btn.querySelector('svg:last-of-type') : null;
+    if (chevron) chevron.classList.toggle('rotate-180');
   }
   bindPasswordChecklist('newPwModal', 'modalpw');
 </script>
