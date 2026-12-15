@@ -16,6 +16,43 @@ $roleLabel = SipkmHelper::roleDisplayLabel($role, false, $lang);
 $parts     = preg_split('/\s+/', trim($namaLengkap));
 $initials  = strtoupper(substr($parts[0] ?? 'U', 0, 1) . substr($parts[1] ?? '', 0, 1));
 
+$sidebarPkmSchemes = [];
+if (in_array($role, ['SuperAdmin', 'Admin'], true)) {
+    $sidebarPkmSchemes = (new \App\Models\TemplatePenilaianModel())->getAvailableJenisPkm();
+}
+
+$buildTemplateMenu = static function (string $prefix, string $lang, array $pkmSchemes): array {
+    $subChildren = [];
+    foreach ($pkmSchemes as $pkm) {
+        $subChildren[] = [
+            'label' => $pkm,
+            'url'   => $prefix . '/template?tab=substansi&pkm=' . urlencode($pkm),
+            'pkm'   => strtoupper($pkm),
+        ];
+    }
+
+    return [
+        'label'    => SipkmHelper::t('menu_template', $lang),
+        'url'      => $prefix . '/template',
+        'icon'     => 'sliders',
+        'id'       => 'sub-' . $prefix . '-template',
+        'children' => [
+            [
+                'label' => $lang === 'en' ? 'Administration Template' : 'Template Administrasi',
+                'url'   => $prefix . '/template?tab=administrasi',
+                'tab'   => 'administrasi',
+            ],
+            [
+                'label'    => $lang === 'en' ? 'Substance Template' : 'Template Substansi',
+                'url'      => $prefix . '/template?tab=substansi',
+                'tab'      => 'substansi',
+                'id'       => 'sub-' . $prefix . '-substansi',
+                'children' => $subChildren,
+            ],
+        ],
+    ];
+};
+
 $menuItems = match ($role) {
     'SuperAdmin' => [
         ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'superadmin/dashboard', 'icon' => 'home'],
@@ -23,16 +60,7 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'superadmin/dosen', 'icon' => 'users'],
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'superadmin/kelola-pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'superadmin/kelompok', 'icon' => 'layers'],
-        [
-            'label'    => SipkmHelper::t('menu_template', $lang),
-            'url'      => 'superadmin/template',
-            'icon'     => 'sliders',
-            'id'       => 'sub-sa-template',
-            'children' => [
-                ['label' => $lang === 'en' ? 'Administration Template' : 'Template Administrasi', 'url' => 'superadmin/template?tab=administrasi', 'tab' => 'administrasi'],
-                ['label' => $lang === 'en' ? 'Substance Template' : 'Template Substansi', 'url' => 'superadmin/template?tab=substansi', 'tab' => 'substansi'],
-            ],
-        ],
+        $buildTemplateMenu('superadmin', $lang, $sidebarPkmSchemes),
         ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'superadmin/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'superadmin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'superadmin/laporan', 'icon' => 'printer'],
@@ -42,16 +70,7 @@ $menuItems = match ($role) {
         ['label' => SipkmHelper::t('menu_peninjau', $lang), 'url' => 'admin/dosen', 'icon' => 'users'],
         ['label' => SipkmHelper::t('menu_pembimbing', $lang), 'url' => 'admin/pembimbing', 'icon' => 'user-check'],
         ['label' => SipkmHelper::t('menu_kelompok', $lang), 'url' => 'admin/kelompok', 'icon' => 'layers'],
-        [
-            'label'    => SipkmHelper::t('menu_template', $lang),
-            'url'      => 'admin/template',
-            'icon'     => 'sliders',
-            'id'       => 'sub-adm-template',
-            'children' => [
-                ['label' => $lang === 'en' ? 'Administration Template' : 'Template Administrasi', 'url' => 'admin/template?tab=administrasi', 'tab' => 'administrasi'],
-                ['label' => $lang === 'en' ? 'Substance Template' : 'Template Substansi', 'url' => 'admin/template?tab=substansi', 'tab' => 'substansi'],
-            ],
-        ],
+        $buildTemplateMenu('admin', $lang, $sidebarPkmSchemes),
         ['label' => SipkmHelper::t('menu_proposal', $lang), 'url' => 'admin/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_lomba', $lang), 'url' => 'admin/lomba', 'icon' => 'award'],
         ['label' => SipkmHelper::t('menu_laporan', $lang), 'url' => 'admin/laporan', 'icon' => 'printer'],
@@ -148,7 +167,10 @@ function renderSidebarIcon(string $name): string
 
     <!-- Menu Navigasi Utama -->
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-      <?php $currentTabQuery = strtolower(trim((string) ($_GET['tab'] ?? 'administrasi'))); ?>
+      <?php
+        $currentTabQuery = strtolower(trim((string) ($_GET['tab'] ?? 'administrasi')));
+        $currentPkmQuery = strtoupper(trim((string) ($_GET['pkm'] ?? ($sidebarPkmSchemes[0] ?? 'PKM-RE'))));
+      ?>
       <?php foreach ($menuItems as $item):
         $isActive    = str_starts_with($uriPath, $item['url']);
         $hasChildren = ! empty($item['children']) && is_array($item['children']);
@@ -172,16 +194,47 @@ function renderSidebarIcon(string $name): string
             </button>
             <div id="<?= esc($subId) ?>" class="<?= $isActive ? '' : 'hidden' ?> pl-4 space-y-1">
               <?php foreach ($item['children'] as $child):
-                $childActive = $isActive && ($currentTabQuery === ($child['tab'] ?? ''));
-                $childCls    = $childActive
+                $childActive     = $isActive && ($currentTabQuery === ($child['tab'] ?? ''));
+                $hasGrandKids    = ! empty($child['children']) && is_array($child['children']);
+                $childCls        = $childActive
                   ? 'bg-white/15 text-[#E0C58F] font-bold'
                   : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium';
               ?>
-                <a href="<?= base_url($child['url']) ?>"
-                   class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition <?= $childCls ?>">
-                  <span class="w-1.5 h-1.5 rounded-full <?= $childActive ? 'bg-[#E0C58F]' : 'bg-slate-400' ?>"></span>
-                  <span class="truncate"><?= esc($child['label']) ?></span>
-                </a>
+                <?php if ($hasGrandKids):
+                  $grandId = (string) ($child['id'] ?? 'sub-grand');
+                ?>
+                  <div class="space-y-1">
+                    <button type="button" onclick="toggleSidebarSubmenu('<?= esc($grandId) ?>', this)"
+                            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs transition <?= $childCls ?>">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 <?= $childActive ? 'bg-[#E0C58F]' : 'bg-slate-400' ?>"></span>
+                        <span class="truncate"><?= esc($child['label']) ?></span>
+                      </span>
+                      <svg class="w-3 h-3 shrink-0 transition-transform duration-200 <?= $childActive ? 'rotate-180' : '' ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </button>
+                    <div id="<?= esc($grandId) ?>" class="<?= $childActive ? '' : 'hidden' ?> pl-5 space-y-0.5 border-l border-white/15 ml-3">
+                      <?php foreach ($child['children'] as $gk):
+                        $gkActive = $childActive && ($currentPkmQuery === ($gk['pkm'] ?? ''));
+                        $gkCls    = $gkActive
+                          ? 'bg-[#E0C58F] text-[#112250] font-extrabold shadow-xs'
+                          : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium';
+                      ?>
+                        <a href="<?= base_url($gk['url']) ?>"
+                           class="block px-3 py-1.5 rounded-lg text-[11px] transition <?= $gkCls ?>">
+                          <?= esc($gk['label']) ?>
+                        </a>
+                      <?php endforeach; ?>
+                    </div>
+                  </div>
+                <?php else: ?>
+                  <a href="<?= base_url($child['url']) ?>"
+                     class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition <?= $childCls ?>">
+                    <span class="w-1.5 h-1.5 rounded-full <?= $childActive ? 'bg-[#E0C58F]' : 'bg-slate-400' ?>"></span>
+                    <span class="truncate"><?= esc($child['label']) ?></span>
+                  </a>
+                <?php endif; ?>
               <?php endforeach; ?>
             </div>
           </div>
