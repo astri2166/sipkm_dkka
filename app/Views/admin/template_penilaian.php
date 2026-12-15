@@ -1,18 +1,6 @@
 <?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<!-- TAB NAVIGASI INDEPENDEN -->
-<div class="flex flex-wrap items-center gap-2">
-  <a href="<?= base_url($panelPrefix . '/template?tab=administrasi') ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $selectedTab !== 'substansi' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    1. Template Administrasi (<?= count($adminAspek) ?> Aspek)
-  </a>
-  <a href="<?= base_url($panelPrefix . '/template?tab=substansi&pkm=' . urlencode($selectedPkm)) ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $selectedTab === 'substansi' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    2. Template Substansi per Jenis PKM (Wajib Total Bobot = 100%)
-  </a>
-</div>
-
 <?php if ($selectedTab !== 'substansi'): ?>
 <!-- PANEL 1: TEMPLATE ADMINISTRASI (TANPA VALIDASI BOBOT 100%) -->
 <form action="<?= base_url($panelPrefix . '/template/simpan-administrasi') ?>" method="post" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
@@ -49,31 +37,42 @@
 </form>
 
 <?php else: ?>
-<!-- PANEL 2: TEMPLATE SUBSTANSI PER JENIS PKM (VALIDASI KETAT TOTAL BOBOT = 100%) -->
-<div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-  <?php foreach ($pkmList as $pkm):
-    $hasTpl = isset($substansiMap[$pkm]);
-    $active = $selectedPkm === $pkm;
-  ?>
-    <a href="<?= base_url($panelPrefix . '/template?tab=substansi&pkm=' . urlencode($pkm)) ?>"
-       class="p-3.5 rounded-2xl border transition <?= $active ? 'bg-[#112250] text-white border-[#112250] shadow-md' : 'bg-white text-slate-700 border-slate-200 hover:border-[#112250]' ?>">
-      <p class="text-xs font-extrabold"><?= esc($pkm) ?></p>
-      <p class="text-[11px] <?= $active ? 'text-[#E0C58F]' : 'text-slate-400' ?> mt-0.5">
-        <?= $hasTpl ? count($substansiMap[$pkm]['items']) . ' Kriteria · 100%' : 'Belum diatur' ?>
-      </p>
-    </a>
-  <?php endforeach; ?>
-  <button type="button" onclick="document.getElementById('modalNewPkmScheme').classList.remove('hidden')"
-          class="p-3.5 rounded-2xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5] text-[#112250] text-xs font-extrabold hover:border-[#112250] flex items-center justify-center">
-    + Tambah Skema PKM
-  </button>
-</div>
-
+<!-- PANEL 2: TEMPLATE SUBSTANSI PER JENIS PKM (DAFTAR SKEMA VERTIKAL KE BAWAH + EDITOR RUBRIK) -->
 <?php
 $curData  = $substansiMap[$selectedPkm] ?? null;
 $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan', 'bobot' => 50], ['kriteria' => 'Metode & Pelaksanaan Program', 'bobot' => 50]];
 ?>
-<form id="formSubstansiTpl" action="<?= base_url($panelPrefix . '/template/simpan-substansi') ?>" method="post" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+<div class="grid lg:grid-cols-12 gap-5 items-start">
+  <!-- DAFTAR SKEMA PKM VERTIKAL KE BAWAH -->
+  <div class="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2">
+    <div class="px-1 pb-2 border-b border-slate-100 flex items-center justify-between">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Daftar Skema PKM</p>
+      <span class="text-[11px] font-bold text-[#3C507D]"><?= count($pkmList) ?> Skema</span>
+    </div>
+
+    <div class="flex flex-col space-y-1.5">
+      <?php foreach ($pkmList as $pkm):
+        $hasTpl = isset($substansiMap[$pkm]);
+        $active = $selectedPkm === $pkm;
+      ?>
+        <a href="<?= base_url($panelPrefix . '/template?tab=substansi&pkm=' . urlencode($pkm)) ?>"
+           class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border transition <?= $active ? 'bg-[#112250] text-white border-[#112250] shadow-sm' : 'bg-[#FAF8F5]/60 text-slate-700 border-slate-200/80 hover:border-[#112250] hover:bg-white' ?>">
+          <span class="text-xs font-extrabold"><?= esc($pkm) ?></span>
+          <span class="text-[11px] font-semibold <?= $active ? 'text-[#E0C58F]' : 'text-slate-400' ?>">
+            <?= $hasTpl ? count($substansiMap[$pkm]['items']) . ' Kriteria' : 'Baru' ?>
+          </span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+
+    <button type="button" onclick="document.getElementById('modalNewPkmScheme').classList.remove('hidden')"
+            class="w-full mt-2 px-3.5 py-2.5 rounded-xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5] text-[#112250] text-xs font-extrabold hover:border-[#112250] transition">
+      + Tambah Skema PKM
+    </button>
+  </div>
+
+  <!-- EDITOR RUBRIK SUBSTANSI -->
+  <form id="formSubstansiTpl" action="<?= base_url($panelPrefix . '/template/simpan-substansi') ?>" method="post" class="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
   <?= csrf_field() ?>
   <input type="hidden" name="jenisPKM" value="<?= esc($selectedPkm) ?>">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
@@ -112,6 +111,7 @@ $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan'
     </button>
   </div>
 </form>
+</div>
 
 <!-- MODAL TAMBAH SKEMA PKM BARU -->
 <div id="modalNewPkmScheme" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 p-4 flex">
