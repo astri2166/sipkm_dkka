@@ -49,6 +49,10 @@
     evaluate();
   };
 
+  function isEnglishMode() {
+    return (document.documentElement.lang || '').toLowerCase() === 'en';
+  }
+
   /**
    * Chart.js 4.4.1 Glow Doughnut dengan center label TOTAL dan legenda kanan.
    */
@@ -56,11 +60,16 @@
     const canvas = document.getElementById(canvasId);
     if (!canvas || typeof Chart === 'undefined') return null;
 
+    const isEn = isEnglishMode();
     const total = values.reduce((a, b) => a + Number(b || 0), 0);
     const hasData = total > 0;
     const displayValues = hasData ? values : [1];
     const displayColors = hasData ? colors : ['#E2E8F0'];
-    const displayLabels = hasData ? labels : ['Belum ada data'];
+    const rawLabels = hasData ? labels : [isEn ? 'No data yet' : 'Belum ada data'];
+    const displayLabels = isEn ? rawLabels.map((l) => translateTextToEn(String(l))) : rawLabels;
+    const resolvedCenterTitle = isEn
+      ? translateTextToEn(centerTitle || 'TOTAL')
+      : (centerTitle || 'TOTAL');
 
     const glowPlugin = {
       id: 'sipkmGlowDoughnut',
@@ -87,7 +96,7 @@
         ctx.fillText(String(total), cx, cy - 8);
         ctx.font = '700 10px Plus Jakarta Sans, sans-serif';
         ctx.fillStyle = '#64748B';
-        ctx.fillText(centerTitle || 'TOTAL', cx, cy + 12);
+        ctx.fillText(resolvedCenterTitle, cx, cy + 12);
         ctx.restore();
       },
     };
@@ -238,9 +247,12 @@
       pager.innerHTML = '';
       const info = document.createElement('span');
       info.className = 'text-xs text-slate-500';
+      const isEn = isEnglishMode();
       info.textContent = filtered.length === 0
-        ? 'Tidak ada data yang cocok'
-        : `Menampilkan ${start + 1}–${Math.min(end, filtered.length)} dari ${filtered.length} data`;
+        ? (isEn ? 'No matching records' : 'Tidak ada data yang cocok')
+        : (isEn
+          ? `Showing ${start + 1}–${Math.min(end, filtered.length)} of ${filtered.length} entries`
+          : `Menampilkan ${start + 1}–${Math.min(end, filtered.length)} dari ${filtered.length} data`);
       pager.appendChild(info);
 
       if (totalPages > 1) {
@@ -292,16 +304,113 @@
   };
 
   /**
-   * Sinkronisasi otomatis label antarmuka dasbor & operasional saat <html lang="en"> aktif.
+   * Sinkronisasi otomatis label antarmuka dasbor, judul tab, grafik, placeholder & tabel saat <html lang="en"> aktif.
    */
-  const EN_UI_MAP = [
+  const EN_PHRASE_MAP = [
+    // Browser <title> & Page Headings (semua controller & peran)
     ['Dasbor Super Admin DKKA', 'DKKA Super Admin Dashboard'],
+    ['Dasbor Super Admin', 'Super Admin Dashboard'],
     ['Dasbor Operasional Admin DKKA', 'DKKA Admin Operations Dashboard'],
+    ['Dasbor Admin DKKA', 'DKKA Admin Dashboard'],
     ['Dasbor Mahasiswa PKM', 'Student PKM Dashboard'],
+    ['Dasbor Mahasiswa', 'Student Dashboard'],
+    ['Dasbor Tim PKM', 'PKM Team Dashboard'],
     ['Dasbor Dosen Pembimbing PKM', 'Advisor Lecturer Dashboard'],
+    ['Dasbor Dosen Pembimbing', 'Advisor Lecturer Dashboard'],
     ['Dasbor Dosen Peninjau Proposal PKM', 'Reviewer Lecturer Dashboard'],
+    ['Dasbor Dosen Peninjau', 'Reviewer Lecturer Dashboard'],
     ['Dasbor Tim:', 'Team Dashboard:'],
+    ['Masuk Portal', 'Portal Sign In'],
+    ['Daftar Akun Mahasiswa', 'Student Registration'],
+    ['Lupa Kata Sandi', 'Forgot Password'],
+    ['Atur Ulang Kata Sandi', 'Reset Password'],
+    ['Papan Informasi Lomba & PKM', 'Competition Info Board & PKM'],
+    ['Pendaftaran Kelompok PKM', 'PKM Team Registration'],
+    ['Data Kelompok PKM', 'PKM Team Profile'],
+    ['Catatan Bimbingan & Pra-Final TTD', 'Mentoring Logbook & Pre-Final Signature'],
+    ['Catatan Bimbingan & Pengajuan TTD Pembimbing', 'Mentoring Logbook & Advisor Signature Request'],
+    ['Catatan Bimbingan', 'Mentoring Logbook'],
+    ['Surat Hasil Revisi & Pengumpulan Final', 'Revision Letter & Final Submission'],
+    ['Surat Hasil Revisi & Folder Drive Revisi Final', 'Revision Letter & Final Drive Folder'],
+    ['Surat Hasil Revisi Proposal PKM', 'PKM Proposal Revision Letter'],
+    ['Pelacakan 2 Jalur Tim PKM', 'PKM Team 2-Track Progress'],
+    ['Pelacakan Progres 2 Jalur', '2-Track Progress Tracking'],
+    ['Pelacakan 2 Jalur', '2-Track Progress'],
+    ['Rincian Penugasan Dosen Peninjau', 'Reviewer Lecturer Assignment Details'],
+    ['Rincian Beban Peninjauan:', 'Review Workload Details:'],
+    ['Daftar Peninjauan Proposal', 'Proposal Review Queue'],
+    ['Evaluasi Proposal (Split-Screen)', 'Proposal Evaluation (Split-Screen)'],
+    ['Evaluasi Proposal PKM', 'PKM Proposal Evaluation'],
+    ['Evaluasi Bimbingan (Split-Screen)', 'Mentoring Evaluation (Split-Screen)'],
+    ['Evaluasi Logbook Bimbingan', 'Mentoring Logbook Evaluation'],
+    ['Pengesahan TTD Surat Revisi (Split-Screen)', 'Revision Letter Signature Approval (Split-Screen)'],
+    ['Pengesahan TTD Digital Surat Revisi', 'Revision Letter Digital Signature Approval'],
+    ['Pengesahan TTD Surat Revisi', 'Revision Letter Signature Approval'],
+    ['Pemeriksaan Pra-Final & Pengesahan TTD Digital', 'Pre-Final Inspection & Digital Signature Approval'],
+    ['Laporan Rekapitulasi Proposal & Kelayakan PKM', 'PKM Proposal & Eligibility Recap Report'],
+    ['Cetak Laporan Rekapitulasi PKM DKKA', 'Print DKKA PKM Recap Report'],
+    ['Laporan Rekapitulasi DKKA', 'DKKA Recap Report'],
+    ['Laporan Rekapitulasi PKM', 'PKM Recap Report'],
+    ['Laporan Rekap PDF', 'PDF Recap Report'],
+    ['Statistik Dosen Peninjau', 'Reviewer Lecturer Statistics'],
+    ['Ringkasan Kuota Bimbingan', 'Mentoring Quota Summary'],
+    ['Aturan Validasi Template', 'Template Validation Rules'],
+    ['Ringkasan Manajemen Proposal', 'Proposal Management Summary'],
+    ['Status Papan Lomba', 'Competition Board Status'],
+    ['Beban Peninjauan Anda', 'Your Review Workload'],
+    ['Kuota & Tugas Pembimbing', 'Advisor Quota & Tasks'],
+    ['Kebijakan Akun Admin', 'Admin Account Policy'],
+
+    // Page Subheadings & Descriptions (semua controller & peran)
+    ['Kendali master akun pimpinan, staf admin, dosen peninjau, pembimbing & eksekutif PKM', 'Master control for leadership, admin staff, reviewer & advisor lecturers, and PKM executive overview'],
+    ['Registrasi dan manajemen hak akses operator Direktorat Kemahasiswaan & Karir Alumni', 'Registration and access management for Directorate of Student Affairs & Alumni Career operators'],
+    ['Monitoring pengajuan proposal, plotting peninjau, revisi final & papan lomba', 'Monitor proposal submissions, reviewer plotting, final revisions & competition board'],
+    ['Manajemen akun peninjau internal DKKA berbasis NIP 6 digit', 'Manage internal DKKA reviewer accounts using 6-digit NIP'],
+    ['Manajemen pembimbing lapangan beserta kuota maksimal kelompok PKM', 'Manage advisor lecturers and their maximum PKM team mentoring quotas'],
+    ['Lomba yang melewati tanggal selesai otomatis disembunyikan dari Papan Lomba Publik', 'Competitions past their end date are automatically hidden from the Public Competition Board'],
+    ['Filter berdasarkan periode, skema PKM, atau status kelayakan lalu cetak laporan resmi DKKA', 'Filter by period, PKM scheme, or eligibility status, then print the official DKKA report'],
+    ['Evaluasi Administrasi, Rubrik Substansi dinamis & pembubuhan TTD Digital Peninjau', 'Administration evaluation, dynamic Substance rubrics & Reviewer Digital Signature'],
+    ['Pilih skema PKM lalu buka Split-Screen evaluasi proposal mahasiswa', 'Select a PKM scheme and open Split-Screen to evaluate student proposals'],
+    ['Mulai perjalanan PKM Anda dengan mendaftarkan kelompok tim lintas program studi', 'Start your PKM journey by registering an interdisciplinary student team'],
+    ['Ketua Kelompok (Akses Penuh)', 'Team Leader (Full Access)'],
+    ['Anggota Tim (Mode Pantau / Read-Only)', 'Team Member (Monitor / Read-Only Mode)'],
+    ['Lengkapi Ketua (1 orang), 2–4 Anggota lintas min. 2 Program Studi, maks. 2 per Angkatan', 'Fill in 1 Team Leader and 2–4 Members across min. 2 Study Programs, max. 2 per Cohort Year'],
+    ['Daftarkan kelompok terlebih dahulu untuk mengisi logbook bimbingan', 'Register a team first to fill in the mentoring logbook'],
+    ['Tab 1: Logbook bimbingan rutin · Tab 2: Pengajuan draft pra-final pengesahan TTD Pembimbing', 'Tab 1: Routine mentoring logbook · Tab 2: Pre-final draft submission for Advisor Signature'],
+    ['Daftarkan kelompok terlebih dahulu sebelum mengajukan proposal PKM', 'Register a team first before submitting a PKM proposal'],
+    ['Pastikan tautan Google Docs telah dibuka akses Lihat (Viewer) untuk Peninjau & Admin DKKA', 'Ensure the Google Docs link has Viewer access enabled for Reviewers & DKKA Admins'],
+    ['Daftarkan kelompok terlebih dahulu untuk mengakses dokumen hasil peninjauan', 'Register a team first to access review result documents'],
+    ['Pratinjau surat resmi, unduh PDF, dan pengiriman tautan Google Drive Revisi Final ke DKKA', 'Preview the official letter, download PDF, and submit the Final Revision Google Drive link to DKKA'],
+    ['Daftarkan kelompok untuk memantau progres bimbingan dan peninjauan DKKA', 'Register a team to monitor mentoring and DKKA review progress'],
+    ['Jalur 1: Bimbingan & TTD Pembimbing · Jalur 2: Plotting, Peninjauan & Kelayakan DKKA', 'Track 1: Mentoring & Advisor Signature · Track 2: Plotting, Review & DKKA Eligibility'],
+    ['Pantau kuota bimbingan, logbook rutin mahasiswa & pengesahan TTD Surat Revisi', 'Monitor mentoring quota, routine student logbooks & Revision Letter signature approvals'],
+    ['Klik kartu kelompok untuk memfilter sesi, lalu buka Split-Screen pratinjau Google Docs', 'Click a team card to filter sessions, then open Split-Screen to preview Google Docs'],
+    ['Pilih kartu skema PKM lalu buka Split-Screen untuk memeriksa draft pra-final dan membubuhkan TTD Digital', 'Select a PKM scheme card and open Split-Screen to inspect pre-final drafts and add your Digital Signature'],
+    ['Pengelolaan terpisah Formulir Administrasi (tanpa bobot) dan Rubrik Substansi per Jenis PKM (Total Bobot = 100%)', 'Separate management of Administration Form (unweighted) and Substance Rubrics per PKM Scheme (Total Weight = 100%)'],
+    ['Proporsi tahapan proposal dari unggah awal hingga kelayakan', 'Proposal stage breakdown from initial upload to eligibility'],
+    ['Komposisi pengajuan proposal lintas bidang PKM', 'Proposal submission composition across PKM schemes'],
+    ['Pemantauan status pengajuan dan kelayakan proposal', 'Monitoring proposal submission and eligibility status'],
+    ['Distribusi skema usulan mahasiswa', 'Distribution of student proposal schemes'],
+    ['Tambah, edit & nonaktifkan operator DKKA', 'Add, edit & deactivate DKKA operators'],
+    ['Atur aspek Administrasi & bobot 100% Substansi', 'Configure Administration aspects & 100% Substance weights'],
+    ['Plotting Dosen Peninjau & penetapan kelayakan', 'Assign Reviewer Lecturers & set eligibility status'],
+    ['Cetak laporan eksekutif seluruh proposal UBL', 'Print executive recap report of all UBL proposals'],
+    ['Manajemen akun Dosen Pembimbing, NIP 6 digit, dan kuota kelompok bimbingan', 'Manage Advisor Lecturer accounts, 6-digit NIP, and team mentoring quotas'],
+    ['Manajemen akun Dosen Peninjau & NIP 6 digit', 'Manage Reviewer Lecturer accounts & 6-digit NIP'],
+    ['Ubah pembimbing, alihkan peran Ketua, tambah/keluarkan anggota, atau bubarkan kelompok', 'Change advisor, transfer Leader role, add/remove members, or disband teams'],
+    ['Pengelolaan terpisah Formulir Administrasi (tanpa bobot) dan Rubrik Substansi per Jenis PKM', 'Separate management of Administration Form (unweighted) and Substance Rubrics per PKM Scheme'],
+    ['Tab 1: Plotting Dosen Peninjau per Kartu Jenis PKM · Tab 2: Revisi Final & Penetapan Kelayakan', 'Tab 1: Reviewer Plotting per PKM Scheme · Tab 2: Final Revision & Eligibility Decision'],
+    ['Perbandingan proposal yang masih antre dengan yang sudah diterbitkan surat revisinya', 'Comparison of queued proposals versus those with issued revision letters'],
+    ['Sebaran status sesi bimbingan seluruh kelompok Anda', 'Distribution of mentoring session statuses across your teams'],
+    ['Belum ada proposal yang di-plotting kepada Anda.', 'No proposals have been assigned to you yet.'],
+    ['Belum ada kelompok PKM yang memilih Anda sebagai pembimbing.', 'No PKM teams have selected you as their advisor yet.'],
+    ['Setiap tim wajib terdiri dari 3–5 mahasiswa lintas minimal 2 prodi dengan maks. 2 mahasiswa per angkatan.', 'Each team must have 3–5 students from at least 2 study programs with max. 2 students per intake year.'],
+    ['Selamat! Proposal PKM tim Anda dinyatakan Layak oleh Direktorat Kemahasiswaan & Karir Alumni.', 'Congratulations! Your team\'s PKM proposal has been declared Eligible by the Directorate of Student Affairs & Alumni Career.'],
+    ['Proposal dinyatakan Tidak Layak pada periode ini. Anda tetap dapat mengunduh riwayat peninjauan sebagai bahan perbaikan.', 'Your proposal was declared Not Eligible for this period. You can still download the review history for future improvement.'],
+
+    // Major Section & Menu Titles
     ['Daftarkan Kelompok PKM Baru', 'Register New PKM Team'],
+    ['Daftarkan Kelompok Sekarang', 'Register Team Now'],
     ['Form Pembentukan Kelompok PKM', 'PKM Team Registration Form'],
     ['Profil & Komposisi Kelompok PKM', 'PKM Team Profile & Composition'],
     ['Catatan Bimbingan & Pengajuan TTD Pembimbing', 'Mentoring Logbook & Advisor Signature Request'],
@@ -311,28 +420,114 @@
     ['Kelola Akun Admin DKKA', 'Manage DKKA Admin Accounts'],
     ['Kelola Akun Dosen Peninjau', 'Manage Reviewer Lecturers'],
     ['Kelola Akun Dosen Pembimbing', 'Manage Advisor Lecturers'],
+    ['Kelola Admin DKKA', 'Manage DKKA Admins'],
+    ['Kelola Admin', 'Manage Admins'],
+    ['Kelola Dosen Peninjau', 'Manage Reviewer Lecturers'],
+    ['Kelola Dosen Pembimbing', 'Manage Advisor Lecturers'],
     ['Kelola Kelompok & Komposisi Anggota PKM', 'Manage PKM Teams & Members'],
+    ['Kelola Kelompok PKM', 'Manage PKM Teams'],
     ['Kelola Template Penilaian PKM', 'Manage PKM Evaluation Templates'],
+    ['Kelola Template Penilaian', 'Manage Evaluation Templates'],
     ['Kelola Proposal PKM (2 Tahap)', 'Manage PKM Proposals (2 Stages)'],
+    ['Kelola Proposal PKM', 'Manage PKM Proposals'],
     ['Kelola Papan Informasi Lomba', 'Manage Competition Board'],
+    ['Kelola Informasi Lomba', 'Manage Competition Info'],
     ['Laporan Rekapitulasi Proposal & Kelayakan PKM', 'PKM Proposal & Eligibility Recap Report'],
+    ['Laporan Rekapitulasi PKM', 'PKM Recap Report'],
+    ['Laporan Rekap PDF', 'PDF Recap Report'],
     ['Daftar Kelompok & Logbook Bimbingan', 'Teams & Mentoring Logbook'],
     ['Pengesahan TTD Digital Surat Revisi', 'Revision Letter Digital Signature Approval'],
     ['Daftar Tugas Peninjauan Proposal PKM', 'Assigned PKM Proposal Reviews'],
+    ['Daftar Kelompok Bimbingan Aktif', 'Active Advised Teams'],
+    ['Antrean Penugasan Terbaru', 'Latest Assigned Reviews'],
     ['Ringkasan Master Sistem', 'System Master Summary'],
+    ['Ringkasan Keanggotaan', 'Membership Summary'],
     ['Antrean Tugas Admin DKKA', 'DKKA Admin Task Queue'],
     ['Distribusi Status Proposal PKM', 'PKM Proposal Status Distribution'],
     ['Sebaran Skema PKM Aktif', 'Active PKM Scheme Distribution'],
+    ['Sebaran Program Studi Anggota Tim', 'Team Member Study Program Distribution'],
+    ['Statistik Evaluasi Logbook Bimbingan', 'Mentoring Logbook Evaluation Statistics'],
+    ['Status Bimbingan & Tindak Lanjut', 'Mentoring Status & Follow-Up'],
+    ['Progres Peninjauan Proposal', 'Proposal Review Progress'],
     ['Grafik Status Proposal PKM', 'PKM Proposal Status Chart'],
     ['Proposal per Jenis PKM', 'Proposals by PKM Scheme'],
     ['Kendali Master & Operasional', 'Master & Operational Controls'],
+    ['Plotting & Kelayakan', 'Plotting & Eligibility'],
     ['Buka Pelacakan 2 Jalur', 'Open 2-Track Tracking'],
     ['Pelacakan Progres Tim', 'Team Progress Tracking'],
     ['Validasi Komposisi Tim (Live)', 'Live Team Composition Validator'],
     ['Daftarkan & Kunci Kelompok PKM', 'Register & Lock PKM Team'],
+    ['Pengumuman Kelayakan Resmi DKKA', 'Official DKKA Eligibility Announcement'],
+    ['Proposal Anda Ditetapkan:', 'Your Proposal Status:'],
+
+    // Metric Cards, Sub-labels & Badges
+    ['Admin DKKA', 'DKKA Admins'],
+    ['ADMIN DKKA', 'DKKA ADMINS'],
+    ['Peninjau & Pembimbing', 'Reviewers & Advisors'],
+    ['PENINJAU & PEMBIMBING', 'REVIEWERS & ADVISORS'],
+    ['Kelompok & Mahasiswa', 'Teams & Students'],
+    ['Dosen Aktif & Lomba', 'Active Lecturers & Competitions'],
+    ['Mahasiswa Terdaftar', 'Registered Students'],
+    ['Mahasiswa Belum Berkelompok', 'Unassigned Students'],
+    ['Akun Mahasiswa', 'Student Accounts'],
+    ['Lomba Aktif Publik', 'Active Public Competitions'],
+    ['Layak Didanai', 'Eligible for Funding'],
+    ['Menunggu Plotting', 'Awaiting Plotting'],
+    ['Revisi Final Masuk', 'Final Revisions Submitted'],
+    ['Buka Tab 1', 'Open Tab 1'],
+    ['Penetapan Kelayakan', 'Eligibility Decision'],
+    ['Total Penugasan', 'Total Assignments'],
+    ['Daftar Peninjauan', 'Review Queue'],
+    ['Menunggu evaluasi & TTD', 'Awaiting evaluation & signature'],
+    ['Selesai & Ber-TTD', 'Completed & Signed'],
+    ['Surat Revisi sudah terbit', 'Revision Letter issued'],
+    ['Menunggu Review Logbook', 'Pending Logbook Reviews'],
+    ['Buka Logbook', 'Open Logbook'],
+    ['Pengajuan TTD Masuk', 'Incoming Signature Requests'],
+    ['Pengesahan TTD', 'Signature Approval'],
+    ['Surat Ber-TTD', 'Signed Letters'],
+    ['Telah disahkan', 'Officially signed'],
+    ['Slot Tim', 'Team Slots'],
+    ['Kelompok Aktif', 'Active Teams'],
+    ['Sesi Disetujui', 'Sessions Approved'],
+    ['Sesi Pending', 'Pending Sessions'],
+    ['Status Proposal', 'Proposal Status'],
+    ['Status Surat & TTD', 'Letter & Signature Status'],
+    ['Ber-TTD Lengkap', 'Fully Signed'],
+    ['Menunggu Pengesahan', 'Awaiting Approval'],
+    ['Belum Di-plotting', 'Not Yet Assigned'],
+    ['Belum dipilih', 'Not selected'],
+    ['Belum Ajukan', 'Not Submitted'],
+    ['Belum TTD', 'Not Signed'],
+    ['Jalur 1 · Bimbingan & Pembimbing', 'Track 1 · Mentoring & Advisor'],
+    ['Jalur 2 · Peninjauan & Kelayakan DKKA', 'Track 2 · DKKA Review & Eligibility'],
+    ['TTD Pembimbing:', 'Advisor Signature:'],
+    ['TTD Peninjau:', 'Reviewer Signature:'],
+
+    // Status Enums & Chart Labels (longest first!)
+    ['Revisi Final Terkirim', 'Final Revision Sent'],
+    ['Sedang Ditinjau', 'Under Review'],
+    ['Tidak Layak', 'Not Eligible'],
+    ['Belum Diajukan', 'Not Submitted'],
+    ['Belum Terbit', 'Not Issued'],
+    ['Terkirim ke Mahasiswa', 'Sent to Student'],
+    ['Diajukan ke Pembimbing', 'Submitted to Advisor'],
+    ['Ditolak Pembimbing', 'Rejected by Advisor'],
+    ['Disetujui & Ber-TTD', 'Approved & Signed'],
+    ['Belum Ada Proposal', 'No Proposals Yet'],
+    ['Belum ada data', 'No data yet'],
+    ['Belum Ada', 'None Yet'],
+    ['Menunggu Review', 'Awaiting Review'],
+    ['Perlu Perbaikan', 'Needs Revision'],
+    ['Belum Ditinjau', 'Pending Review'],
+
+    // Form, Table, Modal & Button Labels
     ['Nama Kelompok / Tim', 'Team / Group Name'],
     ['Tahun Periode', 'Period Year'],
     ['Pilih Dosen Pembimbing (Tersedia Kuota)', 'Select Advisor Lecturer (Available Quota)'],
+    ['Template Penilaian', 'Evaluation Templates'],
+    ['Template Administrasi', 'Administration Template'],
+    ['Template Substansi', 'Substance Template'],
     ['Ketua Kelompok', 'Team Leader'],
     ['Anggota Kelompok', 'Team Members'],
     ['Dosen Pembimbing', 'Advisor Lecturer'],
@@ -340,40 +535,125 @@
     ['Logbook Bimbingan', 'Mentoring Logbook'],
     ['Proposal Awal', 'Initial Proposal'],
     ['Surat & Revisi Final', 'Revision Letter & Final'],
-    ['Menunggu Plotting', 'Awaiting Plotting'],
-    ['Revisi Final Masuk', 'Final Revisions Submitted'],
     ['Kelompok PKM', 'PKM Teams'],
     ['Total Proposal PKM', 'Total PKM Proposals'],
     ['Kuota Bimbingan', 'Mentoring Quota'],
-    ['Menunggu Review', 'Awaiting Review'],
-    ['Perlu Perbaikan', 'Needs Revision'],
-    ['Disetujui', 'Approved'],
-    ['Belum Ditinjau', 'Pending Review'],
-    ['Simpan', 'Save'],
-    ['Batal', 'Cancel'],
-    ['Cari', 'Search'],
+    ['Program Studi', 'Study Program'],
+    ['Kelola Tim', 'Manage Team'],
+    ['Tambah Dosen Pembimbing', 'Add Advisor Lecturer'],
+    ['Tambah Dosen Peninjau', 'Add Reviewer Lecturer'],
+    ['Tambah Admin DKKA', 'Add DKKA Admin'],
+    ['Tambah Informasi Lomba', 'Add Competition Info'],
+    ['Terapkan Massal', 'Apply Bulk'],
+    ['Buka Tautan Proposal Awal', 'Open Initial Proposal Link'],
+    ['Plotting Massal ke Peninjau', 'Bulk Assign to Reviewer'],
+    ['Pilih Peninjau', 'Select Reviewer'],
+    ['Cari nama, NIP 6 digit, atau surel...', 'Search name, 6-digit NIP, or email...'],
+    ['Cari kelompok, ketua, pembimbing, atau skema...', 'Search team, leader, advisor, or scheme...'],
+    ['Cari kelompok, ketua, atau judul proposal...', 'Search team, leader, or proposal title...'],
+    ['KELOMPOK & PERIODE', 'TEAM & PERIOD'],
+    ['KETUA & ANGGOTA', 'LEADER & MEMBERS'],
+    ['DOSEN PEMBIMBING', 'ADVISOR LECTURER'],
+    ['NAMA DOSEN PEMBIMBING', 'ADVISOR LECTURER NAME'],
+    ['NAMA DOSEN PENINJAU', 'REVIEWER LECTURER NAME'],
+    ['KUOTA BIMBINGAN', 'MENTORING QUOTA'],
+    ['PLOTTING DOSEN PENINJAU', 'REVIEWER ASSIGNMENT'],
+    ['KELOMPOK & JUDUL', 'TEAM & TITLE'],
+    ['NIP (6 DIGIT)', 'NIP (6 DIGITS)'],
+    ['Nonaktifkan', 'Deactivate'],
+    ['Aktifkan', 'Activate'],
+    ['Kuota', 'Quota'],
+    ['Berkas', 'Files'],
   ];
 
+  // Urutkan terpanjang lebih dulu agar frasa panjang tidak terpotong oleh frasa pendek
+  EN_PHRASE_MAP.sort((a, b) => b[0].length - a[0].length);
+
+  // Kata tunggal / token label pendek menggunakan word-boundary agar aman dari partial replacement
+  const EN_WORD_MAP = [
+    [/\bSKEMA\b/g, 'SCHEME'],
+    [/\bPROPOSAL\b/g, 'PROPOSALS'],
+    [/\bKELAYAKAN\b/g, 'ELIGIBILITY'],
+    [/\bANGGOTA\b/g, 'MEMBERS'],
+    [/\bSESI\b/g, 'SESSIONS'],
+    [/\bTUGAS\b/g, 'TASKS'],
+    [/\bKELOLA\b/g, 'MANAGE'],
+    [/\bSUREL\b/g, 'EMAIL'],
+    [/\bAKSI\b/g, 'ACTIONS'],
+    [/\bDiunggah\b/g, 'Uploaded'],
+    [/\bRevisi\b/g, 'Revision'],
+    [/\bLayak\b/g, 'Eligible'],
+    [/\bDisetujui\b/g, 'Approved'],
+    [/\bSelesai\b/g, 'Completed'],
+    [/\bAktif\b/g, 'Active'],
+    [/\bNonaktif\b/g, 'Inactive'],
+    [/\bPeninjau\b/g, 'Reviewers'],
+    [/\bPembimbing\b/g, 'Advisors'],
+    [/\bKetua\b/g, 'Leader'],
+    [/\bAnggota\b/g, 'Member'],
+    [/\bPeriode\b/g, 'Period'],
+    [/\bOrang\b/g, 'People'],
+    [/\bTim\b/g, 'Team'],
+    [/\bSisa\b/g, 'Left'],
+    [/\bSesi\b/g, 'Sessions'],
+    [/\bProdi\b/g, 'Programs'],
+    [/\bKelompok\b/g, 'Teams'],
+    [/\bSimpan\b/g, 'Save'],
+    [/\bBatal\b/g, 'Cancel'],
+    [/\bHapus\b/g, 'Delete'],
+    [/\bCari\b/g, 'Search'],
+    [/\bSah\b/g, 'Verified'],
+  ];
+
+  function translateTextToEn(str) {
+    if (!str || typeof str !== 'string') return str;
+    let out = str;
+    for (const [idStr, enStr] of EN_PHRASE_MAP) {
+      if (out.includes(idStr)) {
+        out = out.split(idStr).join(enStr);
+      }
+    }
+    for (const [regex, enStr] of EN_WORD_MAP) {
+      out = out.replace(regex, enStr);
+    }
+    return out;
+  }
+
+  window.sipkmTranslateEn = translateTextToEn;
+
   function applyEnglishUiSync() {
-    if ((document.documentElement.lang || '').toLowerCase() !== 'en') return;
+    if (!isEnglishMode()) return;
     if (document.body && document.body.dataset.enSynced === '1') return;
+
+    if (document.title) {
+      document.title = translateTextToEn(document.title);
+    }
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
       const parentTag = node.parentElement ? node.parentElement.tagName : '';
       if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'CODE') continue;
-      let txt = node.nodeValue;
-      if (!txt || !txt.trim()) continue;
-      let changed = false;
-      for (const [idStr, enStr] of EN_UI_MAP) {
-        if (txt.includes(idStr)) {
-          txt = txt.split(idStr).join(enStr);
-          changed = true;
-        }
+      const orig = node.nodeValue;
+      if (!orig || !orig.trim()) continue;
+      const translated = translateTextToEn(orig);
+      if (translated !== orig) {
+        node.nodeValue = translated;
       }
-      if (changed) node.nodeValue = txt;
     }
+
+    document.querySelectorAll('[placeholder], [title]').forEach((el) => {
+      const ph = el.getAttribute('placeholder');
+      if (ph) {
+        const tPh = translateTextToEn(ph);
+        if (tPh !== ph) el.setAttribute('placeholder', tPh);
+      }
+      const tt = el.getAttribute('title');
+      if (tt) {
+        const tTt = translateTextToEn(tt);
+        if (tTt !== tt) el.setAttribute('title', tTt);
+      }
+    });
 
     if (document.body) document.body.dataset.enSynced = '1';
   }

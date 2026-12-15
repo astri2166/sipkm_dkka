@@ -254,7 +254,7 @@ foreach ($curList as $row) {
         data: {
           labels,
           datasets: [{
-            label: 'Jumlah Proposal',
+            label: (document.documentElement.lang || '').toLowerCase() === 'en' ? 'Proposals' : 'Jumlah Proposal',
             data: values,
             backgroundColor: bgColors,
             hoverBackgroundColor: '#3C507D',
