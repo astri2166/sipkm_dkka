@@ -14,50 +14,75 @@
   </div>
 
   <div class="overflow-x-auto">
-    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+    <table class="w-full min-w-[760px] text-left border-collapse text-xs sm:text-sm">
       <thead>
-        <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
-          <th class="py-3.5 px-5">Judul Lomba & Poster</th>
-          <th class="py-3.5 px-5">Kategori</th>
-          <th class="py-3.5 px-5">Periode & Status Publik</th>
-          <th class="py-3.5 px-5">Tautan Eksternal</th>
-          <th class="py-3.5 px-5 text-right">Aksi</th>
+        <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+          <th class="py-3.5 px-5 w-[42%]">Judul Lomba & Poster</th>
+          <th class="py-3.5 px-4 whitespace-nowrap">Kategori</th>
+          <th class="py-3.5 px-4 whitespace-nowrap">Periode & Status</th>
+          <th class="py-3.5 px-4 whitespace-nowrap">Tautan</th>
+          <th class="py-3.5 px-5 text-right whitespace-nowrap">Aksi</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
+        <?php if (empty($daftarLomba)): ?>
+          <tr>
+            <td colspan="5" class="py-10 px-5 text-center text-xs font-semibold text-slate-400">
+              Belum ada informasi lomba yang sesuai pencarian.
+            </td>
+          </tr>
+        <?php endif; ?>
         <?php foreach ($daftarLomba as $l):
-          $parsed  = InformasiLombaModel::parseDeskripsiDanSyarat((string) $l['deskripsiLomba']);
-          $expired = $l['timelineSelesai'] < date('Y-m-d');
+          $parsed   = InformasiLombaModel::parseDeskripsiDanSyarat((string) $l['deskripsiLomba']);
+          $expired  = $l['timelineSelesai'] < date('Y-m-d');
+          $sisaHari = max(0, (int) floor((strtotime($l['timelineSelesai']) - strtotime(date('Y-m-d'))) / 86400));
+          $tglMulai = date('d M Y', strtotime($l['timelineMulai']));
+          $tglAkhir = date('d M Y', strtotime($l['timelineSelesai']));
         ?>
-          <tr class="hover:bg-slate-50/70">
-            <td class="py-3.5 px-5 flex items-center gap-3">
-              <?php if (! empty($l['posterBanner'])): ?>
-                <img src="<?= base_url($l['posterBanner']) ?>" alt="Poster" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
-              <?php else: ?>
-                <div class="w-12 h-12 rounded-xl bg-[#112250] text-[#E0C58F] flex items-center justify-center text-xs font-extrabold shrink-0">PKM</div>
-              <?php endif; ?>
-              <div>
-                <p class="font-bold text-[#112250]"><?= esc($l['judulLomba']) ?></p>
-                <p class="text-[11px] text-slate-500 line-clamp-1"><?= esc($parsed['ringkasan']) ?></p>
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-4 px-5 align-middle">
+              <div class="flex items-center gap-3.5">
+                <?php if (! empty($l['posterBanner'])): ?>
+                  <img src="<?= base_url($l['posterBanner']) ?>" alt="Poster" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-xs shrink-0">
+                <?php else: ?>
+                  <div class="w-12 h-12 rounded-xl bg-[#112250] text-[#E0C58F] flex items-center justify-center text-xs font-extrabold shadow-xs shrink-0">PKM</div>
+                <?php endif; ?>
+                <div class="min-w-0">
+                  <p class="font-extrabold text-[#112250] leading-snug line-clamp-2"><?= esc($l['judulLomba']) ?></p>
+                  <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1"><?= esc($parsed['ringkasan']) ?></p>
+                </div>
               </div>
             </td>
-            <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"><?= esc($l['kategoriLomba']) ?></span></td>
-            <td class="py-3.5 px-5 text-xs">
-              <p class="font-semibold"><?= esc($l['timelineMulai']) ?> s.d. <?= esc($l['timelineSelesai']) ?></p>
-              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold <?= $expired ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700' ?>">
-                <?= $expired ? 'Kedaluwarsa (Disembunyikan)' : 'Aktif Tampil Publik' ?>
+            <td class="py-4 px-4 align-middle whitespace-nowrap">
+              <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#F3EFEA] border border-slate-200/80 text-[#112250] text-[11px] font-bold">
+                <?= esc($l['kategoriLomba']) ?>
               </span>
             </td>
-            <td class="py-3.5 px-5 text-xs">
+            <td class="py-4 px-4 align-middle whitespace-nowrap text-xs">
+              <p class="font-bold text-slate-700"><?= esc($tglMulai) ?> &ndash; <?= esc($tglAkhir) ?></p>
+              <div class="mt-1.5 flex items-center gap-1.5">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold <?= $expired ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700' ?>">
+                  <?= $expired ? 'Kedaluwarsa' : 'Aktif Publik' ?>
+                </span>
+                <?php if (! $expired): ?>
+                  <span class="text-[10px] font-semibold text-slate-400">Sisa <?= $sisaHari ?> hari</span>
+                <?php endif; ?>
+              </div>
+            </td>
+            <td class="py-4 px-4 align-middle whitespace-nowrap text-xs">
               <?php if (! empty($l['tautanPendaftaran'])): ?>
-                <a href="<?= esc($l['tautanPendaftaran']) ?>" target="_blank" class="text-[#3C507D] font-bold hover:underline">Tautan + QR &rarr;</a>
+                <a href="<?= esc($l['tautanPendaftaran']) ?>" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#112250]/5 text-[#3C507D] font-bold hover:bg-[#112250]/10 hover:text-[#112250] transition">
+                  <span>Tautan &amp; QR</span>
+                  <span>&#8599;</span>
+                </a>
               <?php else: ?>
-                <span class="text-slate-400">Internal UBL</span>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-semibold">Internal UBL</span>
               <?php endif; ?>
             </td>
-            <td class="py-3.5 px-5 text-right">
+            <td class="py-4 px-5 align-middle text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" onclick='openEditLombaModal(<?= json_encode([
+                <button type="button" title="Ubah Lomba" onclick='openEditLombaModal(<?= json_encode([
                   "idLomba" => (int) $l["idLomba"],
                   "judulLomba" => $l["judulLomba"],
                   "kategoriLomba" => $l["kategoriLomba"],
@@ -66,12 +91,12 @@
                   "tautanPendaftaran" => $l["tautanPendaftaran"] ?? "",
                   "timelineMulai" => $l["timelineMulai"],
                   "timelineSelesai" => $l["timelineSelesai"],
-                ]) ?>)' class="p-2 rounded-lg bg-slate-100 text-[#112250] hover:bg-[#E0C58F]/40">
+                ]) ?>)' class="p-2 rounded-lg bg-slate-100 text-[#112250] hover:bg-[#E0C58F]/40 transition">
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                 </button>
                 <form action="<?= base_url($panelPrefix . '/lomba/hapus/' . (int) $l['idLomba']) ?>" method="post" onsubmit="return confirm('Hapus informasi lomba ini?')" class="inline">
                   <?= csrf_field() ?>
-                  <button type="submit" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100">
+                  <button type="submit" title="Hapus Lomba" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
                 </form>
