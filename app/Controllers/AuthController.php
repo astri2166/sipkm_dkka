@@ -119,10 +119,11 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', (string) $parsed['error']);
         }
 
-        if (! preg_match('/^[^@\s]+@student\.budiluhur\.ac\.id$/i', $email)) {
+        $expectedEmail = $nim . '@student.budiluhur.ac.id';
+        if (strtolower($email) !== strtolower($expectedEmail)) {
             $errMsg = SipkmHelper::getLang() === 'en'
-                ? 'Registration requires an official student email ending with @student.budiluhur.ac.id (not @gmail.com or other domains).'
-                : 'Surel wajib menggunakan email mahasiswa resmi berakhiran @student.budiluhur.ac.id (bukan @gmail.com atau domain lain).';
+                ? "Student email must exactly match your NIM: {$expectedEmail}."
+                : "Surel mahasiswa wajib sama persis dengan NIM Anda: {$expectedEmail}.";
             return redirect()->back()->withInput()->with('error', $errMsg);
         }
 

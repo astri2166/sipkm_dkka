@@ -110,7 +110,7 @@ $lang = SipkmHelper::getLang();
         <div>
           <label for="regEmail" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5"><?= esc(SipkmHelper::t('reg_email_label', $lang)) ?></label>
           <input type="email" id="regEmail" name="email" value="<?= esc(old('email')) ?>" required maxlength="60"
-                 placeholder="nama@student.budiluhur.ac.id"
+                 placeholder="2412500401@student.budiluhur.ac.id"
                  oninput="handleEmailCheck(this.value)"
                  class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
           <p id="emailFeedback" class="mt-1 text-[11px] font-semibold text-slate-500"><?= esc(SipkmHelper::t('reg_email_hint', $lang)) ?></p>
@@ -165,6 +165,7 @@ $lang = SipkmHelper::getLang();
 
   function handleEmailCheck(val) {
     const fb = document.getElementById('emailFeedback');
+    const nimVal = (document.getElementById('regNim')?.value || '').trim();
     if (!fb) return;
     const clean = (val || '').trim();
     if (clean === '') {
@@ -174,13 +175,18 @@ $lang = SipkmHelper::getLang();
       syncRegisterBtn();
       return;
     }
-    if (/^[^@\s]+@student\.budiluhur\.ac\.id$/i.test(clean)) {
+    const expected = nimVal.length === 10 ? `${nimVal}@student.budiluhur.ac.id` : '<NIM>@student.budiluhur.ac.id';
+    const matched = nimVal.length === 10
+      ? clean.toLowerCase() === expected.toLowerCase()
+      : /^\d{10}@student\.budiluhur\.ac\.id$/i.test(clean);
+
+    if (matched) {
       isEmailValid = true;
       fb.textContent = REG_MSG.emailOk;
       fb.className = 'mt-1 text-[11px] font-bold text-emerald-600';
     } else {
       isEmailValid = false;
-      fb.textContent = REG_MSG.emailInvalid;
+      fb.textContent = REG_MSG.emailInvalid.replace('{expected}', expected);
       fb.className = 'mt-1 text-[11px] font-bold text-rose-600';
     }
     syncRegisterBtn();
@@ -191,6 +197,7 @@ $lang = SipkmHelper::getLang();
   async function handleNimParse(nim) {
     const prodiEl = document.getElementById('regProdi');
     const angEl = document.getElementById('regAngkatan');
+    const emailEl = document.getElementById('regEmail');
     const fb = document.getElementById('nimFeedback');
 
     if (nim.length < 10) {
@@ -201,6 +208,7 @@ $lang = SipkmHelper::getLang();
         ? REG_MSG.hint
         : REG_MSG.progress.replace('{n}', String(nim.length));
       fb.className = 'mt-1 text-[11px] font-semibold text-slate-400';
+      if (emailEl && emailEl.value !== '') handleEmailCheck(emailEl.value);
       syncRegisterBtn();
       return;
     }
@@ -214,6 +222,10 @@ $lang = SipkmHelper::getLang();
       angEl.value = data.angkatan;
       fb.textContent = REG_MSG.valid.replace('{year}', data.angkatan).replace('{prodi}', data.programStudi);
       fb.className = 'mt-1 text-[11px] font-bold text-emerald-600';
+      if (emailEl) {
+        emailEl.value = `${nim}@student.budiluhur.ac.id`;
+        handleEmailCheck(emailEl.value);
+      }
     } else {
       isNimValid = false;
       prodiEl.value = '';
