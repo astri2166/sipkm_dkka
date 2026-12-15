@@ -1,40 +1,75 @@
 <?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<!-- 2 TAB KELOLA PROPOSAL SESUAI SPESIFIKASI -->
-<div class="flex flex-wrap items-center gap-2">
-  <a href="<?= base_url($panelPrefix . '/proposal?tab=tab1') ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab !== 'tab2' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    Tab 1: Proposal Awal & Plotting Peninjau (<?= (int) $tab1Count ?>)
-  </a>
-  <a href="<?= base_url($panelPrefix . '/proposal?tab=tab2') ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab === 'tab2' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    Tab 2: Revisi Final & Penetapan Kelayakan (<?= (int) $tab2Count ?>)
-  </a>
-</div>
+<!-- PANEL VISUALISASI GRAFIK INTERAKTIF & FILTER SKEMA PKM -->
+<?php
+$curCounts   = ($activeTab === 'tab2') ? $countsTab2 : $countsTab1;
+$curList     = ($activeTab === 'tab2') ? $tab2List : $tab1List;
+$barLabels   = $pkmList;
+$barValues   = array_map(static fn ($pkm) => (int) ($curCounts[$pkm] ?? 0), $pkmList);
 
-<!-- KARTU FILTER PER JENIS PKM + SHORTCUT TAMBAH SKEMA -->
-<?php $curCounts = ($activeTab === 'tab2') ? $countsTab2 : $countsTab1; ?>
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-  <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab)) ?>"
-     class="p-3 rounded-2xl border transition <?= $selectedPkm === '' ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
-    <p class="text-xs font-extrabold">Semua PKM</p>
-    <p class="text-[11px] <?= $selectedPkm === '' ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $activeTab === 'tab2' ? $tab2Count : $tab1Count ?> Berkas</p>
-  </a>
-  <?php foreach ($pkmList as $pkm):
-    $cnt = (int) ($curCounts[$pkm] ?? 0);
-    $isSel = $selectedPkm === $pkm;
-  ?>
-    <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab) . '&pkm=' . urlencode($pkm)) ?>"
-       class="p-3 rounded-2xl border transition <?= $isSel ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
-      <p class="text-xs font-extrabold"><?= esc($pkm) ?></p>
-      <p class="text-[11px] <?= $isSel ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $cnt ?> Proposal</p>
-    </a>
-  <?php endforeach; ?>
-  <a href="<?= base_url($panelPrefix . '/template?tab=substansi') ?>"
-     class="p-3 rounded-2xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5] text-[#112250] hover:border-[#112250] flex items-center justify-center text-center text-[11px] font-extrabold">
-    + Tambah Kartu Jenis PKM
-  </a>
+if ($activeTab !== 'tab2') {
+    $doughnutLabels = ['Diunggah', 'Sedang Ditinjau', 'Revisi'];
+    $doughnutColors = ['#94A3B8', '#3C507D', '#F59E0B'];
+    $doughnutTitle  = 'PROPOSAL';
+} else {
+    $doughnutLabels = ['Revisi Final Terkirim', 'Layak', 'Tidak Layak'];
+    $doughnutColors = ['#6366F1', '#10B981', '#F43F5E'];
+    $doughnutTitle  = 'KELAYAKAN';
+}
+$statusMap = array_fill_keys($doughnutLabels, 0);
+foreach ($curList as $row) {
+    $st = (string) ($row['statusProposal'] ?? '');
+    if (isset($statusMap[$st])) {
+        $statusMap[$st]++;
+    }
+}
+?>
+<div class="grid lg:grid-cols-12 gap-5">
+  <!-- GRAFIK BATANG INTERAKTIF: SEBARAN PER SKEMA PKM -->
+  <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-extrabold text-[#112250]">Grafik Sebaran Proposal per Skema PKM</h2>
+        <p class="text-[11px] text-slate-500">Klik batang skema pada grafik atau pilih dropdown untuk menyaring tabel.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select onchange="window.location.href = this.value"
+                class="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-bold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
+          <option value="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab)) ?>" <?= $selectedPkm === '' ? 'selected' : '' ?>>
+            Semua PKM (<?= $activeTab === 'tab2' ? (int) $tab2Count : (int) $tab1Count ?>)
+          </option>
+          <?php foreach ($pkmList as $pkm): ?>
+            <option value="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab) . '&pkm=' . urlencode($pkm)) ?>" <?= $selectedPkm === $pkm ? 'selected' : '' ?>>
+              <?= esc($pkm) ?> (<?= (int) ($curCounts[$pkm] ?? 0) ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <a href="<?= base_url($panelPrefix . '/template?tab=substansi') ?>"
+           class="px-3 py-1.5 rounded-xl border border-dashed border-[#3C507D]/50 bg-[#FAF8F5] text-[#112250] text-[11px] font-extrabold hover:border-[#112250] whitespace-nowrap">
+          + Skema PKM
+        </a>
+      </div>
+    </div>
+    <div class="h-52">
+      <canvas id="chartProposalPerSkema"></canvas>
+    </div>
+  </div>
+
+  <!-- GRAFIK DOUGHNUT: STATUS PROGRES TAHAP AKTIF -->
+  <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+    <div>
+      <h2 class="text-sm font-extrabold text-[#112250]">
+        <?= $activeTab !== 'tab2' ? 'Progres Plotting & Peninjauan' : 'Distribusi Penetapan Kelayakan' ?>
+      </h2>
+      <p class="text-[11px] text-slate-500">
+        <?= $selectedPkm !== '' ? 'Filter aktif: ' . esc($selectedPkm) : 'Seluruh skema PKM pada tahap ini' ?>
+      </p>
+    </div>
+    <div class="h-52">
+      <canvas id="chartProposalStatusTahap"></canvas>
+    </div>
+  </div>
 </div>
 
 <?php if ($activeTab !== 'tab2'): ?>
@@ -80,8 +115,8 @@
                 <p class="text-[11px] text-slate-500 mt-1"><?= esc($row['namaKelompok']) ?> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?></p>
                 <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[11px] font-bold text-[#3C507D] hover:underline">Buka Tautan Proposal Awal &#8599;</a>
               </td>
-              <td class="py-3.5 px-4 align-top">
-                <span class="px-2.5 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold"><?= esc($row['jenisPKM']) ?></span>
+              <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                <span class="inline-block px-2.5 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold whitespace-nowrap"><?= esc($row['jenisPKM']) ?></span>
               </td>
               <td class="py-3.5 px-4 align-top">
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $row['statusProposal'] === 'Diunggah' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800' ?>">
@@ -201,5 +236,74 @@
 <script>
   initTablePagination({ tbodyId: 'tbodyTab1', pagerId: 'pagerTab1', searchId: 'searchTab1', perPage: 20 });
   initTablePagination({ tbodyId: 'tbodyTab2', pagerId: 'pagerTab2', searchId: 'searchTab2', perPage: 20 });
+
+  (function () {
+    const barCanvas = document.getElementById('chartProposalPerSkema');
+    const labels = <?= json_encode($barLabels) ?>;
+    const values = <?= json_encode($barValues) ?>;
+    const selectedPkm = <?= json_encode($selectedPkm) ?>;
+    const baseFilterUrl = <?= json_encode(base_url($panelPrefix . '/proposal?tab=' . $activeTab)) ?>;
+
+    if (barCanvas && typeof Chart !== 'undefined') {
+      const bgColors = labels.map((lbl) => {
+        if (selectedPkm && lbl === selectedPkm) return '#E0C58F';
+        return '#112250';
+      });
+      new Chart(barCanvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Jumlah Proposal',
+            data: values,
+            backgroundColor: bgColors,
+            hoverBackgroundColor: '#3C507D',
+            borderRadius: 8,
+            maxBarThickness: 28,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (evt, elems) => {
+            if (!elems || !elems.length) return;
+            const clickedPkm = labels[elems[0].index];
+            if (!clickedPkm) return;
+            const url = (clickedPkm === selectedPkm)
+              ? baseFilterUrl
+              : `${baseFilterUrl}&pkm=${encodeURIComponent(clickedPkm)}`;
+            window.location.href = url;
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#112250',
+              padding: 10,
+              cornerRadius: 10,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, precision: 0, color: '#64748B', font: { size: 11 } },
+              grid: { color: '#F1F5F9' },
+            },
+            x: {
+              ticks: { color: '#334155', font: { size: 11, weight: '700' } },
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    renderSipkmDoughnut(
+      'chartProposalStatusTahap',
+      <?= json_encode($doughnutLabels) ?>,
+      <?= json_encode(array_values($statusMap)) ?>,
+      <?= json_encode($doughnutColors) ?>,
+      <?= json_encode($doughnutTitle) ?>
+    );
+  })();
 </script>
 <?= $this->endSection() ?>
