@@ -98,7 +98,7 @@ class PembimbingController extends BaseController
         return view('pembimbing/bimbingan', [
             'title'            => 'Logbook Bimbingan | SIPKM-DKKA',
             'pageHeading'      => $selectedKelompok ? 'Logbook Bimbingan: ' . $selectedKelompok['namaKelompok'] : 'Daftar Kelompok & Logbook Bimbingan',
-            'pageSubheading'   => 'Klik kartu kelompok untuk memfilter sesi, lalu buka Split-Screen pratinjau Google Docs',
+            'pageSubheading'   => 'Klik kartu kelompok untuk memfilter sesi, lalu buka Split-Screen pratinjau Google Drive',
             'kelompokList'     => $kelompokList,
             'selectedKelompok' => $selectedKelompok,
             'sesiList'         => $sesiList,

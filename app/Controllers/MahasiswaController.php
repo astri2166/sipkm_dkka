@@ -374,8 +374,13 @@ class MahasiswaController extends BaseController
         $tautan  = trim((string) $this->request->getPost('tautanDraftDocs'));
         $progres = trim((string) $this->request->getPost('progresMahasiswa'));
 
-        if ($topik === '' || $progres === '' || ! $this->isValidGoogleUrl($tautan, false)) {
-            return redirect()->back()->withInput()->with('error', 'Topik, progres, dan tautan Google Docs/Drive yang valid wajib diisi.');
+        if ($topik === '' || $progres === '' || ! $this->isValidGoogleUrl($tautan, true)) {
+            return redirect()->back()->withInput()->with('error', 'Topik, progres, dan tautan Google Drive (https://drive.google.com/...) yang valid wajib diisi.');
+        }
+
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautan);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->withInput()->with('error', $driveCheck['message']);
         }
 
         $this->bimbinganModel->insert([
@@ -413,8 +418,13 @@ class MahasiswaController extends BaseController
         $tautan  = trim((string) $this->request->getPost('tautanDraftDocs'));
         $progres = trim((string) $this->request->getPost('progresMahasiswa'));
 
-        if ($progres === '' || ! $this->isValidGoogleUrl($tautan, false)) {
-            return redirect()->back()->with('error', 'Tautan Google Docs/Drive valid dan ringkasan perbaikan wajib diisi.');
+        if ($progres === '' || ! $this->isValidGoogleUrl($tautan, true)) {
+            return redirect()->back()->with('error', 'Tautan Google Drive (https://drive.google.com/...) yang valid dan ringkasan perbaikan wajib diisi.');
+        }
+
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautan);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->with('error', $driveCheck['message']);
         }
 
         $this->bimbinganModel->update($idBimbingan, [
@@ -448,11 +458,16 @@ class MahasiswaController extends BaseController
         }
 
         $tautanPraFinal = trim((string) $this->request->getPost('tautanGoogleDocs'));
-        if (! $this->isValidGoogleUrl($tautanPraFinal, false)) {
-            return redirect()->back()->with('error', 'Masukkan tautan Google Docs/Drive draft pra-final yang valid (akses Lihat/Viewer dibuka).');
+        if (! $this->isValidGoogleUrl($tautanPraFinal, true)) {
+            return redirect()->back()->with('error', 'Masukkan tautan Google Drive (https://drive.google.com/...) draft pra-final yang valid.');
         }
 
-        // Perbarui tautan Google Docs proposal dengan draft pra-final agar Pembimbing dapat mem-preview langsung
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautanPraFinal);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->with('error', $driveCheck['message']);
+        }
+
+        // Perbarui tautan Google Drive proposal dengan draft pra-final agar Pembimbing dapat mem-preview langsung
         $this->proposalModel->skipValidation(true)->update((int) $ctx['proposal']['idProposal'], [
             'tautanGoogleDocs' => $tautanPraFinal,
         ]);
@@ -508,6 +523,11 @@ class MahasiswaController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Judul proposal, Skema PKM valid, dan tautan Google Drive (https://drive.google.com/...) wajib diisi.');
         }
 
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautan);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->withInput()->with('error', $driveCheck['message']);
+        }
+
         $existing = $ctx['proposal'];
         if ($existing) {
             if ($existing['statusProposal'] !== 'Diunggah') {
@@ -535,15 +555,22 @@ class MahasiswaController extends BaseController
                          ->with('success', 'Proposal Awal PKM berhasil diajukan dan siap di-plotting oleh Admin DKKA.');
     }
 
-    public function cekAksesDrive()
+    /**
+     * Verifikasi apakah tautan Google Drive benar-benar terbuka untuk publik / semua orang (tidak privat/terkunci).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    private function verifyGoogleDrivePublicAccess(string $url): array
     {
-        $url = trim((string) ($this->request->getPost('url') ?? $this->request->getGet('url') ?? ''));
         if (! $this->isValidGoogleUrl($url, true)) {
-            return $this->response->setJSON(['ok' => false, 'message' => 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.']);
+            return [
+                'ok'      => false,
+                'message' => 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.',
+            ];
         }
 
         if (! function_exists('curl_init')) {
-            return $this->response->setJSON(['ok' => true, 'message' => 'Format tautan Google Drive valid.']);
+            return ['ok' => true, 'message' => 'Format tautan Google Drive valid.'];
         }
 
         $ch = curl_init($url);
@@ -556,30 +583,33 @@ class MahasiswaController extends BaseController
             CURLOPT_SSL_VERIFYHOST => 0,
             CURLOPT_USERAGENT      => 'Mozilla/5.0 SIPKM-DKKA-Verifier',
         ]);
-        $body    = (string) curl_exec($ch);
-        $code    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $body     = (string) curl_exec($ch);
+        $code     = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $finalUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
         curl_close($ch);
 
         if ($code === 0) {
-            return $this->response->setJSON(['ok' => true, 'message' => 'Format tautan Google valid (koneksi pengecekan luar tidak terjangkau dari jaringan lokal).']);
+            return [
+                'ok'      => true,
+                'message' => 'Format tautan Google Drive valid (koneksi pengecekan luar tidak terjangkau dari jaringan lokal).',
+            ];
         }
 
         $redirectedToLogin = str_contains($finalUrl, 'accounts.google.com');
         $titleIsLogin      = (bool) preg_match('/<title[^>]*>[^<]*(Sign-in|Masuk|You need access|Perlu akses)[^<]*<\/title>/i', $body);
 
         if ($redirectedToLogin || $titleIsLogin || $code === 401 || $code === 403) {
-            return $this->response->setJSON([
+            return [
                 'ok'      => false,
-                'message' => 'Peringatan: Tautan masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
-            ]);
+                'message' => 'Peringatan: Tautan Google Drive masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+            ];
         }
 
         if ($code === 404) {
-            return $this->response->setJSON([
+            return [
                 'ok'      => false,
                 'message' => 'File atau folder Google Drive tidak ditemukan (404). Pastikan tautan yang disalin sudah benar.',
-            ]);
+            ];
         }
 
         $docTitle = '';
@@ -591,10 +621,16 @@ class MahasiswaController extends BaseController
             }
         }
 
-        return $this->response->setJSON([
+        return [
             'ok'      => true,
             'message' => '✓ Tautan Google Drive terbuka untuk publik / semua orang' . $docTitle . '.',
-        ]);
+        ];
+    }
+
+    public function cekAksesDrive()
+    {
+        $url = trim((string) ($this->request->getPost('url') ?? $this->request->getGet('url') ?? ''));
+        return $this->response->setJSON($this->verifyGoogleDrivePublicAccess($url));
     }
 
     // =========================================================================
@@ -653,6 +689,11 @@ class MahasiswaController extends BaseController
         $tautanFinal = trim((string) $this->request->getPost('tautanRevisiFinal'));
         if (! $this->isValidGoogleUrl($tautanFinal, true)) {
             return redirect()->back()->with('error', 'Masukkan tautan Folder Google Drive yang valid (diawali https://drive.google.com/...).');
+        }
+
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautanFinal);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->with('error', $driveCheck['message']);
         }
 
         $this->proposalModel->skipValidation(true)->update((int) $proposal['idProposal'], [

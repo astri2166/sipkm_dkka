@@ -17,7 +17,7 @@
   <div class="lg:col-span-7 space-y-5">
     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
       <div class="px-5 py-3.5 bg-[#FAF8F5] border-b border-slate-200 flex items-center justify-between">
-        <span class="text-xs font-extrabold text-[#112250]">Pratinjau Draft Pra-Final Proposal (Google Docs)</span>
+        <span class="text-xs font-extrabold text-[#112250]">Pratinjau Draft Pra-Final Proposal (Google Drive)</span>
         <a href="<?= esc($preview['original_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#3C507D] hover:underline">Buka Tab Baru &#8599;</a>
       </div>
       <?php if ($preview['is_embeddable']): ?>

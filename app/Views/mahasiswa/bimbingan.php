@@ -39,8 +39,21 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
         </div>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Tautan Draft Google Docs / Drive (Akses Viewer Dibuka)</label>
-        <input type="url" name="tautanDraftDocs" required placeholder="https://docs.google.com/document/d/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+        <label class="block text-xs font-bold text-slate-600 mb-1">Tautan Draft Google Drive (Akses Terbuka untuk Semua Orang)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="logbookDriveUrl" name="tautanDraftDocs" value="<?= esc(old('tautanDraftDocs')) ?>" required
+                 placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
+                 class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
+          <button type="button" onclick="cekDriveLink('logbookDriveUrl', 'logbookDriveMsg')"
+                  class="px-4 py-2.5 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] whitespace-nowrap">
+            Cek Akses Tautan
+          </button>
+        </div>
+        <div class="mt-2 p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+          <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">!</span>
+          <p>Gunakan tautan <strong>Google Drive</strong> (<code>https://drive.google.com/...</code>) dan pastikan akses berbagi sudah dibuka: <strong>Siapa saja yang memiliki link (Anyone with the link) &rarr; Pelihat (Viewer)</strong> agar tidak terkunci.</p>
+        </div>
+        <p id="logbookDriveMsg" class="mt-1.5 text-xs font-semibold text-slate-500"></p>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Ringkasan Progres Mahasiswa</label>
@@ -92,7 +105,7 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
             <form action="<?= base_url('mahasiswa/bimbingan/perbaikan/' . (int) $b['idBimbingan']) ?>" method="post" class="pt-3 border-t border-rose-100 bg-rose-50/40 p-4 rounded-xl space-y-3">
               <?= csrf_field() ?>
               <p class="text-xs font-extrabold text-rose-800">Perbarui Sesi #<?= (int) $b['idBimbingan'] ?> Ini Setelah Perbaikan:</p>
-              <input type="url" name="tautanDraftDocs" value="<?= esc($b['tautanDraftDocs']) ?>" required class="w-full px-3.5 py-2 rounded-xl border border-rose-200 bg-white text-xs">
+              <input type="url" name="tautanDraftDocs" value="<?= esc($b['tautanDraftDocs']) ?>" required placeholder="https://drive.google.com/file/d/... (Akses dibuka untuk semua orang / Viewer)" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 bg-white text-xs">
               <textarea name="progresMahasiswa" rows="2" required placeholder="Tuliskan poin perbaikan yang sudah dikerjakan..." class="w-full px-3.5 py-2 rounded-xl border border-rose-200 bg-white text-xs"></textarea>
               <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">Kirim Perbaikan Sesi Ini</button>
             </form>
@@ -134,10 +147,21 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
         <form action="<?= base_url('mahasiswa/bimbingan/ajukan-pra-final') ?>" method="post" class="space-y-4">
           <?= csrf_field() ?>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tautan Google Docs Draft Pra-Final (Sudah Direvisi sesuai Surat Peninjau)</label>
-            <input type="url" name="tautanGoogleDocs" value="<?= esc($prop['tautanGoogleDocs'] ?? '') ?>" required
-                   placeholder="https://docs.google.com/document/d/..."
-                   class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tautan Google Drive Draft Pra-Final (Sudah Direvisi sesuai Surat Peninjau)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="url" id="praFinalDriveUrl" name="tautanGoogleDocs" value="<?= esc($prop['tautanGoogleDocs'] ?? '') ?>" required
+                     placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
+                     class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
+              <button type="button" onclick="cekDriveLink('praFinalDriveUrl', 'praFinalDriveMsg')"
+                      class="px-4 py-2.5 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] whitespace-nowrap">
+                Cek Akses Tautan
+              </button>
+            </div>
+            <div class="mt-2 p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+              <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">!</span>
+              <p>Pastikan tautan <strong>Google Drive</strong> sudah diatur ke <strong>Siapa saja yang memiliki link (Anyone with the link) &rarr; Pelihat (Viewer)</strong> agar dapat dibuka oleh Dosen Pembimbing.</p>
+            </div>
+            <p id="praFinalDriveMsg" class="mt-1.5 text-xs font-semibold text-slate-500"></p>
           </div>
           <button type="submit" class="px-6 py-3 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D]">
             <?= $pen['statusSuratRevisi'] === 'Ditolak Pembimbing' ? 'Ajukan Ulang Pra-Final ke Pembimbing' : 'Ajukan Draft Pra-Final untuk TTD Pembimbing' ?>
@@ -147,4 +171,34 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
     <?php endif; ?>
   </div>
 <?php endif; ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+  async function cekDriveLink(inputId, msgId) {
+    const url = (document.getElementById(inputId)?.value || '').trim();
+    const msg = document.getElementById(msgId);
+    if (!msg) return;
+    if (!url) {
+      msg.textContent = 'Masukkan tautan Google Drive terlebih dahulu.';
+      msg.className = 'mt-1.5 text-xs font-bold text-rose-600';
+      return;
+    }
+    msg.textContent = 'Memeriksa keterbukaan hak akses Google Drive...';
+    msg.className = 'mt-1.5 text-xs font-semibold text-slate-500';
+    try {
+      const endpoint = '<?= base_url('mahasiswa/proposal/cek-akses-drive') ?>?url=' + encodeURIComponent(url);
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      });
+      const data = await res.json();
+      msg.textContent = data.message || '';
+      msg.className = data.ok ? 'mt-1.5 text-xs font-bold text-emerald-600' : 'mt-1.5 text-xs font-bold text-rose-600';
+    } catch (e) {
+      msg.textContent = 'Gagal melakukan pengecekan koneksi. Pastikan server aktif lalu coba lagi.';
+      msg.className = 'mt-1.5 text-xs font-bold text-rose-600';
+    }
+  }
+</script>
 <?= $this->endSection() ?>
