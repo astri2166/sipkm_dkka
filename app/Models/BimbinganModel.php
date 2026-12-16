@@ -36,6 +36,121 @@ class BimbinganModel extends Model
     ];
 
     /**
+     * Parse kolom progresMahasiswa menjadi riwayat terstruktur (kompatibel dengan data lama plain-text).
+     *
+     * @return array{latest: string, riwayat: array<int, array<string, string>>, jumlahRevisi: int}
+     */
+    public static function parseRiwayat(array $row): array
+    {
+        $raw = trim((string) ($row['progresMahasiswa'] ?? ''));
+        $decoded = json_decode($raw, true);
+
+        if (is_array($decoded) && isset($decoded['riwayat']) && is_array($decoded['riwayat'])) {
+            $riwayat = $decoded['riwayat'];
+            $revCount = 0;
+            foreach ($riwayat as $item) {
+                if (str_starts_with((string) ($item['tahap'] ?? ''), 'Revisi #')) {
+                    $revCount++;
+                }
+            }
+            return [
+                'latest'       => (string) ($decoded['latest'] ?? ''),
+                'riwayat'      => $riwayat,
+                'jumlahRevisi' => $revCount,
+            ];
+        }
+
+        // Fallback untuk record lama (plain-text sebelum format riwayat JSON)
+        $tgl     = (string) ($row['tglBimbingan'] ?? date('Y-m-d'));
+        $tautan  = (string) ($row['tautanDraftDocs'] ?? '');
+        $catatan = trim((string) ($row['catatanPembimbing'] ?? ''));
+        $status  = (string) ($row['statusBimbingan'] ?? 'Menunggu Review');
+
+        $riwayat = [[
+            'tahap'   => 'Pengisian Awal',
+            'aktor'   => 'Mahasiswa',
+            'tanggal' => $tgl,
+            'isi'     => $raw !== '' ? $raw : '-',
+            'tautan'  => $tautan,
+            'status'  => 'Menunggu Review',
+        ]];
+
+        if ($catatan !== '') {
+            $isFinal = ($status === 'Disetujui');
+            $riwayat[] = [
+                'tahap'   => $isFinal ? 'Disetujui Pembimbing (Final)' : 'Evaluasi Pembimbing',
+                'aktor'   => 'Pembimbing',
+                'tanggal' => $tgl,
+                'isi'     => $catatan,
+                'tautan'  => '',
+                'status'  => $isFinal ? 'Disetujui' : 'Perlu Perbaikan',
+            ];
+        }
+
+        return [
+            'latest'       => $raw,
+            'riwayat'      => $riwayat,
+            'jumlahRevisi' => 0,
+        ];
+    }
+
+    public static function encodeRiwayat(array $riwayat, string $latest): string
+    {
+        return (string) json_encode([
+            'latest'  => $latest,
+            'riwayat' => array_values($riwayat),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    public static function buildInitialProgres(string $isi, string $tautan, string $tgl): string
+    {
+        return self::encodeRiwayat([[
+            'tahap'   => 'Pengisian Awal',
+            'aktor'   => 'Mahasiswa',
+            'tanggal' => $tgl . ' ' . date('H:i'),
+            'isi'     => $isi,
+            'tautan'  => $tautan,
+            'status'  => 'Menunggu Review',
+        ]], $isi);
+    }
+
+    public static function appendRevisiMahasiswa(array $row, string $isi, string $tautan): string
+    {
+        $parsed  = self::parseRiwayat($row);
+        $riwayat = $parsed['riwayat'];
+        $nextRev = $parsed['jumlahRevisi'] + 1;
+
+        $riwayat[] = [
+            'tahap'   => 'Revisi #' . $nextRev,
+            'aktor'   => 'Mahasiswa',
+            'tanggal' => date('Y-m-d H:i'),
+            'isi'     => $isi,
+            'tautan'  => $tautan,
+            'status'  => 'Menunggu Review',
+        ];
+
+        return self::encodeRiwayat($riwayat, $isi);
+    }
+
+    public static function appendEvaluasiPembimbing(array $row, string $status, string $catatan): string
+    {
+        $parsed  = self::parseRiwayat($row);
+        $riwayat = $parsed['riwayat'];
+        $isFinal = ($status === 'Disetujui');
+
+        $riwayat[] = [
+            'tahap'   => $isFinal ? 'Disetujui Pembimbing (Final)' : 'Evaluasi Pembimbing',
+            'aktor'   => 'Pembimbing',
+            'tanggal' => date('Y-m-d H:i'),
+            'isi'     => $catatan,
+            'tautan'  => '',
+            'status'  => $status,
+        ];
+
+        return self::encodeRiwayat($riwayat, $parsed['latest']);
+    }
+
+    /**
      * Daftar sesi logbook bimbingan untuk 1 kelompok PKM (terbaru di atas).
      */
     public function getByKelompok(int $idKelompok): array

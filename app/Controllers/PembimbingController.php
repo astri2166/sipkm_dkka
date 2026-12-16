@@ -146,8 +146,11 @@ class PembimbingController extends BaseController
             return redirect()->back()->with('error', 'Tuliskan catatan perbaikan bagi mahasiswa apabila status Perlu Perbaikan.');
         }
 
+        $catatanFinal = $catatan !== '' ? $catatan : 'Progres bimbingan disetujui pembimbing.';
+
         $this->bimbinganModel->update($idBimbingan, [
-            'catatanPembimbing' => $catatan !== '' ? $catatan : 'Progres bimbingan disetujui pembimbing.',
+            'progresMahasiswa'  => BimbinganModel::appendEvaluasiPembimbing($sesi, $status, $catatanFinal),
+            'catatanPembimbing' => $catatanFinal,
             'statusBimbingan'   => $status,
         ]);
 

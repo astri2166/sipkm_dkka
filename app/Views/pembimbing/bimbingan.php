@@ -39,6 +39,7 @@
   <?php else: ?>
     <div class="divide-y divide-slate-100">
       <?php foreach ($sesiList as $s):
+        $parsedS  = \App\Models\BimbinganModel::parseRiwayat($s);
         $badgeCls = match ($s['statusBimbingan']) {
           'Disetujui'       => 'bg-emerald-100 text-emerald-700',
           'Perlu Perbaikan' => 'bg-rose-100 text-rose-700',
@@ -53,9 +54,12 @@
                 <span class="font-extrabold text-[#112250]">· <?= esc($s['namaKelompok']) ?></span>
               <?php endif; ?>
               <span class="px-2.5 py-0.5 rounded-full font-extrabold <?= $badgeCls ?>"><?= esc($s['statusBimbingan']) ?></span>
+              <?php if ($parsedS['jumlahRevisi'] > 0): ?>
+                <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] font-bold"><?= $parsedS['jumlahRevisi'] ?>x Revisi</span>
+              <?php endif; ?>
             </div>
             <h3 class="text-sm font-extrabold text-[#112250]"><?= esc($s['topikBimbingan']) ?></h3>
-            <p class="text-xs text-slate-600 line-clamp-2"><?= esc($s['progresMahasiswa']) ?></p>
+            <p class="text-xs text-slate-600 line-clamp-2"><?= esc($parsedS['latest']) ?></p>
           </div>
           <div class="shrink-0">
             <a href="<?= base_url('pembimbing/bimbingan/sesi/' . (int) $s['idBimbingan']) ?>"

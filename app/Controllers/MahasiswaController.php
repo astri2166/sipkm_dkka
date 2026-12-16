@@ -388,7 +388,7 @@ class MahasiswaController extends BaseController
             'tglBimbingan'      => $tgl,
             'topikBimbingan'    => $topik,
             'tautanDraftDocs'   => $tautan,
-            'progresMahasiswa'  => $progres,
+            'progresMahasiswa'  => BimbinganModel::buildInitialProgres($progres, $tautan, $tgl),
             'catatanPembimbing' => null,
             'statusBimbingan'   => 'Menunggu Review',
         ]);
@@ -429,7 +429,7 @@ class MahasiswaController extends BaseController
 
         $this->bimbinganModel->update($idBimbingan, [
             'tautanDraftDocs'  => $tautan,
-            'progresMahasiswa' => $progres,
+            'progresMahasiswa' => BimbinganModel::appendRevisiMahasiswa($row, $progres, $tautan),
             'tglBimbingan'     => date('Y-m-d'),
             'statusBimbingan'  => 'Menunggu Review',
         ]);

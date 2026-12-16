@@ -25,12 +25,36 @@
     <?php endif; ?>
   </div>
 
-  <!-- PANEL KANAN: FORM EVALUASI PEMBIMBING -->
+  <!-- PANEL KANAN: RIWAYAT LOGBOOK & FORM EVALUASI PEMBIMBING -->
+  <?php $parsedSesi = \App\Models\BimbinganModel::parseRiwayat($sesi); ?>
   <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-5">
     <div class="pb-4 border-b border-slate-100 space-y-1">
       <p class="text-xs font-bold text-slate-400"><?= esc($sesi['tglBimbingan']) ?> · <?= esc($sesi['namaKelompok']) ?></p>
       <h2 class="text-base font-extrabold text-[#112250]"><?= esc($sesi['topikBimbingan']) ?></h2>
-      <p class="text-xs text-slate-600 pt-1"><strong>Progres Mahasiswa:</strong> <?= esc($sesi['progresMahasiswa']) ?></p>
+    </div>
+
+    <!-- RIWAYAT PERJALANAN LOGBOOK (PENGISIAN AWAL -> REVISI -> EVALUASI) -->
+    <div class="space-y-2.5">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Riwayat Logbook (<?= count($parsedSesi['riwayat']) ?> Tahap)</p>
+      <div class="max-h-60 overflow-y-auto pr-1 space-y-2.5">
+        <?php foreach ($parsedSesi['riwayat'] as $item):
+          $isPemb = (($item['aktor'] ?? '') === 'Pembimbing');
+          $stItem = (string) ($item['status'] ?? '');
+        ?>
+          <div class="p-3 rounded-2xl border text-xs <?= $stItem === 'Disetujui' ? 'bg-emerald-50/70 border-emerald-200' : ($stItem === 'Perlu Perbaikan' ? 'bg-rose-50/60 border-rose-200' : 'bg-[#FAF8F5] border-slate-200') ?>">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-extrabold text-[#112250]"><?= esc($item['tahap'] ?? '-') ?></span>
+              <span class="text-[10px] text-slate-400"><?= esc($item['tanggal'] ?? '') ?></span>
+            </div>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line"><?= esc($item['isi'] ?? '-') ?></p>
+            <?php if (! empty($item['tautan'])): ?>
+              <a href="<?= esc($item['tautan']) ?>" target="_blank" rel="noopener noreferrer" class="inline-block mt-1.5 text-[11px] font-bold text-[#3C507D] hover:underline">
+                Buka Google Drive &#8599;
+              </a>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
     </div>
 
     <form action="<?= base_url('pembimbing/bimbingan/evaluasi/' . (int) $sesi['idBimbingan']) ?>" method="post" class="space-y-4">
