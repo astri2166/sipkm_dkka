@@ -170,10 +170,10 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
                   <span class="text-[10px] font-bold text-rose-600">Riwayat sebelumnya tetap tersimpan</span>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Tautan Google Drive Revisi #<?= $nextRev ?> (Akses Terbuka / Viewer)</label>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Tautan Google Drive Revisi #<?= $nextRev ?> (Wajib Tempel Link Terbaru · Akses Terbuka)</label>
                   <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="url" id="revDriveUrl_<?= (int) $b['idBimbingan'] ?>" name="tautanDraftDocs" value="<?= esc($b['tautanDraftDocs']) ?>" required
-                           placeholder="https://drive.google.com/file/d/..."
+                    <input type="url" id="revDriveUrl_<?= (int) $b['idBimbingan'] ?>" name="tautanDraftDocs" value="" required
+                           placeholder="Tempel tautan Google Drive hasil revisi terbaru (https://drive.google.com/...)"
                            class="flex-1 px-3.5 py-2 rounded-xl border border-rose-200 bg-white text-xs font-semibold text-[#112250]">
                     <button type="button" onclick="cekDriveLink('revDriveUrl_<?= (int) $b['idBimbingan'] ?>', 'revDriveMsg_<?= (int) $b['idBimbingan'] ?>')"
                             class="px-3.5 py-2 rounded-xl bg-[#E0C58F]/50 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] whitespace-nowrap">
