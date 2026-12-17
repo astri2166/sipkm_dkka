@@ -2,9 +2,15 @@
 
 <?= $this->section('content') ?>
 <?php
-$prop      = $ctx['proposal'];
-$isKetua   = $ctx['isKetua'];
-$editable  = $isKetua && (! $prop || $prop['statusProposal'] === 'Diunggah');
+$prop               = $ctx['proposal'];
+$isKetua            = $ctx['isKetua'];
+$approvedBimbingan  = $approvedBimbingan ?? null;
+$hasApprovedLogbook = ! empty($approvedBimbingan);
+$canSubmitNew       = $prop !== null || $hasApprovedLogbook;
+$editable           = $isKetua && $canSubmitNew && (! $prop || $prop['statusProposal'] === 'Diunggah');
+$defaultDriveUrl    = $prop['tautanGoogleDocs']
+    ?? old('tautanGoogleDocs')
+    ?? ($approvedBimbingan['tautanDraftDocs'] ?? '');
 ?>
 
 <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6">
@@ -22,9 +28,31 @@ $editable  = $isKetua && (! $prop || $prop['statusProposal'] === 'Diunggah');
     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
       Mode Pantau (Anggota): Hanya Ketua Kelompok yang berhak mengisi atau memperbarui formulir pengajuan proposal.
     </div>
+  <?php elseif (! $prop && ! $hasApprovedLogbook): ?>
+    <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <p class="text-sm font-extrabold text-[#112250]">Wajib Mendapat ACC Dosen Pembimbing di Logbook Terlebih Dahulu</p>
+        <p class="leading-relaxed">
+          Sebelum mengirim <strong>Proposal Awal</strong> ke Admin DKKA, tim wajib melakukan bimbingan (dan revisi jika ada) di menu <strong>Catatan Bimbingan</strong> hingga minimal 1 sesi berstatus <strong>Disetujui (Final)</strong> oleh Dosen Pembimbing.
+        </p>
+      </div>
+      <a href="<?= base_url('mahasiswa/bimbingan?tab=logbook') ?>"
+         class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition whitespace-nowrap shrink-0">
+        Buka Logbook Bimbingan &rarr;
+      </a>
+    </div>
+  <?php elseif (! $prop && $hasApprovedLogbook): ?>
+    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
+      <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">✓</span>
+      <div class="space-y-0.5">
+        <p class="font-extrabold text-emerald-800">Draft Final ACC Dosen Pembimbing Siap Diajukan ke Admin DKKA</p>
+        <p>Tautan Google Drive di bawah otomatis diisi dari Logbook yang telah <strong>Disetujui (Final)</strong>: <strong><?= esc($approvedBimbingan['topikBimbingan']) ?></strong> (<?= esc($approvedBimbingan['tglBimbingan']) ?>). Lengkapi Skema &amp; Judul lalu kirim ke Admin DKKA.</p>
+      </div>
+    </div>
   <?php elseif ($prop && ! $editable): ?>
-    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-      Proposal Anda berstatus <strong><?= esc($prop['statusProposal']) ?></strong> sehingga draft awal terkunci dari pengubahan.
+    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+      <p>Proposal Anda berstatus <strong><?= esc($prop['statusProposal']) ?></strong> sehingga draft awal terkunci dari pengubahan.</p>
+      <p class="text-[11px] text-amber-800">Untuk perbaikan rutin bersama pembimbing gunakan menu <strong>Catatan Bimbingan</strong>; untuk pengumpulan revisi resmi setelah penilaian Dosen Peninjau gunakan menu <strong>Surat &amp; Revisi Final</strong>.</p>
     </div>
   <?php endif; ?>
 
@@ -50,7 +78,7 @@ $editable  = $isKetua && (! $prop || $prop['statusProposal'] === 'Diunggah');
     <div>
       <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Tautan Google Drive Proposal</label>
       <div class="flex flex-col sm:flex-row gap-2">
-        <input type="url" id="propDriveUrl" name="tautanGoogleDocs" value="<?= esc($prop['tautanGoogleDocs'] ?? old('tautanGoogleDocs')) ?>" <?= $editable ? '' : 'readonly' ?> required
+        <input type="url" id="propDriveUrl" name="tautanGoogleDocs" value="<?= esc($defaultDriveUrl) ?>" <?= $editable ? '' : 'readonly' ?> required
                placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
                class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs sm:text-sm font-semibold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
         <button type="button" onclick="cekAksesGoogleDrive()" class="px-4 py-2.5 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] whitespace-nowrap">
