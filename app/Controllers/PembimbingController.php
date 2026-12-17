@@ -154,6 +154,17 @@ class PembimbingController extends BaseController
             'statusBimbingan'   => $status,
         ]);
 
+        // Jika disetujui (ACC) dan tim sudah memiliki Proposal Awal yang belum selesai ditinjau,
+        // sinkronkan otomatis tautan proposal agar Admin & Dosen Peninjau selalu menerima file terbaru yang ACC.
+        if ($status === 'Disetujui' && ! empty($sesi['tautanDraftDocs'])) {
+            $proposal = $this->proposalModel->findByKelompok((int) $sesi['idKelompok']);
+            if ($proposal && in_array($proposal['statusProposal'], ['Diunggah', 'Sedang Ditinjau'], true)) {
+                $this->proposalModel->skipValidation(true)->update((int) $proposal['idProposal'], [
+                    'tautanGoogleDocs' => $sesi['tautanDraftDocs'],
+                ]);
+            }
+        }
+
         return redirect()->to(base_url('pembimbing/bimbingan?kelompok=' . (int) $sesi['idKelompok']))
                          ->with('success', "Evaluasi sesi bimbingan \"{$sesi['topikBimbingan']}\" disimpan sebagai {$status}.");
     }
