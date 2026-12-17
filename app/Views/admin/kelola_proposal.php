@@ -107,30 +107,46 @@ foreach ($curList as $row) {
         <tbody id="tbodyTab1" class="divide-y divide-slate-100">
           <?php foreach ($tab1List as $row): ?>
             <tr data-row class="hover:bg-slate-50/70">
-              <td class="py-3.5 px-4 align-top">
-                <input type="checkbox" form="bulkPlotForm" name="proposal_ids[]" value="<?= (int) $row['idProposal'] ?>" class="chk-bulk rounded border-slate-300">
+              <td class="py-4 px-4 align-top">
+                <input type="checkbox" form="bulkPlotForm" name="proposal_ids[]" value="<?= (int) $row['idProposal'] ?>" class="chk-bulk mt-1 rounded border-slate-300">
               </td>
-              <td class="py-3.5 px-4 align-top max-w-md">
+              <td class="py-4 px-4 align-top min-w-[260px] max-w-md">
                 <p class="font-bold text-[#112250] leading-snug"><?= esc($row['judulProposal']) ?></p>
-                <p class="text-[11px] text-slate-500 mt-1"><?= esc($row['namaKelompok']) ?> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?></p>
-                <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[11px] font-bold text-[#3C507D] hover:underline">Buka Tautan Proposal Awal &#8599;</a>
+                <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  <strong class="text-slate-600"><?= esc($row['namaKelompok']) ?></strong> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?>
+                </p>
+                <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-slate-200 text-[11px] font-bold text-[#3C507D] hover:border-[#112250] hover:text-[#112250] transition whitespace-nowrap">
+                  <span>Buka Tautan Proposal Awal</span>
+                  <span>&#8599;</span>
+                </a>
               </td>
-              <td class="py-3.5 px-4 align-top whitespace-nowrap">
-                <span class="inline-block px-2.5 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold whitespace-nowrap"><?= esc($row['jenisPKM']) ?></span>
+              <td class="py-4 px-4 align-top whitespace-nowrap">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-[11px] font-extrabold whitespace-nowrap"><?= esc($row['jenisPKM']) ?></span>
               </td>
-              <td class="py-3.5 px-4 align-top">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $row['statusProposal'] === 'Diunggah' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800' ?>">
+              <td class="py-4 px-4 align-top whitespace-nowrap">
+                <?php
+                $stBadge = match ($row['statusProposal']) {
+                  'Diunggah'        => 'bg-slate-100 text-slate-700 border-slate-200',
+                  'Sedang Ditinjau' => 'bg-amber-50 text-amber-800 border-amber-200',
+                  'Revisi'          => 'bg-orange-50 text-orange-700 border-orange-200',
+                  default           => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                };
+                ?>
+                <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold whitespace-nowrap <?= $stBadge ?>">
                   <?= esc($row['statusProposal']) ?>
                 </span>
               </td>
-              <td class="py-3.5 px-4 align-top">
+              <td class="py-4 px-4 align-top min-w-[265px]">
                 <?php if (($row['statusPenugasan'] ?? '') === 'Selesai'): ?>
-                  <span class="text-xs font-bold text-emerald-700"><?= esc($row['namaPeninjau']) ?> (Selesai Tinjau)</span>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700 whitespace-nowrap">
+                    ✓ <?= esc($row['namaPeninjau']) ?> (Selesai)
+                  </span>
                 <?php else: ?>
-                  <form action="<?= base_url($panelPrefix . '/proposal/plotting') ?>" method="post" class="flex items-center gap-1.5">
+                  <form action="<?= base_url($panelPrefix . '/proposal/plotting') ?>" method="post" class="flex items-center gap-2">
                     <?= csrf_field() ?>
                     <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
-                    <select name="idPeninjau" required class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+                    <select name="idPeninjau" required class="flex-1 min-w-[180px] max-w-[240px] px-3 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
                       <option value="">-- Pilih Peninjau --</option>
                       <?php foreach ($daftarPeninjau as $dp): ?>
                         <option value="<?= (int) $dp['idUser'] ?>" <?= ((int) ($row['idPeninjau'] ?? 0) === (int) $dp['idUser']) ? 'selected' : '' ?>>
@@ -138,7 +154,7 @@ foreach ($curList as $row) {
                         </option>
                       <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D] transition whitespace-nowrap shrink-0">
                       <?= ! empty($row['idPeninjau']) ? 'Ubah' : 'Simpan' ?>
                     </button>
                   </form>
@@ -200,24 +216,24 @@ foreach ($curList as $row) {
                   <span class="text-slate-400">-</span>
                 <?php endif; ?>
               </td>
-              <td class="py-3.5 px-4 align-top">
-                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold <?= $row['statusProposal'] === 'Layak' ? 'bg-emerald-100 text-emerald-700' : ($row['statusProposal'] === 'Tidak Layak' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') ?>">
+              <td class="py-4 px-4 align-top whitespace-nowrap">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap <?= $row['statusProposal'] === 'Layak' ? 'bg-emerald-100 text-emerald-700' : ($row['statusProposal'] === 'Tidak Layak' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') ?>">
                   <?= esc($row['statusProposal']) ?>
                 </span>
               </td>
-              <td class="py-3.5 px-4 align-top text-right">
+              <td class="py-4 px-4 align-top text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
                   <form action="<?= base_url($panelPrefix . '/proposal/kelayakan') ?>" method="post" onsubmit="return confirm('Tetapkan proposal ini sebagai LAYAK?')">
                     <?= csrf_field() ?>
                     <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
                     <input type="hidden" name="statusProposal" value="Layak">
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Layak</button>
+                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 whitespace-nowrap">Layak</button>
                   </form>
                   <form action="<?= base_url($panelPrefix . '/proposal/kelayakan') ?>" method="post" onsubmit="return confirm('Tetapkan proposal ini sebagai TIDAK LAYAK?')">
                     <?= csrf_field() ?>
                     <input type="hidden" name="idProposal" value="<?= (int) $row['idProposal'] ?>">
                     <input type="hidden" name="statusProposal" value="Tidak Layak">
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">Tidak Layak</button>
+                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 whitespace-nowrap">Tidak Layak</button>
                   </form>
                 </div>
               </td>
