@@ -160,6 +160,19 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
               <?php endforeach; ?>
             </div>
 
+            <?php if ($isKetua && $isFinal && ! $prop): ?>
+              <div class="mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-emerald-900">
+                  <p class="font-extrabold text-emerald-800">✓ Draft Sudah Disetujui (Final) oleh Dosen Pembimbing</p>
+                  <p class="text-[11px] mt-0.5">Tautan Google Drive final ini siap diteruskan ke Admin DKKA melalui menu Proposal Awal.</p>
+                </div>
+                <a href="<?= base_url('mahasiswa/proposal') ?>"
+                   class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700 transition whitespace-nowrap shrink-0">
+                  Lanjut Kirim Proposal Awal &rarr;
+                </a>
+              </div>
+            <?php endif; ?>
+
             <!-- INLINE FORM REVISI #N (HANYA MUNCUL JIKA PERLU PERBAIKAN) -->
             <?php if ($isKetua && $b['statusBimbingan'] === 'Perlu Perbaikan'): ?>
               <form action="<?= base_url('mahasiswa/bimbingan/perbaikan/' . (int) $b['idBimbingan']) ?>" method="post"
