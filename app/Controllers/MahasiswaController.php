@@ -498,12 +498,21 @@ class MahasiswaController extends BaseController
             ]);
         }
 
+        $approvedBimbingan = null;
+        foreach ($ctx['bimbingan'] as $bRow) {
+            if (($bRow['statusBimbingan'] ?? '') === 'Disetujui') {
+                $approvedBimbingan = $bRow;
+                break;
+            }
+        }
+
         return view('mahasiswa/proposal', [
-            'title'          => 'Proposal Awal | SIPKM-DKKA',
-            'pageHeading'    => 'Pengajuan Proposal Awal PKM',
-            'pageSubheading' => 'Pastikan tautan Google Drive telah dibuka akses untuk semua orang (Siapa saja yang memiliki link → Pelihat / Viewer)',
-            'ctx'            => $ctx,
-            'pkmList'        => $this->templateModel->getAvailableJenisPkm(),
+            'title'             => 'Proposal Awal | SIPKM-DKKA',
+            'pageHeading'       => 'Pengajuan Proposal Awal PKM',
+            'pageSubheading'    => 'Pastikan tautan Google Drive telah dibuka akses untuk semua orang (Siapa saja yang memiliki link → Pelihat / Viewer)',
+            'ctx'               => $ctx,
+            'pkmList'           => $this->templateModel->getAvailableJenisPkm(),
+            'approvedBimbingan' => $approvedBimbingan,
         ]);
     }
 
@@ -529,6 +538,20 @@ class MahasiswaController extends BaseController
         }
 
         $existing = $ctx['proposal'];
+        if (! $existing) {
+            $hasApprovedBimbingan = false;
+            foreach ($ctx['bimbingan'] as $bRow) {
+                if (($bRow['statusBimbingan'] ?? '') === 'Disetujui') {
+                    $hasApprovedBimbingan = true;
+                    break;
+                }
+            }
+            if (! $hasApprovedBimbingan) {
+                return redirect()->to(base_url('mahasiswa/proposal'))
+                                 ->with('error', 'Anda wajib menyelesaikan minimal 1 sesi Logbook Bimbingan hingga berstatus Disetujui (Final) oleh Dosen Pembimbing sebelum mengirim Proposal Awal ke Admin DKKA.');
+            }
+        }
+
         if ($existing) {
             if ($existing['statusProposal'] !== 'Diunggah') {
                 return redirect()->back()->with('error', 'Proposal sedang atau sudah ditinjau sehingga draft awal tidak lagi dapat diganti.');
