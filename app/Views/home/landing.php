@@ -59,45 +59,62 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
   </div>
 </header>
 
-<!-- HERO SECTION INTERAKTIF (CURSOR SPOTLIGHT + LATAR GERBANG UBL) -->
-<section id="heroSpotlightSection" class="relative overflow-hidden bg-[#112250] text-white">
-  <div class="absolute inset-0">
-    <img src="<?= base_url('assets/img/ubl-gate.jpg') ?>" alt="Kampus Universitas Budi Luhur" class="w-full h-full object-cover opacity-20">
-    <div class="absolute inset-0 bg-gradient-to-br from-[#112250]/95 via-[#112250]/85 to-[#3C507D]/85"></div>
-    <div id="heroGlow" class="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300" style="background: radial-gradient(520px circle at 50% 50%, rgba(224, 197, 143, 0.22), transparent 65%);"></div>
+<!-- HERO SECTION INTERAKTIF (GRADASI HALUS FULL-BLEED FOTO MAHASISWA UBL) -->
+<section id="heroSpotlightSection" class="relative overflow-hidden bg-[#112250] text-white min-h-[460px] lg:min-h-[540px] flex items-center">
+  <!-- Lapisan Foto Full-Bleed Sisi Kanan + Gradasi Mulus dari Royal Blue Kiri -->
+  <div class="absolute inset-0 pointer-events-none select-none">
+    <!-- Foto Mahasiswa & Gerbang UBL full-bleed di sisi kanan -->
+    <div class="absolute inset-0 lg:left-[30%]">
+      <img src="<?= base_url('assets/img/hero-students.jpg') ?>"
+           alt="Mahasiswa PKM Universitas Budi Luhur"
+           class="w-full h-full object-cover object-center lg:object-[center_18%]">
+    </div>
+
+    <!-- Gradasi Mobile (baca teks nyaman di layar kecil) -->
+    <div class="absolute inset-0 lg:hidden bg-gradient-to-b from-[#112250]/90 via-[#112250]/80 to-[#112250]/92"></div>
+
+    <!-- Gradasi Desktop Horizontal Seamless (#112250 kiri -> transparan ke foto kanan) -->
+    <div class="hidden lg:block absolute inset-0"
+         style="background: linear-gradient(90deg, #112250 0%, #112250 36%, rgba(17, 34, 80, 0.94) 45%, rgba(17, 34, 80, 0.62) 55%, rgba(17, 34, 80, 0.18) 68%, rgba(17, 34, 80, 0.03) 84%, rgba(17, 34, 80, 0.06) 100%);"></div>
+
+    <!-- Vignette tipis bagian bawah agar transisi ke konten rapi -->
+    <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#112250]/55 to-transparent"></div>
+
+    <!-- Interactive Cursor Spotlight -->
+    <div id="heroGlow" class="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300"
+         style="background: radial-gradient(520px circle at 50% 50%, rgba(224, 197, 143, 0.18), transparent 65%);"></div>
   </div>
 
-  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
-    <div class="lg:col-span-7 space-y-5">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#E0C58F]/40 text-[#E0C58F] text-xs font-bold">
+  <!-- Konten Hero Kiri -->
+  <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+    <div class="max-w-xl lg:max-w-[560px] space-y-5">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-xs border border-[#E0C58F]/35 text-[#E0C58F] text-xs font-bold">
         <span class="w-2 h-2 rounded-full bg-[#E0C58F]"></span>
         <span><?= esc(SipkmHelper::t('hero_badge', $lang)) ?></span>
       </div>
-      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+
+      <h1 class="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight leading-[1.14]">
         <?= esc(SipkmHelper::t('hero_title', $lang)) ?>
       </h1>
-      <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+
+      <p class="text-sm sm:text-base text-slate-200/95 leading-relaxed">
         <?= esc(SipkmHelper::t('hero_subtitle', $lang)) ?>
       </p>
-      <div class="flex flex-wrap gap-3 pt-2">
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
         <a href="<?= esc($dashboardUrl) ?>" class="px-6 py-3 rounded-xl bg-[#E0C58F] text-[#112250] text-sm font-extrabold hover:bg-[#ebd3a6] transition shadow-lg">
           <?= esc(SipkmHelper::t('cta_portal', $lang)) ?>
         </a>
-        <a href="#papan-lomba" class="px-6 py-3 rounded-xl bg-white/10 border border-white/25 text-white text-sm font-bold hover:bg-white/20 transition">
+        <a href="#papan-lomba" class="px-6 py-3 rounded-xl bg-white/10 backdrop-blur-xs border border-white/25 text-white text-sm font-bold hover:bg-white/20 transition">
           <?= esc(SipkmHelper::t('cta_explore', $lang)) ?>
         </a>
       </div>
-    </div>
 
-    <div class="lg:col-span-5 hidden lg:block">
-      <div class="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-[#3C507D]/30 p-2">
-        <img src="<?= base_url('assets/img/hero-students.jpg') ?>" alt="Mahasiswa PKM UBL" class="w-full h-72 object-cover rounded-2xl">
-        <div class="absolute bottom-5 left-5 right-5 bg-[#112250]/90 backdrop-blur rounded-2xl p-4 border border-[#E0C58F]/30 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-[#E0C58F] font-bold"><?= esc(SipkmHelper::t('hero_open_label', $lang)) ?></p>
-            <p class="text-lg font-extrabold text-white"><?= count($daftarLomba) ?> <?= esc(SipkmHelper::t('hero_competitions', $lang)) ?></p>
-          </div>
-          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30"><?= esc(SipkmHelper::t('hero_ready_badge', $lang)) ?></span>
+      <div class="pt-3 flex flex-wrap items-center gap-3">
+        <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs font-semibold text-slate-200"><?= esc(SipkmHelper::t('hero_open_label', $lang)) ?>:</span>
+          <span class="text-xs font-extrabold text-[#E0C58F]"><?= count($daftarLomba) ?> <?= esc(SipkmHelper::t('hero_competitions', $lang)) ?></span>
         </div>
       </div>
     </div>
