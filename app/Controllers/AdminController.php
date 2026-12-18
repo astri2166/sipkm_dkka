@@ -562,9 +562,19 @@ class AdminController extends BaseController
             ? array_values(array_filter($tab2All, fn ($r) => strtoupper($r['jenisPKM']) === $selectedPkm))
             : $tab2All;
 
-        $countsTab1 = [];
+        $countsTab1    = [];
+        $plottingStats = [];
         foreach ($tab1All as $r) {
-            $countsTab1[$r['jenisPKM']] = ($countsTab1[$r['jenisPKM']] ?? 0) + 1;
+            $k = strtoupper((string) $r['jenisPKM']);
+            $countsTab1[$k] = ($countsTab1[$k] ?? 0) + 1;
+            if (! isset($plottingStats[$k])) {
+                $plottingStats[$k] = ['belum' => 0, 'sudah' => 0];
+            }
+            if (! empty($r['idPeninjau'])) {
+                $plottingStats[$k]['sudah']++;
+            } else {
+                $plottingStats[$k]['belum']++;
+            }
         }
         $countsTab2 = [];
         foreach ($tab2All as $r) {
@@ -579,6 +589,7 @@ class AdminController extends BaseController
             'selectedPkm'   => $selectedPkm,
             'pkmList'       => $pkmList,
             'countsTab1'    => $countsTab1,
+            'plottingStats' => $plottingStats,
             'countsTab2'    => $countsTab2,
             'tab1List'      => $tab1Filtered,
             'tab2List'      => $tab2Filtered,
