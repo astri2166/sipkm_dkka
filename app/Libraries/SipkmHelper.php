@@ -377,7 +377,7 @@ class SipkmHelper
                 'reg_form_title'         => 'Buat Akun Mahasiswa',
                 'reg_form_sub'           => 'Akun Dosen & Admin didaftarkan langsung oleh Super Admin / Admin DKKA.',
                 'reg_nim_label'          => 'NIM (10 Digit Angka)',
-                'reg_nim_placeholder'    => 'Ketik 10 digit NIM Anda, mis. 2412500401',
+                'reg_nim_placeholder'    => 'Ketik 10 digit NIM Anda, cth. 2412500401',
                 'reg_nim_hint'           => 'Ketik tepat 10 digit NIM untuk deteksi otomatis Program Studi & Angkatan.',
                 'reg_nim_progress'       => 'Baru {n} dari 10 digit NIM terketik.',
                 'reg_nim_valid'          => 'NIM valid: Angkatan {year} · Program Studi {prodi}.',

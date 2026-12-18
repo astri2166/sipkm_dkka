@@ -23,7 +23,7 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-bold text-slate-600 mb-1">Topik Bimbingan</label>
-          <input type="text" name="topikBimbingan" required maxlength="100" placeholder="Mis. Finalisasi Bab 2 Tinjauan Pustaka & RAB" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold">
+          <input type="text" name="topikBimbingan" required maxlength="100" placeholder="Cth. Finalisasi Bab 2 Tinjauan Pustaka & RAB" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold">
         </div>
       </div>
       <div>

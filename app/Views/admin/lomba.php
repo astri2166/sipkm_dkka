@@ -125,7 +125,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Lomba</label>
-          <input type="text" id="lmbKat" name="kategoriLomba" required maxlength="30" placeholder="Mis. Teknologi & IT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
+          <input type="text" id="lmbKat" name="kategoriLomba" required maxlength="30" placeholder="Cth. Teknologi & IT" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
         </div>
       </div>
       <div>
