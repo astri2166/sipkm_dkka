@@ -218,17 +218,21 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
       <?php endif; ?>
     </div>
 
-    <!-- NON-BLOCKING SIDE DRAWER (DESKTOP PUSH/REFLOW) + BOTTOM-SHEET (MOBILE) -->
-    <aside id="lombaDetailDrawer" class="hidden fixed inset-x-0 bottom-0 z-50 md:static md:z-auto w-full md:w-[370px] lg:w-[430px] xl:w-[480px] shrink-0 bg-white border border-slate-200 rounded-t-3xl md:rounded-3xl shadow-2xl md:shadow-lg max-h-[86vh] md:max-h-[calc(100vh-110px)] md:sticky md:top-20 overflow-y-auto">
-      <div class="sticky top-0 bg-white/95 backdrop-blur px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <span id="drawerKat" class="px-3 py-1 rounded-full bg-[#112250]/10 text-[#112250] text-xs font-bold">Kategori</span>
-        <button type="button" onclick="closeLombaDetail()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">&times;</button>
-      </div>
-      <div id="drawerBody" class="p-6 space-y-5"></div>
-    </aside>
-
   </div>
 </section>
+
+<!-- MODAL DETAIL LOMBA (CENTERED GLASS BACKDROP, TIDAK MENGGESER GRID LOMBA) -->
+<div id="lombaDetailDrawer" onclick="if(event.target === this) closeLombaDetail()"
+     class="hidden fixed inset-0 z-50 bg-[#112250]/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
+  <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 max-h-[88vh] flex flex-col overflow-hidden">
+    <div class="px-6 py-4 bg-gradient-to-r from-[#112250] to-[#1E356E] text-white flex items-center justify-between gap-3 shrink-0">
+      <span id="drawerKat" class="px-3 py-1 rounded-full bg-[#E0C58F]/20 border border-[#E0C58F]/40 text-[#E0C58F] text-xs font-extrabold">Kategori</span>
+      <button type="button" onclick="closeLombaDetail()" aria-label="Tutup"
+              class="w-8 h-8 rounded-full bg-white/15 text-white hover:bg-white/25 font-bold flex items-center justify-center transition">&times;</button>
+    </div>
+    <div id="drawerBody" class="p-6 sm:p-7 space-y-5 overflow-y-auto"></div>
+  </div>
+</div>
 
 <!-- ALUR PENGELOLAAN PKM DI SIPKM-DKKA (4 LANGKAH) -->
 <section id="alur-pkm" class="bg-white border-t border-slate-200/80 py-14 sm:py-16">
@@ -333,6 +337,7 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
     if (!drawer || !body) return;
 
     drawer.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
     body.innerHTML = '<div class="py-12 text-center text-xs text-slate-400 font-semibold"><?= esc(SipkmHelper::t('loading_detail', $lang)) ?></div>';
 
     document.querySelectorAll('[data-lomba-card]').forEach((el) => {
@@ -374,13 +379,17 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
       }
 
       if (d.tautanPendaftaran) {
-        html += `<div class="pt-3 border-t border-slate-100 space-y-4">
-          <a href="${encodeURI(d.tautanPendaftaran)}" target="_blank" rel="noopener noreferrer"
-             class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition shadow-sm">
-            <span><?= esc(SipkmHelper::t('register_link', $lang)) ?></span>
-            <span>&#8599;</span>
-          </a>
-          <div class="flex justify-center">${buildQrCodeHtml(d.tautanPendaftaran)}</div>
+        html += `<div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#FAF8F5] p-4 rounded-2xl border border-slate-200/70">
+          <div class="flex-1 space-y-2 text-center sm:text-left">
+            <p class="text-xs font-extrabold text-[#112250]"><?= $lang === 'en' ? 'Official External Registration' : 'Pendaftaran Resmi Eksternal' ?></p>
+            <p class="text-[11px] text-slate-500"><?= $lang === 'en' ? 'Click the button below or scan the QR Code to open the competition registration page.' : 'Klik tombol di bawah atau pindai QR Code untuk membuka halaman pendaftaran lomba.' ?></p>
+            <a href="${encodeURI(d.tautanPendaftaran)}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition shadow-sm">
+              <span><?= esc(SipkmHelper::t('register_link', $lang)) ?></span>
+              <span>&#8599;</span>
+            </a>
+          </div>
+          <div class="shrink-0">${buildQrCodeHtml(d.tautanPendaftaran)}</div>
         </div>`;
       }
 
@@ -393,10 +402,15 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
   function closeLombaDetail() {
     const drawer = document.getElementById('lombaDetailDrawer');
     if (drawer) drawer.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
     document.querySelectorAll('[data-lomba-card]').forEach((el) => {
       el.classList.remove('ring-2', 'ring-[#112250]');
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLombaDetail();
+  });
 
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, (m) => ({
