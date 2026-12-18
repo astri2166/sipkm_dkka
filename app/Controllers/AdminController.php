@@ -700,6 +700,25 @@ class AdminController extends BaseController
                          ->with('success', "Status kelayakan proposal ditetapkan menjadi: {$statusKelayakan}. Pengumuman otomatis tampil di sisi Mahasiswa.");
     }
 
+    /**
+     * Pratinjau / Cetak Surat Hasil Revisi (TTD Peninjau & Pembimbing) untuk Admin & Super Admin.
+     */
+    public function lihatSuratRevisi(int $idPeninjauan)
+    {
+        $pen = $this->peninjauanModel->findDetailLengkap($idPeninjauan);
+        if (! $pen || empty($pen['ttdPeninjau'])) {
+            return redirect()->back()->with('error', 'Surat Hasil Revisi belum tersedia atau belum ditandatangani Dosen Peninjau.');
+        }
+
+        return view('pdf/surat_revisi', [
+            'title'       => 'Surat Hasil Revisi Proposal PKM — ' . ($pen['namaKelompok'] ?? ''),
+            'peninjauan'  => $pen,
+            'anggota'     => $this->userModel->getAnggotaByKelompok((int) $pen['idKelompok']),
+            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
+            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+        ]);
+    }
+
     // =========================================================================
     // 6. KELOLA INFORMASI LOMBA (TERMASUK TAUTAN EKSTERNAL & QR CODE)
     // =========================================================================
