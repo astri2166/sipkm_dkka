@@ -96,6 +96,17 @@ $defaultDriveUrl    = $prop['tautanGoogleDocs']
     </div>
 
     <?php if ($editable): ?>
+      <div class="p-4 rounded-2xl bg-[#FAF8F5] border border-slate-200">
+        <label class="flex items-start gap-3 cursor-pointer text-xs text-slate-700 leading-relaxed">
+          <input type="checkbox" name="pernyataan_proposal" value="1" <?= old('pernyataan_proposal') === '1' ? 'checked' : '' ?> required
+                 class="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#112250] focus:ring-[#112250] shrink-0">
+          <span>
+            <strong class="text-[#112250]">Pernyataan Pengajuan Proposal:</strong>
+            Saya menyatakan bahwa proposal PKM yang diajukan adalah karya orisinal tim kami, tautan Google Drive telah dibuka akses <strong>Pelihat (Viewer)</strong> untuk semua orang, dan siap mengikuti proses peninjauan DKKA.
+          </span>
+        </label>
+      </div>
+
       <div class="flex justify-end pt-2">
         <button type="submit" class="px-6 py-3 rounded-xl bg-[#112250] text-white text-sm font-extrabold hover:bg-[#3C507D] shadow-md">
           <?= $prop ? 'Perbarui Proposal Awal' : 'Kirim Proposal Awal PKM' ?>
