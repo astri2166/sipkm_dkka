@@ -705,7 +705,7 @@ class AdminController extends BaseController
      */
     public function lihatSuratRevisi(int $idPeninjauan)
     {
-        $pen = $this->peninjauanModel->findDetailLengkap($idPeninjauan);
+        $pen = $this->peninjauanModel->findDetailForReview($idPeninjauan);
         if (! $pen || empty($pen['ttdPeninjau'])) {
             return redirect()->back()->with('error', 'Surat Hasil Revisi belum tersedia atau belum ditandatangani Dosen Peninjau.');
         }
