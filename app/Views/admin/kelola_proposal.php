@@ -45,10 +45,10 @@ foreach ($curList as $row) {
             </option>
           <?php endforeach; ?>
         </select>
-        <a href="<?= base_url($panelPrefix . '/template?tab=substansi') ?>"
-           class="px-3 py-1.5 rounded-xl border border-dashed border-[#3C507D]/50 bg-[#FAF8F5] text-[#112250] text-[11px] font-extrabold hover:border-[#112250] whitespace-nowrap">
-          + Skema PKM
-        </a>
+        <button type="button" onclick="openTambahSkemaModal()"
+                class="px-3 py-1.5 rounded-xl border border-dashed border-[#3C507D]/50 bg-[#FAF8F5] text-[#112250] text-[11px] font-extrabold hover:border-[#112250] hover:bg-white transition whitespace-nowrap">
+          + Tambah Card PKM
+        </button>
       </div>
     </div>
     <div class="h-52">
@@ -69,6 +69,56 @@ foreach ($curList as $row) {
     <div class="h-52">
       <canvas id="chartProposalStatusTahap"></canvas>
     </div>
+  </div>
+</div>
+
+<!-- KARTU PER SKEMA PKM (KLIK CARD UNTUK LIHAT SEMUA PROPOSAL SKEMA TERSEBUT + TAMBAH CARD) -->
+<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3.5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-sm font-extrabold text-[#112250]">Pilih Kartu Skema PKM</h2>
+      <p class="text-[11px] text-slate-500">Klik salah satu kartu skema untuk menampilkan seluruh proposal skema tersebut dari berbagai kelompok.</p>
+    </div>
+    <?php if ($selectedPkm !== ''): ?>
+      <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab)) ?>"
+         class="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-extrabold text-[#112250] hover:border-[#112250] transition whitespace-nowrap">
+        &larr; Tampilkan Semua Skema
+      </a>
+    <?php endif; ?>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+    <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab)) ?>"
+       class="p-3.5 rounded-2xl border transition flex flex-col justify-between <?= $selectedPkm === '' ? 'bg-[#112250] text-white border-[#112250] shadow-sm' : 'bg-[#FAF8F5] border-slate-200 text-[#112250] hover:bg-white hover:border-[#112250]' ?>">
+      <span class="text-xs font-extrabold">Semua PKM</span>
+      <span class="text-[11px] mt-1 font-semibold <?= $selectedPkm === '' ? 'text-[#E0C58F]' : 'text-slate-500' ?>">
+        <?= $activeTab === 'tab2' ? (int) $tab2Count : (int) $tab1Count ?> Berkas
+      </span>
+    </a>
+
+    <?php foreach ($pkmList as $pkm):
+      $cnt      = (int) ($curCounts[$pkm] ?? 0);
+      $isActive = ($selectedPkm === $pkm);
+    ?>
+      <a href="<?= base_url($panelPrefix . '/proposal?tab=' . esc($activeTab) . '&pkm=' . urlencode($pkm)) ?>"
+         class="p-3.5 rounded-2xl border transition flex flex-col justify-between <?= $isActive ? 'bg-[#112250] text-white border-[#112250] shadow-sm' : 'bg-[#FAF8F5] border-slate-200 text-[#112250] hover:bg-white hover:border-[#112250]' ?>">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs font-extrabold truncate"><?= esc($pkm) ?></span>
+          <?php if ($cnt > 0): ?>
+            <span class="w-2 h-2 rounded-full shrink-0 <?= $isActive ? 'bg-[#E0C58F]' : 'bg-emerald-500' ?>"></span>
+          <?php endif; ?>
+        </div>
+        <span class="text-[11px] mt-1 font-semibold <?= $isActive ? 'text-[#E0C58F]' : 'text-slate-500' ?>">
+          <?= $cnt ?> Proposal
+        </span>
+      </a>
+    <?php endforeach; ?>
+
+    <button type="button" onclick="openTambahSkemaModal()"
+            class="p-3.5 rounded-2xl border-2 border-dashed border-[#3C507D]/40 bg-[#FAF8F5]/70 hover:bg-white hover:border-[#112250] text-[#112250] transition flex flex-col items-center justify-center text-center gap-0.5">
+      <span class="text-sm font-extrabold leading-none">+</span>
+      <span class="text-[11px] font-extrabold leading-tight">Tambah Card</span>
+    </button>
   </div>
 </div>
 
@@ -300,9 +350,75 @@ foreach ($curList as $row) {
   <?php endif; ?>
 </div>
 <?php endif; ?>
+
+<!-- POP-UP MODAL TAMBAH CARD SKEMA PKM BARU -->
+<div id="modalTambahSkemaPkm" onclick="if(event.target === this) closeTambahSkemaModal()"
+     class="hidden fixed inset-0 z-50 bg-[#112250]/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="px-6 py-4 bg-gradient-to-r from-[#112250] to-[#1E356E] text-white flex items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm sm:text-base font-extrabold">Tambah Card Skema PKM Baru</h3>
+        <p class="text-[11px] text-slate-200/90 mt-0.5">Otomatis aktif di Plotting, Template Substansi &amp; Mahasiswa</p>
+      </div>
+      <button type="button" onclick="closeTambahSkemaModal()"
+              class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center transition">&times;</button>
+    </div>
+
+    <form action="<?= base_url($panelPrefix . '/proposal/tambah-skema') ?>" method="post" class="p-6 space-y-4">
+      <?= csrf_field() ?>
+      <input type="hidden" name="activeTab" value="<?= esc($activeTab) ?>">
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Kode / Nama Skema PKM</label>
+        <input type="text" id="inputKodeSkemaBaru" name="jenisPKM" required maxlength="20"
+               placeholder="Cth. PKM-V atau PKM-R"
+               oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '')"
+               class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-extrabold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+        <p class="mt-1 text-[11px] text-slate-500">Gunakan huruf kapital, angka, dan tanda hubung (tanpa spasi).</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Tahun Berlaku</label>
+        <input type="tel" name="tahunBerlaku" value="<?= date('Y') ?>" maxlength="4" required
+               oninput="this.value = this.value.replace(/\D/g, '')"
+               class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-bold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+      </div>
+
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+        Rubrik Substansi awal (total bobot <strong>100%</strong>) otomatis dibuatkan untuk skema baru ini dan dapat Anda sesuaikan kapan saja di menu <strong>Template Penilaian</strong>.
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeTambahSkemaModal()"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">
+          Batal
+        </button>
+        <button type="submit"
+                class="px-5 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] transition shadow-sm">
+          Simpan &amp; Tambah Card
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script>
+  function openTambahSkemaModal() {
+    const modal = document.getElementById('modalTambahSkemaPkm');
+    if (modal) {
+      modal.classList.remove('hidden');
+      document.getElementById('inputKodeSkemaBaru')?.focus();
+    }
+  }
+  function closeTambahSkemaModal() {
+    document.getElementById('modalTambahSkemaPkm')?.classList.add('hidden');
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTambahSkemaModal();
+  });
+</script>
 <script>
   initTablePagination({ tbodyId: 'tbodyTab1', pagerId: 'pagerTab1', searchId: 'searchTab1', perPage: 20 });
   initTablePagination({ tbodyId: 'tbodyTab2', pagerId: 'pagerTab2', searchId: 'searchTab2', perPage: 20 });
