@@ -524,10 +524,15 @@ class MahasiswaController extends BaseController
             return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengirim atau memperbarui Proposal Awal.');
         }
 
-        $judul   = trim((string) $this->request->getPost('judulProposal'));
-        $jenis   = strtoupper(trim((string) $this->request->getPost('jenisPKM')));
-        $tautan  = trim((string) $this->request->getPost('tautanGoogleDocs'));
-        $pkmList = $this->templateModel->getAvailableJenisPkm();
+        $judul      = trim((string) $this->request->getPost('judulProposal'));
+        $jenis      = strtoupper(trim((string) $this->request->getPost('jenisPKM')));
+        $tautan     = trim((string) $this->request->getPost('tautanGoogleDocs'));
+        $pernyataan = (string) $this->request->getPost('pernyataan_proposal');
+        $pkmList    = $this->templateModel->getAvailableJenisPkm();
+
+        if ($pernyataan !== '1') {
+            return redirect()->back()->withInput()->with('error', 'Harap mencentang pernyataan keaslian proposal dan keterbukaan akses Google Drive terlebih dahulu.');
+        }
 
         if ($judul === '' || ! in_array($jenis, $pkmList, true) || ! $this->isValidGoogleUrl($tautan, true)) {
             return redirect()->back()->withInput()->with('error', 'Judul proposal, Skema PKM valid, dan tautan Google Drive (https://drive.google.com/...) wajib diisi.');
