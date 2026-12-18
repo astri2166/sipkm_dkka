@@ -116,6 +116,8 @@ class Filters extends BaseFilters
             'before' => [
                 'login',
                 'register',
+                'forgot-password/*',
+                'reset-password/*',
                 'lupa-password',
                 'reset-password',
             ],
