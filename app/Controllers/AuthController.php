@@ -175,74 +175,194 @@ class AuthController extends BaseController
     /**
      * Langkah 1 Lupa Kata Sandi (GET) — Menampilkan form input Email/NIM/NIP.
      */
+    /**
+     * Halaman Lupa Kata Sandi (Tahap 1: Cari NIM/NIP -> Tahap 2: Konfirmasi Akun & Input Email -> Tahap 3: Kirim Email SMTP).
+     */
     public function forgotPassword()
     {
         if (session()->get('logged_in') || session()->get('isLoggedIn')) {
             return redirect()->to(RoleFilter::dashboardUrlByRole((string) session()->get('role')));
         }
 
+        $pendingAccount = null;
+        $pendingUid     = (int) session()->get('reset_pending_uid');
+        if ($pendingUid > 0) {
+            $u = $this->userModel->findByUserId($pendingUid);
+            if ($u && $u['statusAkun'] === 'Aktif') {
+                $pendingAccount = [
+                    'masked_name'  => $this->maskName((string) $u['namaLengkap']),
+                    'masked_email' => $this->maskEmail((string) $u['email']),
+                    'identity'     => $u['nim'] ?: ($u['nip'] ?: '-'),
+                    'role_label'   => SipkmHelper::roleDisplayLabel((string) $u['role'], ! empty($u['idKelompok'])),
+                ];
+            } else {
+                session()->remove('reset_pending_uid');
+            }
+        }
+
         return view('auth/forgot_password', [
-            'title' => 'Lupa Kata Sandi | SIPKM-DKKA',
+            'title'          => 'Lupa Kata Sandi | SIPKM-DKKA',
+            'pendingAccount' => $pendingAccount,
         ]);
     }
 
     /**
-     * Langkah 2 Lupa Kata Sandi (POST) — Hasilkan Signed Token HMAC-SHA256 (15 menit) & kirim email konfirmasi.
+     * Tahap 1 Lupa Kata Sandi (POST) — Validasi NIM (10 digit) atau NIP (6 digit) lalu masuk ke tahap konfirmasi akun.
      */
-    public function sendResetToken()
+    public function cekAkunReset()
     {
-        $identifier = trim((string) $this->request->getPost('identity'));
-        if ($identifier === '') {
-            return redirect()->back()->withInput()->with('error', 'Masukkan Surel, NIM, atau NIP terdaftar Anda.');
+        $rawId  = trim((string) $this->request->getPost('identity'));
+        $digits = preg_replace('/\D/', '', $rawId);
+
+        if ($digits === '' || ! in_array(strlen($digits), [6, 10], true)) {
+            return redirect()->to(base_url('forgot-password'))
+                             ->withInput()
+                             ->with('error', 'Masukkan NIM (10 digit) atau NIP (6 digit) yang terdaftar.');
         }
 
-        $user = $this->userModel->findByResetIdentifier($identifier);
+        $user = $this->userModel->findByLoginIdentity($digits);
         if (! $user) {
-            return redirect()->back()->withInput()->with('error', 'Akun dengan identitas tersebut tidak ditemukan.');
+            return redirect()->to(base_url('forgot-password'))
+                             ->withInput()
+                             ->with('error', 'Akun dengan NIM/NIP tersebut tidak ditemukan.');
         }
 
         if ($user['statusAkun'] !== 'Aktif') {
-            return redirect()->back()->withInput()->with('error', 'Akun tersebut sedang Nonaktif. Hubungi Administrator DKKA.');
+            return redirect()->to(base_url('forgot-password'))
+                             ->withInput()
+                             ->with('error', 'Akun tersebut sedang Nonaktif. Hubungi Administrator DKKA.');
+        }
+
+        session()->set('reset_pending_uid', (int) $user['idUser']);
+
+        return redirect()->to(base_url('forgot-password'));
+    }
+
+    /**
+     * Batalkan konfirmasi akun reset ("Bukan Saya").
+     */
+    public function batalReset()
+    {
+        session()->remove('reset_pending_uid');
+        return redirect()->to(base_url('forgot-password'))
+                         ->with('success', 'Permintaan pemulihan dibatalkan.');
+    }
+
+    /**
+     * Tahap 2 Lupa Kata Sandi (POST) — Verifikasi kecocokan Email terdaftar, hasilkan Signed Token HMAC-SHA256 (15 menit) & kirim via Email SMTP.
+     */
+    public function sendResetToken()
+    {
+        $pendingUid   = (int) session()->get('reset_pending_uid');
+        $confirmEmail = strtolower(trim((string) $this->request->getPost('confirm_email')));
+
+        if ($pendingUid <= 0) {
+            return redirect()->to(base_url('forgot-password'))
+                             ->with('error', 'Sesi konfirmasi habis. Silakan masukkan kembali NIM atau NIP Anda.');
+        }
+
+        if ($confirmEmail === '' || ! filter_var($confirmEmail, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->to(base_url('forgot-password'))
+                             ->withInput()
+                             ->with('error', 'Masukkan alamat email lengkap yang valid untuk verifikasi kepemilikan akun.');
+        }
+
+        $user = $this->userModel->findByUserId($pendingUid);
+        if (! $user || $user['statusAkun'] !== 'Aktif') {
+            session()->remove('reset_pending_uid');
+            return redirect()->to(base_url('forgot-password'))
+                             ->with('error', 'Akun tidak ditemukan atau sedang nonaktif.');
+        }
+
+        if (strtolower(trim((string) $user['email'])) !== $confirmEmail) {
+            log_message('warning', '[SECURITY][RESET] Email konfirmasi tidak cocok untuk user #{uid} dari IP {ip}', [
+                'uid' => $pendingUid,
+                'ip'  => $this->request->getIPAddress(),
+            ]);
+            return redirect()->to(base_url('forgot-password'))
+                             ->withInput()
+                             ->with('error', 'Alamat email tidak sesuai dengan email yang terdaftar pada akun ini.');
         }
 
         $token     = SipkmHelper::generateResetToken($user, 900);
         $verifyUrl = base_url('reset-password/verify?token=' . urlencode($token));
         $rejectUrl = base_url('login?reset=cancelled');
 
-        // Kirim surel konfirmasi dengan tombol "Ya, Ini Saya — Ubah Sandi" / "Bukan Saya"
-        $emailSent = false;
-        $emailCfg  = config('Email');
-        if ($emailCfg->SMTPHost !== '' || ENVIRONMENT === 'production') {
+        // Kirim email resmi via SMTP (tidak pernah membocorkan tautan reset di halaman web)
+        $emailSent   = false;
+        $smtpReady   = false;
+        $emailCfg    = config('Email');
+        $fromEmail   = $emailCfg->fromEmail !== '' ? $emailCfg->fromEmail : ($emailCfg->SMTPUser !== '' ? $emailCfg->SMTPUser : 'no-reply@dkka.budiluhur.ac.id');
+        $fromName    = $emailCfg->fromName !== '' ? $emailCfg->fromName : 'SIPKM-DKKA Universitas Budi Luhur';
+
+        if ($emailCfg->SMTPHost !== '' && $emailCfg->SMTPUser !== '') {
+            $smtpReady = true;
             try {
                 $mailer = \Config\Services::email();
                 $mailer->setTo($user['email']);
-                $mailer->setFrom('no-reply@dkka.budiluhur.ac.id', 'SIPKM-DKKA Universitas Budi Luhur');
-                $mailer->setSubject('Konfirmasi Atur Ulang Kata Sandi SIPKM-DKKA (Berlaku 15 Menit)');
+                $mailer->setFrom($fromEmail, $fromName);
+                $mailer->setSubject('Tautan Atur Ulang Kata Sandi SIPKM-DKKA (Berlaku 15 Menit)');
                 $mailer->setMailType('html');
                 $mailer->setMessage(view('auth/email_reset_confirmation', [
                     'user'      => $user,
                     'verifyUrl' => $verifyUrl,
                     'rejectUrl' => $rejectUrl,
                 ]));
-                $emailSent = @$mailer->send(false);
+                $emailSent = (bool) $mailer->send(false);
+                if (! $emailSent) {
+                    log_message('error', '[EMAIL][RESET] Gagal mengirim email reset: ' . strip_tags((string) $mailer->printDebugger(['headers'])));
+                }
             } catch (\Throwable $e) {
+                log_message('error', '[EMAIL][RESET] Exception SMTP: ' . $e->getMessage());
                 $emailSent = false;
             }
+        } else {
+            log_message('warning', '[EMAIL][RESET] SMTP belum dikonfigurasi di .env sehingga email reset untuk {email} tidak terkirim.', [
+                'email' => $user['email'],
+            ]);
         }
 
-        $flashData = [
-            'reset_sent_email' => $user['email'],
+        session()->remove('reset_pending_uid');
+
+        if (! $smtpReady) {
+            return redirect()->to(base_url('forgot-password'))
+                             ->with('error', 'Server email (SMTP) belum dikonfigurasi pada file .env. Hubungi Administrator DKKA atau lengkapi pengaturan SMTP agar tautan reset dapat dikirim ke kotak masuk email.');
+        }
+
+        if (! $emailSent) {
+            return redirect()->to(base_url('forgot-password'))
+                             ->with('error', 'Gagal mengirim email pemulihan ke ' . $this->maskEmail((string) $user['email']) . '. Periksa konfigurasi SMTP / koneksi internet lalu coba kembali.');
+        }
+
+        return redirect()->to(base_url('forgot-password'))->with('reset_info', [
+            'reset_sent_email' => $this->maskEmail((string) $user['email']),
             'reset_nama'       => $user['namaLengkap'],
-            'reset_email_ok'   => $emailSent,
-        ];
+            'reset_email_ok'   => true,
+        ]);
+    }
 
-        // Pada lingkungan pengembangan lokal tanpa SMTP aktif, tampilkan tautan konfirmasi uji langsung
-        if (ENVIRONMENT !== 'production') {
-            $flashData['dev_verify_url'] = $verifyUrl;
-            $flashData['dev_reject_url'] = $rejectUrl;
+    private function maskName(string $name): string
+    {
+        $words = preg_split('/\s+/', trim($name)) ?: [];
+        $masked = array_map(static function (string $w): string {
+            $len = mb_strlen($w);
+            if ($len <= 2) {
+                return mb_substr($w, 0, 1) . '*';
+            }
+            return mb_substr($w, 0, 2) . str_repeat('*', min(4, $len - 2));
+        }, $words);
+        return implode(' ', $masked);
+    }
+
+    private function maskEmail(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return '***';
         }
-
-        return redirect()->to(base_url('forgot-password'))->with('reset_info', $flashData);
+        [$local, $domain] = $parts;
+        $prefix = substr($local, 0, min(4, strlen($local)));
+        return $prefix . str_repeat('*', max(3, strlen($local) - strlen($prefix))) . '@' . $domain;
     }
 
     /**
