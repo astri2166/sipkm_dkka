@@ -34,8 +34,10 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        'auth'          => \App\Filters\RoleFilter::class,
-        'role'          => \App\Filters\RoleFilter::class,
+        'auth'            => \App\Filters\RoleFilter::class,
+        'role'            => \App\Filters\RoleFilter::class,
+        'throttle'        => \App\Filters\ThrottleFilter::class,
+        'securityheaders' => \App\Filters\SecurityHeadersFilter::class,
     ];
 
     /**
@@ -76,11 +78,12 @@ class Filters extends BaseFilters
         'before' => [
             // 'honeypot',
             'csrf',
-            // 'invalidchars',
+            'invalidchars',
         ],
         'after' => [
             // 'honeypot',
             'secureheaders',
+            'securityheaders',
         ],
     ];
 
@@ -108,5 +111,14 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'throttle' => [
+            'before' => [
+                'login',
+                'register',
+                'lupa-password',
+                'reset-password',
+            ],
+        ],
+    ];
 }

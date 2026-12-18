@@ -47,6 +47,10 @@ class AuthController extends BaseController
 
         $user = $this->userModel->findByLoginIdentity($cleanDigits);
         if (! $user || ! password_verify($password, $user['password'])) {
+            log_message('warning', '[SECURITY][AUTH] Gagal login dari IP {ip} untuk identitas {id}', [
+                'ip' => $this->request->getIPAddress(),
+                'id' => substr($cleanDigits, 0, 4) . '******',
+            ]);
             return redirect()->back()->withInput()->with('error', 'NIM/NIP atau Kata Sandi yang Anda masukkan salah.');
         }
 
