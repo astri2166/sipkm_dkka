@@ -26,7 +26,7 @@
       </select>
     </div>
     <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-bold">Filter</button>
-    <a href="<?= base_url($panelPrefix . '/laporan/cetak?tahun=' . urlencode($filterTahun) . '&pkm=' . urlencode($filterPkm) . '&status=' . urlencode($filterStatus)) ?>" target="_blank"
+    <a href="<?= base_url($panelPrefix . '/laporan/cetak?tahun=' . urlencode($filterTahun) . '&pkm=' . urlencode($filterPkm) . '&status=' . urlencode($filterStatus)) ?>" <?= ! empty($daftarLaporan) ? 'target="_blank"' : '' ?>
        class="ml-auto px-4 py-2 rounded-xl bg-[#E0C58F] text-[#112250] text-xs font-extrabold hover:bg-[#ebd3a6]">
       Cetak / Simpan PDF Resmi
     </a>
