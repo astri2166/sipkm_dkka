@@ -10,18 +10,6 @@ $hasTtdPeninjau   = $pen && ! empty($pen['ttdPeninjau']) && $pen['statusSuratRev
 $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratRevisi'] === 'Disetujui & Ber-TTD';
 ?>
 
-<!-- 2 TAB BIMBINGAN -->
-<div class="flex flex-wrap items-center gap-2">
-  <a href="<?= base_url('mahasiswa/bimbingan?tab=logbook') ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab !== 'pra_final' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    1. Logbook Bimbingan Rutin (<?= count($bimbinganList) ?>)
-  </a>
-  <a href="<?= base_url('mahasiswa/bimbingan?tab=pra_final') ?>"
-     class="px-5 py-2.5 rounded-full text-xs font-extrabold transition <?= $activeTab === 'pra_final' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
-    2. Pengajuan Draft Pra-Final ke Pembimbing
-  </a>
-</div>
-
 <?php if ($activeTab !== 'pra_final'): ?>
   <?php if ($isKetua): ?>
     <!-- FORM CATAT SESI LOGBOOK BARU -->
