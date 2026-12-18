@@ -183,38 +183,66 @@ foreach ($curList as $row) {
       <table class="w-full text-left border-collapse text-xs sm:text-sm">
         <thead>
           <tr class="bg-[#FAF8F5] text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-200">
-            <th class="py-3.5 px-4">Kelompok & Judul</th>
-            <th class="py-3.5 px-4">Status Surat & TTD</th>
-            <th class="py-3.5 px-4">Folder Revisi Final</th>
-            <th class="py-3.5 px-4">Status Kelayakan</th>
-            <th class="py-3.5 px-4 text-right">Tetapkan Hasil</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Kelompok &amp; Judul</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Status Surat &amp; TTD</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Dokumen &amp; Revisi Final</th>
+            <th class="py-3.5 px-4 whitespace-nowrap">Status Kelayakan</th>
+            <th class="py-3.5 px-4 text-right whitespace-nowrap">Tetapkan Hasil</th>
           </tr>
         </thead>
         <tbody id="tbodyTab2" class="divide-y divide-slate-100">
           <?php foreach ($tab2List as $row):
             $hasTtdPemb = ! empty($row['ttdPembimbing']);
+            $hasTtdPen  = ! empty($row['ttdPeninjau']);
           ?>
             <tr data-row class="hover:bg-slate-50/70">
-              <td class="py-3.5 px-4 align-top max-w-sm">
-                <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-bold"><?= esc($row['jenisPKM']) ?></span>
-                <p class="font-bold text-[#112250] mt-1"><?= esc($row['judulProposal']) ?></p>
+              <td class="py-4 px-4 align-top max-w-sm">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-extrabold whitespace-nowrap"><?= esc($row['jenisPKM']) ?></span>
+                <p class="font-bold text-[#112250] mt-1 leading-snug"><?= esc($row['judulProposal']) ?></p>
                 <p class="text-[11px] text-slate-500 mt-0.5"><?= esc($row['namaKelompok']) ?> · Ketua: <?= esc($row['namaKetua'] ?? '-') ?></p>
               </td>
-              <td class="py-3.5 px-4 align-top text-xs">
-                <p class="font-bold text-slate-700"><?= esc($row['statusSuratRevisi'] ?? '-') ?></p>
-                <p class="text-[11px] mt-1 <?= $hasTtdPemb ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold' ?>">
-                  <?= $hasTtdPemb ? 'TTD Pembimbing: Lengkap' : 'Peringatan: Belum TTD Pembimbing' ?>
-                </p>
+              <td class="py-4 px-4 align-top text-xs min-w-[200px] space-y-1.5">
+                <p class="font-extrabold text-[#112250]"><?= esc($row['statusSuratRevisi'] ?? '-') ?></p>
+                <div class="space-y-1 text-[11px]">
+                  <p class="<?= $hasTtdPen ? 'text-emerald-700 font-bold' : 'text-amber-600 font-bold' ?>">
+                    <?= $hasTtdPen ? '✓ TTD Peninjau: Lengkap' : '• TTD Peninjau: Belum' ?>
+                    <?php if (! empty($row['namaPeninjau'])): ?>
+                      <span class="block text-[10px] font-normal text-slate-500 pl-3"><?= esc($row['namaPeninjau']) ?></span>
+                    <?php endif; ?>
+                  </p>
+                  <p class="<?= $hasTtdPemb ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold' ?>">
+                    <?= $hasTtdPemb ? '✓ TTD Pembimbing: Lengkap' : '! TTD Pembimbing: Belum' ?>
+                    <?php if (! empty($row['namaPembimbing'])): ?>
+                      <span class="block text-[10px] font-normal text-slate-500 pl-3"><?= esc($row['namaPembimbing']) ?></span>
+                    <?php endif; ?>
+                  </p>
+                </div>
               </td>
-              <td class="py-3.5 px-4 align-top text-xs">
-                <?php if (! empty($row['tautanRevisiFinal'])): ?>
-                  <a href="<?= esc($row['tautanRevisiFinal']) ?>" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#FAF8F5] border border-slate-200 text-[#112250] font-bold hover:border-[#112250] inline-block">
-                    Buka Folder Drive &#8599;
-                  </a>
-                  <p class="text-[10px] text-slate-400 mt-1">Dikirim: <?= esc($row['tglUnggahRevisi']) ?></p>
-                <?php else: ?>
-                  <span class="text-slate-400">-</span>
-                <?php endif; ?>
+              <td class="py-4 px-4 align-top text-xs min-w-[220px]">
+                <div class="flex flex-col items-start gap-1.5">
+                  <?php if (! empty($row['idPeninjauan']) && $hasTtdPen): ?>
+                    <a href="<?= base_url($panelPrefix . '/proposal/surat-revisi/' . (int) $row['idPeninjauan']) ?>" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112250] text-[#E0C58F] text-[11px] font-extrabold hover:bg-[#3C507D] transition whitespace-nowrap">
+                      <span>Lihat Surat Revisi &amp; TTD</span>
+                      <span>&#8599;</span>
+                    </a>
+                  <?php endif; ?>
+                  <?php if (! empty($row['tautanGoogleDocs'])): ?>
+                    <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F5] border border-slate-200 text-[#3C507D] text-[11px] font-bold hover:border-[#112250] hover:text-[#112250] transition whitespace-nowrap">
+                      <span>Draft Pra-Final (Pembimbing)</span>
+                      <span>&#8599;</span>
+                    </a>
+                  <?php endif; ?>
+                  <?php if (! empty($row['tautanRevisiFinal'])): ?>
+                    <a href="<?= esc($row['tautanRevisiFinal']) ?>" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold hover:border-emerald-500 transition whitespace-nowrap">
+                      <span>Folder Drive Revisi Final</span>
+                      <span>&#8599;</span>
+                    </a>
+                    <p class="text-[10px] text-slate-400">Dikirim: <?= esc($row['tglUnggahRevisi']) ?></p>
+                  <?php endif; ?>
+                </div>
               </td>
               <td class="py-4 px-4 align-top whitespace-nowrap">
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap <?= $row['statusProposal'] === 'Layak' ? 'bg-emerald-100 text-emerald-700' : ($row['statusProposal'] === 'Tidak Layak' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') ?>">
