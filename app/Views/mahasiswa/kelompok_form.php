@@ -185,48 +185,67 @@
       </div>
     </div>
 
-    <!-- KARTU MAHASISWA SIAP DIAJAK (KLIK UNTUK TAMBAH) -->
+    <!-- KARTU DAFTAR SELURUH MAHASISWA (BEBAS & SUDAH BERKELOMPOK) -->
+    <?php
+    $allStudentList = $allStudents ?? $freeStudents;
+    $takenCount     = max(0, count($allStudentList) - count($freeStudents));
+    ?>
     <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-start justify-between gap-2">
         <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#112250]">Mahasiswa Siap Diajak</h3>
-          <p class="text-[11px] text-slate-400">Klik tombol <strong class="text-[#112250]">+ Pilih</strong> untuk mengisi slot anggota</p>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#112250]">Daftar Mahasiswa Terdaftar</h3>
+          <p class="text-[11px] text-slate-400">Klik <strong class="text-[#112250]">+ Pilih</strong> untuk mahasiswa bebas; yang sudah bertim tampil sebagai info.</p>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-extrabold whitespace-nowrap"><?= count($freeStudents) ?> Bebas</span>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold whitespace-nowrap"><?= count($freeStudents) ?> Bebas</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold whitespace-nowrap"><?= $takenCount ?> Berkelompok</span>
+        </div>
       </div>
 
-      <input type="text" id="filterFreeStudents" placeholder="Filter nama, NIM, atau prodi..."
+      <input type="text" id="filterFreeStudents" placeholder="Filter nama, NIM, prodi, atau tim..."
              oninput="filterFreeStudentCards()"
              class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:border-[#112250] transition">
 
-      <div id="freeStudentList" class="max-h-72 overflow-y-auto space-y-2 pr-1">
-        <?php foreach ($freeStudents as $fs):
-          $parsed = SipkmHelper::parseNimUbl((string) $fs['nim']);
-          $ang    = $parsed['angkatan'] ?? ('20' . substr((string) $fs['nim'], 0, 2));
-          $parts  = preg_split('/\s+/', trim((string) $fs['namaLengkap']));
-          $init   = strtoupper(substr($parts[0] ?? 'M', 0, 1) . substr($parts[1] ?? '', 0, 1));
-          $label  = $fs['namaLengkap'] . ' (' . $fs['nim'] . ' - ' . ($fs['programStudi'] ?: '-') . ')';
+      <div id="freeStudentList" class="max-h-80 overflow-y-auto space-y-2 pr-1">
+        <?php foreach ($allStudentList as $fs):
+          $parsed   = SipkmHelper::parseNimUbl((string) $fs['nim']);
+          $ang      = $parsed['angkatan'] ?? ('20' . substr((string) $fs['nim'], 0, 2));
+          $parts    = preg_split('/\s+/', trim((string) $fs['namaLengkap']));
+          $init     = strtoupper(substr($parts[0] ?? 'M', 0, 1) . substr($parts[1] ?? '', 0, 1));
+          $isTaken  = ! empty($fs['idKelompok']);
+          $teamName = (string) ($fs['namaKelompok'] ?? '');
+          $label    = $fs['namaLengkap'] . ' (' . $fs['nim'] . ' - ' . ($fs['programStudi'] ?: '-') . ')';
         ?>
-          <div class="free-student-card p-2.5 rounded-2xl bg-[#FAF8F5] border border-slate-200/70 hover:border-[#112250]/30 transition flex items-center justify-between gap-2.5"
+          <div class="free-student-card p-2.5 rounded-2xl border transition flex items-center justify-between gap-2.5 <?= $isTaken ? 'bg-slate-50/90 border-slate-200/70 opacity-80' : 'bg-[#FAF8F5] border-slate-200/70 hover:border-[#112250]/30' ?>"
                data-user-id="<?= (int) $fs['idUser'] ?>"
-               data-search="<?= esc(strtolower($fs['namaLengkap'] . ' ' . $fs['nim'] . ' ' . $fs['programStudi'] . ' ' . $ang)) ?>">
+               data-taken="<?= $isTaken ? '1' : '0' ?>"
+               data-search="<?= esc(strtolower($fs['namaLengkap'] . ' ' . $fs['nim'] . ' ' . $fs['programStudi'] . ' ' . $ang . ' ' . $teamName)) ?>">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-[#112250] text-[#E0C58F] text-[11px] font-extrabold flex items-center justify-center shrink-0">
+              <div class="w-8 h-8 rounded-xl <?= $isTaken ? 'bg-slate-300 text-slate-600' : 'bg-[#112250] text-[#E0C58F]' ?> text-[11px] font-extrabold flex items-center justify-center shrink-0">
                 <?= esc($init) ?>
               </div>
               <div class="min-w-0">
-                <p class="text-xs font-bold text-[#112250] truncate"><?= esc($fs['namaLengkap']) ?></p>
+                <p class="text-xs font-bold <?= $isTaken ? 'text-slate-600' : 'text-[#112250]' ?> truncate"><?= esc($fs['namaLengkap']) ?></p>
                 <p class="text-[10px] text-slate-500 truncate">
                   <span class="font-mono"><?= esc($fs['nim']) ?></span> · <?= esc($fs['programStudi']) ?> · <?= esc($ang) ?>
                 </p>
+                <?php if ($isTaken && $teamName !== ''): ?>
+                  <p class="text-[10px] font-semibold text-slate-400 truncate mt-0.5">Tim: <?= esc($teamName) ?></p>
+                <?php endif; ?>
               </div>
             </div>
-            <button type="button"
-                    data-pick-btn
-                    onclick="quickAddStudent(<?= (int) $fs['idUser'] ?>, <?= esc(json_encode($label), 'attr') ?>)"
-                    class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[#112250] text-[11px] font-extrabold hover:bg-[#112250] hover:text-white hover:border-[#112250] transition whitespace-nowrap shrink-0">
-              + Pilih
-            </button>
+            <?php if ($isTaken): ?>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-600 text-[10px] font-bold whitespace-nowrap shrink-0">
+                Sudah Bertim
+              </span>
+            <?php else: ?>
+              <button type="button"
+                      data-pick-btn
+                      onclick="quickAddStudent(<?= (int) $fs['idUser'] ?>, <?= esc(json_encode($label), 'attr') ?>)"
+                      class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[#112250] text-[11px] font-extrabold hover:bg-[#112250] hover:text-white hover:border-[#112250] transition whitespace-nowrap shrink-0">
+                + Pilih
+              </button>
+            <?php endif; ?>
           </div>
         <?php endforeach; ?>
       </div>
