@@ -719,6 +719,47 @@ class AdminController extends BaseController
         ]);
     }
 
+    /**
+     * Pop-Up Tambah Card Skema PKM Baru dari Kelola Proposal (otomatis terdaftar di Template Substansi & Mahasiswa).
+     */
+    public function tambahSkemaPkm()
+    {
+        $prefix      = $this->getPanelPrefix();
+        $rawJenis    = strtoupper(trim((string) $this->request->getPost('jenisPKM')));
+        $jenisPkm    = preg_replace('/[^A-Z0-9\-]/', '', $rawJenis);
+        $tahun       = preg_replace('/\D/', '', (string) ($this->request->getPost('tahunBerlaku') ?? date('Y')));
+        $tahun       = strlen($tahun) === 4 ? $tahun : date('Y');
+        $activeTab   = (string) ($this->request->getPost('activeTab') ?? 'tab1');
+        $activeTab   = $activeTab === 'tab2' ? 'tab2' : 'tab1';
+
+        if ($jenisPkm === '' || strlen($jenisPkm) < 3 || strlen($jenisPkm) > 20) {
+            return redirect()->back()->with('error', 'Kode Skema PKM wajib diisi (3–20 karakter huruf/angka/tanda hubung, cth. PKM-V).');
+        }
+
+        $existing = $this->templateModel->getActiveSubstansi($jenisPkm);
+        if ($existing) {
+            return redirect()->to(base_url($prefix . '/proposal?tab=' . $activeTab . '&pkm=' . urlencode($jenisPkm)))
+                             ->with('error', "Card skema {$jenisPkm} sudah terdaftar sebelumnya.");
+        }
+
+        $defaultRubrik = [
+            ['kriteria' => 'Kreativitas & Orisinalitas Gagasan', 'bobot' => 35],
+            ['kriteria' => 'Kesesuaian Metode & Kelayakan Pelaksanaan', 'bobot' => 35],
+            ['kriteria' => 'Potensi Dampak & Kebermanfaatan', 'bobot' => 30],
+        ];
+
+        $this->templateModel->insert([
+            'idAdmin'       => (int) session()->get('idUser'),
+            'jenisTemplate' => 'Substansi',
+            'jenisPKM'      => $jenisPkm,
+            'isiTemplate'   => json_encode($defaultRubrik, JSON_UNESCAPED_UNICODE),
+            'tahunBerlaku'  => $tahun,
+        ]);
+
+        return redirect()->to(base_url($prefix . '/proposal?tab=' . $activeTab . '&pkm=' . urlencode($jenisPkm)))
+                         ->with('success', "Card skema {$jenisPkm} berhasil ditambahkan dan langsung aktif di Plotting Proposal, Template Substansi, & Pengajuan Mahasiswa.");
+    }
+
     // =========================================================================
     // 6. KELOLA INFORMASI LOMBA (TERMASUK TAUTAN EKSTERNAL & QR CODE)
     // =========================================================================
