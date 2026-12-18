@@ -10,9 +10,15 @@
   <!-- TOOLBAR CETAK & PANEL TTD DIGITAL (TERSEMBUNYI SAAT PRINT / PDF) -->
   <div class="no-print max-w-5xl mx-auto mb-4 space-y-3">
     <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl shadow-xs border border-slate-200">
-      <div>
-        <p class="text-xs font-extrabold text-[#112250]">Pratinjau Cetak Laporan Rekapitulasi DKKA</p>
-        <p class="text-[11px] text-slate-500">Bubuhkan Tanda Tangan Digital terlebih dahulu sebelum mencetak atau menyimpan sebagai PDF.</p>
+      <div class="flex items-center gap-3">
+        <a href="<?= base_url((session()->get('role') === 'SuperAdmin' ? 'superadmin' : 'admin') . '/laporan') ?>"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-xs font-extrabold hover:border-[#112250] transition whitespace-nowrap">
+          <span>&larr; Kembali</span>
+        </a>
+        <div>
+          <p class="text-xs font-extrabold text-[#112250]">Pratinjau Cetak Laporan Rekapitulasi DKKA</p>
+          <p class="text-[11px] text-slate-500">Bubuhkan Tanda Tangan Digital terlebih dahulu sebelum mencetak atau menyimpan sebagai PDF.</p>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="toggleTtdPanel()" id="btnToggleTtd"
