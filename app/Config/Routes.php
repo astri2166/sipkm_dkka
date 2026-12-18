@@ -91,6 +91,7 @@ $routes->group('superadmin', ['filter' => 'role:SuperAdmin'], static function ($
     $routes->post('proposal/plotting', 'AdminController::plottingDosenPeninjau');
     $routes->post('proposal/bulk-plotting', 'AdminController::bulkPlottingDosen');
     $routes->post('proposal/kelayakan', 'AdminController::updateStatusProposal');
+    $routes->post('proposal/tambah-skema', 'AdminController::tambahSkemaPkm');
     $routes->get('proposal/surat-revisi/(:num)', 'AdminController::lihatSuratRevisi/$1');
 
     // Kelola Informasi Lomba
@@ -151,6 +152,7 @@ $routes->group('admin', ['filter' => 'role:Admin'], static function ($routes) {
     $routes->post('proposal/plotting', 'AdminController::plottingDosenPeninjau');
     $routes->post('proposal/bulk-plotting', 'AdminController::bulkPlottingDosen');
     $routes->post('proposal/kelayakan', 'AdminController::updateStatusProposal');
+    $routes->post('proposal/tambah-skema', 'AdminController::tambahSkemaPkm');
     $routes->get('proposal/surat-revisi/(:num)', 'AdminController::lihatSuratRevisi/$1');
 
     // Kelola Informasi Lomba
