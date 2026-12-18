@@ -906,6 +906,12 @@ class AdminController extends BaseController
 
         $rows = $this->proposalModel->getAllWithRelations($tahun, $status, $pkm);
 
+        if (empty($rows)) {
+            $query = http_build_query(['tahun' => $tahun, 'pkm' => $pkm, 'status' => $status]);
+            return redirect()->to(base_url($this->getPanelPrefix() . '/laporan?' . $query))
+                             ->with('error', 'Data laporan tidak ditemukan untuk kombinasi filter yang dipilih.');
+        }
+
         return view('pdf/laporan_rekap', [
             'title'         => 'Cetak Laporan Rekapitulasi PKM DKKA',
             'daftarLaporan' => $rows,
