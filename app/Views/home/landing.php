@@ -37,6 +37,12 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
       </div>
     </a>
 
+    <nav class="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
+      <a href="<?= base_url('/') ?>" class="hover:text-[#112250] transition"><?= $lang === 'en' ? 'Home' : 'Beranda' ?></a>
+      <a href="#papan-lomba" class="hover:text-[#112250] transition"><?= $lang === 'en' ? 'Competition Board' : 'Papan Lomba' ?></a>
+      <a href="#alur-pkm" class="hover:text-[#112250] transition"><?= $lang === 'en' ? 'PKM Workflow' : 'Alur PKM' ?></a>
+    </nav>
+
     <div class="flex items-center gap-2.5 sm:gap-3">
       <div class="inline-flex items-center bg-[#F3EFEA] p-0.5 rounded-full border border-slate-200 text-xs font-bold">
         <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-1 rounded-full <?= $lang === 'id' ? 'bg-[#112250] text-white' : 'text-slate-600' ?>">ID</a>
@@ -224,7 +230,78 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
   </div>
 </section>
 
-<footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+<!-- ALUR PENGELOLAAN PKM DI SIPKM-DKKA (4 LANGKAH) -->
+<section id="alur-pkm" class="bg-white border-t border-slate-200/80 py-14 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-center text-xl sm:text-2xl font-extrabold text-[#112250] tracking-tight mb-8 sm:mb-10">
+      <?= $lang === 'en' ? 'PKM Management Workflow in SIPKM-DKKA' : 'Alur Pengelolaan PKM di SIPKM-DKKA' ?>
+    </h2>
+
+    <?php
+    $alurSteps = $lang === 'en' ? [
+      [
+        'num'   => '01',
+        'title' => 'Form a Team',
+        'desc'  => 'Register with your 10-digit NIM, select cross-program team members, and choose an Advisor Lecturer with available quota.',
+      ],
+      [
+        'num'   => '02',
+        'title' => 'Mentoring Logbook',
+        'desc'  => 'Upload your Google Drive draft link per session, receive preview & advisor feedback until status is Approved.',
+      ],
+      [
+        'num'   => '03',
+        'title' => 'Review & Digital Sign',
+        'desc'  => 'Reviewer Lecturers evaluate Administration & Substance rubrics, then Advisor Lecturers add their digital signature.',
+      ],
+      [
+        'num'   => '04',
+        'title' => 'Final Revision & Eligibility',
+        'desc'  => 'Combine the revised proposal + signed Revision Letter PDF in Google Drive for final DKKA eligibility decision.',
+      ],
+    ] : [
+      [
+        'num'   => '01',
+        'title' => 'Bentuk Kelompok',
+        'desc'  => 'Daftar akun dengan NIM 10 digit, pilih anggota tim lintas prodi, dan pilih Dosen Pembimbing sesuai sisa kuota.',
+      ],
+      [
+        'num'   => '02',
+        'title' => 'Logbook Bimbingan',
+        'desc'  => 'Unggah tautan draft Google Drive per sesi, terima pratinjau & catatan pembimbing hingga berstatus Disetujui.',
+      ],
+      [
+        'num'   => '03',
+        'title' => 'Peninjauan & TTD',
+        'desc'  => 'Dosen Peninjau mengevaluasi Administrasi & Substansi, lalu Dosen Pembimbing membubuhkan TTD digital.',
+      ],
+      [
+        'num'   => '04',
+        'title' => 'Revisi Final & Layak',
+        'desc'  => 'Gabungkan proposal revisi + PDF Surat Revisi ber-TTD ke Google Drive untuk penetapan kelayakan DKKA.',
+      ],
+    ];
+    ?>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <?php foreach ($alurSteps as $step): ?>
+        <div class="group rounded-3xl bg-[#FAF8F5] border border-slate-200/80 p-6 transition-all duration-200 hover:bg-white hover:border-[#112250]/30 hover:shadow-xl hover:-translate-y-1">
+          <div class="w-10 h-10 rounded-xl bg-[#112250] text-[#E0C58F] text-xs font-extrabold flex items-center justify-center shadow-xs mb-4">
+            <?= esc($step['num']) ?>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-[#112250] mb-2">
+            <?= esc($step['title']) ?>
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            <?= esc($step['desc']) ?>
+          </p>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<footer class="bg-[#112250] text-slate-200 py-5 text-center text-xs">
   &copy; <?= date('Y') ?> <?= esc(SipkmHelper::t('footer_copy', $lang)) ?>
 </footer>
 
