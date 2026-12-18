@@ -108,7 +108,24 @@ $menuItems = match ($role) {
     default => [
         ['label' => SipkmHelper::t('menu_dashboard', $lang), 'url' => 'mahasiswa/dashboard', 'icon' => 'home'],
         ['label' => SipkmHelper::t('menu_data_kelompok', $lang), 'url' => 'mahasiswa/kelompok', 'icon' => 'users'],
-        ['label' => SipkmHelper::t('menu_bimbingan', $lang), 'url' => 'mahasiswa/bimbingan', 'icon' => 'book-open'],
+        [
+            'label'    => SipkmHelper::t('menu_bimbingan', $lang),
+            'url'      => 'mahasiswa/bimbingan',
+            'icon'     => 'book-open',
+            'id'       => 'sub-mhs-bimbingan',
+            'children' => [
+                [
+                    'label' => $lang === 'en' ? 'Routine Logbook' : 'Logbook Bimbingan Rutin',
+                    'url'   => 'mahasiswa/bimbingan?tab=logbook',
+                    'tab'   => 'logbook',
+                ],
+                [
+                    'label' => $lang === 'en' ? 'Pre-Final Draft (TTD)' : 'Pengajuan Draft Pra-Final',
+                    'url'   => 'mahasiswa/bimbingan?tab=pra_final',
+                    'tab'   => 'pra_final',
+                ],
+            ],
+        ],
         ['label' => SipkmHelper::t('menu_proposal_awal', $lang), 'url' => 'mahasiswa/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_surat_revisi', $lang), 'url' => 'mahasiswa/revisi', 'icon' => 'file-check'],
         ['label' => SipkmHelper::t('menu_tracking', $lang), 'url' => 'mahasiswa/tracking', 'icon' => 'activity'],
@@ -189,7 +206,9 @@ function renderSidebarIcon(string $name): string
     <!-- Menu Navigasi Utama -->
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
       <?php
-        $defaultTabForUri = str_contains($uriPath, '/proposal') ? 'tab1' : 'administrasi';
+        $defaultTabForUri = str_contains($uriPath, '/proposal')
+          ? 'tab1'
+          : (str_contains($uriPath, '/bimbingan') ? 'logbook' : 'administrasi');
         $currentTabQuery  = strtolower(trim((string) ($_GET['tab'] ?? $defaultTabForUri)));
         $currentPkmQuery  = strtoupper(trim((string) ($_GET['pkm'] ?? ($sidebarPkmSchemes[0] ?? 'PKM-RE'))));
       ?>
