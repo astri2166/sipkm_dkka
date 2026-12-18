@@ -145,6 +145,7 @@ class MahasiswaController extends BaseController
                 'user'              => $ctx['user'],
                 'daftarPembimbing'  => $this->userModel->getPembimbingWithKuota(true),
                 'freeStudents'      => $this->userModel->getFreeStudents(),
+                'allStudents'       => $this->userModel->getAllStudentsWithTeamStatus(),
             ]);
         }
 
