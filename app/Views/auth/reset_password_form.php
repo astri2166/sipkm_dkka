@@ -57,6 +57,14 @@ $lang = SipkmHelper::getLang();
         <?= esc(SipkmHelper::t('rp_submit', $lang)) ?>
       </button>
     </form>
+
+    <div class="pt-4 border-t border-slate-100">
+      <a href="<?= base_url('login') ?>"
+         class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-extrabold text-[#112250] hover:border-[#112250] hover:bg-slate-50 transition">
+        <span>&larr;</span>
+        <span><?= $lang === 'en' ? 'Back to Sign In' : 'Kembali ke Halaman Masuk' ?></span>
+      </a>
+    </div>
   </div>
 <script src="<?= base_url('assets/js/sipkm-ui.js') ?>"></script>
 <script>bindPasswordChecklist('resetNewPw', 'rstpw');</script>
