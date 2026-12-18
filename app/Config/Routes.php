@@ -23,6 +23,8 @@ $routes->get('api/parse-nim', 'AuthController::parseNimApi');
 // Lupa Kata Sandi 3 Langkah (HMAC-SHA256 Signed Token Stateless, 15 Menit)
 $routes->get('forgot-password', 'AuthController::forgotPassword');
 $routes->get('reset-password', 'AuthController::forgotPassword');
+$routes->post('forgot-password/cek-akun', 'AuthController::cekAkunReset');
+$routes->get('forgot-password/batal', 'AuthController::batalReset');
 $routes->post('forgot-password/kirim', 'AuthController::sendResetToken');
 $routes->get('reset-password/verify', 'AuthController::verifyResetToken');
 $routes->post('reset-password/verify', 'AuthController::completePasswordReset');
