@@ -163,6 +163,20 @@ class UserModel extends Model
     }
 
     /**
+     * Seluruh mahasiswa terdaftar (Aktif) beserta status & nama kelompoknya (yang belum berkelompok di atas).
+     */
+    public function getAllStudentsWithTeamStatus(): array
+    {
+        return $this->select('user.idUser, user.idKelompok, user.namaLengkap, user.nim, user.programStudi, user.role, kelompok_pkm.namaKelompok')
+                    ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = user.idKelompok', 'left')
+                    ->whereIn('user.role', ['Member', 'Ketua'])
+                    ->where('user.statusAkun', 'Aktif')
+                    ->orderBy('user.idKelompok IS NOT NULL', 'ASC', false)
+                    ->orderBy('user.namaLengkap', 'ASC')
+                    ->findAll();
+    }
+
+    /**
      * Anggota suatu kelompok PKM, diurutkan Ketua paling atas.
      */
     public function getAnggotaByKelompok(int $idKelompok): array
