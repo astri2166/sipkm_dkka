@@ -157,7 +157,7 @@ class PembimbingController extends BaseController
         // Jika disetujui (ACC) dan tim sudah memiliki Proposal Awal yang belum selesai ditinjau,
         // sinkronkan otomatis tautan proposal agar Admin & Dosen Peninjau selalu menerima file terbaru yang ACC.
         if ($status === 'Disetujui' && ! empty($sesi['tautanDraftDocs'])) {
-            $proposal = $this->proposalModel->findByKelompok((int) $sesi['idKelompok']);
+            $proposal = $this->proposalModel->findByKelompokId((int) $sesi['idKelompok']);
             if ($proposal && in_array($proposal['statusProposal'], ['Diunggah', 'Sedang Ditinjau'], true)) {
                 $this->proposalModel->skipValidation(true)->update((int) $proposal['idProposal'], [
                     'tautanGoogleDocs' => $sesi['tautanDraftDocs'],
