@@ -260,7 +260,7 @@ class AdminController extends BaseController
             'panelPrefix'      => $prefix,
             'rightSummary'     => [
                 'title'    => 'Ringkasan Keanggotaan',
-                'subtitle' => 'Setiap tim wajib terdiri dari 3–5 mahasiswa lintas minimal 2 prodi dengan maks. 2 mahasiswa per angkatan.',
+                'subtitle' => 'Setiap tim wajib terdiri dari 3–5 mahasiswa lintas minimal 2 prodi dan minimal 2 angkatan berbeda.',
                 'items'    => [
                     ['label' => 'Kelompok Aktif', 'value' => count($kelompok) . ' Tim'],
                     ['label' => 'Mahasiswa Belum Berkelompok', 'value' => count($freeMhs) . ' Orang'],
@@ -570,7 +570,7 @@ class AdminController extends BaseController
             if (! isset($plottingStats[$k])) {
                 $plottingStats[$k] = ['belum' => 0, 'sudah' => 0];
             }
-            if (! empty($r['idPeninjau'])) {
+            if (! empty($r['idPeninjauAdm']) && ! empty($r['idPeninjauSub'])) {
                 $plottingStats[$k]['sudah']++;
             } else {
                 $plottingStats[$k]['belum']++;
@@ -610,8 +610,14 @@ class AdminController extends BaseController
 
     public function plottingDosenPeninjau()
     {
-        $idProposal = (int) $this->request->getPost('idProposal');
-        $idPeninjau = (int) $this->request->getPost('idPeninjau');
+        $idProposal    = (int) $this->request->getPost('idProposal');
+        $idPeninjau    = (int) $this->request->getPost('idPeninjau');
+        $jenisTinjauan = trim((string) ($this->request->getPost('jenisTinjauan') ?? ''));
+        $selectedPkm   = strtoupper(trim((string) ($this->request->getPost('selectedPkm') ?? '')));
+
+        if (! in_array($jenisTinjauan, ['Administrasi', 'Substansi'], true)) {
+            return redirect()->back()->with('error', 'Jenis plotting wajib dipilih (Administrasi atau Substansi).');
+        }
 
         $proposal = $this->proposalModel->find($idProposal);
         $peninjau = $this->userModel->findByUserId($idPeninjau);
@@ -620,10 +626,20 @@ class AdminController extends BaseController
             return redirect()->back()->with('error', 'Proposal atau Dosen Peninjau tidak valid / nonaktif.');
         }
 
-        $existing = $this->peninjauanModel->findByProposalId($idProposal);
+        // Validasi: 1 dosen tidak boleh merangkap Administrasi & Substansi pada proposal yang sama
+        $otherJenis = $jenisTinjauan === 'Administrasi' ? 'Substansi' : 'Administrasi';
+        $otherSlot  = $this->peninjauanModel->findByProposalAndJenis($idProposal, $otherJenis);
+        if ($otherSlot && (int) $otherSlot['idPeninjau'] === $idPeninjau) {
+            return redirect()->back()->with(
+                'error',
+                "Dosen {$peninjau['namaLengkap']} sudah menjadi Peninjau {$otherJenis} pada proposal ini. 1 dosen tidak dapat merangkap Administrasi dan Substansi pada proposal yang sama."
+            );
+        }
+
+        $existing = $this->peninjauanModel->findByProposalAndJenis($idProposal, $jenisTinjauan);
         if ($existing) {
             if ($existing['statusPenugasan'] === 'Selesai') {
-                return redirect()->back()->with('error', 'Peninjauan sudah selesai & disahkan sehingga Dosen Peninjau tidak dapat diganti.');
+                return redirect()->back()->with('error', "Peninjauan {$jenisTinjauan} sudah selesai & disahkan sehingga Dosen Peninjau tidak dapat diganti.");
             }
             $this->peninjauanModel->update((int) $existing['idPeninjauan'], [
                 'idPeninjau'   => $idPeninjau,
@@ -631,11 +647,11 @@ class AdminController extends BaseController
             ]);
         } else {
             $this->peninjauanModel->insert([
-                'idProposal'        => $idProposal,
-                'idPeninjau'        => $idPeninjau,
-                'statusSuratRevisi' => 'Belum Terbit',
-                'statusPenugasan'   => 'Belum Ditinjau',
-                'tglPenugasan'      => date('Y-m-d'),
+                'idProposal'      => $idProposal,
+                'idPeninjau'      => $idPeninjau,
+                'jenisTinjauan'   => $jenisTinjauan,
+                'statusPenugasan' => 'Belum Ditinjau',
+                'tglPenugasan'    => date('Y-m-d'),
             ]);
         }
 
@@ -643,40 +659,60 @@ class AdminController extends BaseController
             $this->proposalModel->skipValidation(true)->update($idProposal, ['statusProposal' => 'Sedang Ditinjau']);
         }
 
-        return redirect()->to(base_url($this->getPanelPrefix() . '/proposal?tab=tab1'))
-                         ->with('success', "Proposal berhasil di-plotting ke Dosen Peninjau: {$peninjau['namaLengkap']}.");
+        $redirectUrl = base_url($this->getPanelPrefix() . '/proposal?tab=tab1' . ($selectedPkm !== '' ? '&pkm=' . urlencode($selectedPkm) : ''));
+
+        return redirect()->to($redirectUrl)
+                         ->with('success', "Slot Peninjau {$jenisTinjauan} berhasil di-plotting ke: {$peninjau['namaLengkap']}.");
     }
 
     public function bulkPlottingDosen()
     {
-        $ids        = (array) $this->request->getPost('proposal_ids');
-        $idPeninjau = (int) $this->request->getPost('idPeninjau');
+        $ids           = (array) $this->request->getPost('proposal_ids');
+        $idPeninjau    = (int) $this->request->getPost('idPeninjau');
+        $jenisTinjauan = trim((string) ($this->request->getPost('jenisTinjauan') ?? 'Administrasi'));
+        $selectedPkm   = strtoupper(trim((string) ($this->request->getPost('selectedPkm') ?? '')));
+
+        if (! in_array($jenisTinjauan, ['Administrasi', 'Substansi'], true)) {
+            return redirect()->back()->with('error', 'Pilih slot jenis tinjauan (Administrasi atau Substansi).');
+        }
 
         $peninjau = $this->userModel->findByUserId($idPeninjau);
         if (! $peninjau || $peninjau['role'] !== 'Dosen') {
             return redirect()->back()->with('error', 'Pilih Dosen Peninjau aktif terlebih dahulu.');
         }
 
-        $count = 0;
+        $otherJenis = $jenisTinjauan === 'Administrasi' ? 'Substansi' : 'Administrasi';
+        $count      = 0;
+        $skipped    = 0;
+
         foreach ($ids as $idProp) {
             $idProp   = (int) $idProp;
             $proposal = $this->proposalModel->find($idProp);
             if (! $proposal) {
                 continue;
             }
-            $existing = $this->peninjauanModel->findByProposalId($idProp);
+            $otherSlot = $this->peninjauanModel->findByProposalAndJenis($idProp, $otherJenis);
+            if ($otherSlot && (int) $otherSlot['idPeninjau'] === $idPeninjau) {
+                $skipped++;
+                continue;
+            }
+            $existing = $this->peninjauanModel->findByProposalAndJenis($idProp, $jenisTinjauan);
             if ($existing && $existing['statusPenugasan'] === 'Selesai') {
+                $skipped++;
                 continue;
             }
             if ($existing) {
-                $this->peninjauanModel->update((int) $existing['idPeninjauan'], ['idPeninjau' => $idPeninjau, 'tglPenugasan' => date('Y-m-d')]);
+                $this->peninjauanModel->update((int) $existing['idPeninjauan'], [
+                    'idPeninjau'   => $idPeninjau,
+                    'tglPenugasan' => date('Y-m-d'),
+                ]);
             } else {
                 $this->peninjauanModel->insert([
-                    'idProposal'        => $idProp,
-                    'idPeninjau'        => $idPeninjau,
-                    'statusSuratRevisi' => 'Belum Terbit',
-                    'statusPenugasan'   => 'Belum Ditinjau',
-                    'tglPenugasan'      => date('Y-m-d'),
+                    'idProposal'      => $idProp,
+                    'idPeninjau'      => $idPeninjau,
+                    'jenisTinjauan'   => $jenisTinjauan,
+                    'statusPenugasan' => 'Belum Ditinjau',
+                    'tglPenugasan'    => date('Y-m-d'),
                 ]);
             }
             if ($proposal['statusProposal'] === 'Diunggah') {
@@ -685,8 +721,13 @@ class AdminController extends BaseController
             $count++;
         }
 
-        return redirect()->to(base_url($this->getPanelPrefix() . '/proposal?tab=tab1'))
-                         ->with('success', "{$count} proposal berhasil di-plotting ke {$peninjau['namaLengkap']}.");
+        $redirectUrl = base_url($this->getPanelPrefix() . '/proposal?tab=tab1' . ($selectedPkm !== '' ? '&pkm=' . urlencode($selectedPkm) : ''));
+        $msg = "{$count} proposal berhasil di-plotting ({$jenisTinjauan}) ke {$peninjau['namaLengkap']}.";
+        if ($skipped > 0) {
+            $msg .= " ({$skipped} dilewati karena sudah selesai atau merangkap slot {$otherJenis}.)";
+        }
+
+        return redirect()->to($redirectUrl)->with('success', $msg);
     }
 
     public function updateStatusProposal()
@@ -712,21 +753,31 @@ class AdminController extends BaseController
     }
 
     /**
-     * Pratinjau / Cetak Surat Hasil Revisi (TTD Peninjau & Pembimbing) untuk Admin & Super Admin.
+     * Pratinjau / Cetak Surat Hasil Peninjauan Gabungan (2 TTD Dosen Peninjau) untuk Admin & Super Admin.
      */
-    public function lihatSuratRevisi(int $idPeninjauan)
+    public function lihatSuratRevisi(int $idProposal)
     {
-        $pen = $this->peninjauanModel->findDetailForReview($idPeninjauan);
-        if (! $pen || empty($pen['ttdPeninjau'])) {
-            return redirect()->back()->with('error', 'Surat Hasil Revisi belum tersedia atau belum ditandatangani Dosen Peninjau.');
+        $proposal = $this->proposalModel->findFullById($idProposal);
+        if (! $proposal) {
+            return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
+        }
+
+        $pair = $this->peninjauanModel->getPairByProposalId($idProposal);
+        $adm  = $pair['Administrasi'];
+        $sub  = $pair['Substansi'];
+
+        if (empty($adm['ttdPeninjau']) && empty($sub['ttdPeninjau'])) {
+            return redirect()->back()->with('error', 'Surat Hasil Peninjauan belum tersedia karena belum ada Dosen Peninjau yang menyelesaikan evaluasi.');
         }
 
         return view('pdf/surat_revisi', [
-            'title'       => 'Surat Hasil Revisi Proposal PKM — ' . ($pen['namaKelompok'] ?? ''),
-            'peninjauan'  => $pen,
-            'anggota'     => $this->userModel->getAnggotaByKelompok((int) $pen['idKelompok']),
-            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
-            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+            'title'       => 'Surat Hasil Peninjauan Proposal PKM — ' . ($proposal['namaKelompok'] ?? ''),
+            'proposal'    => $proposal,
+            'penAdm'      => $adm,
+            'penSub'      => $sub,
+            'anggota'     => $this->userModel->getAnggotaByKelompok((int) $proposal['idKelompok']),
+            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($adm['catatanAdministrasi'] ?? null),
+            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($sub['catatanSubstansi'] ?? null),
         ]);
     }
 
