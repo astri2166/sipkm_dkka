@@ -5,16 +5,17 @@
 $kel        = $ctx['kelompok'] ?? [];
 $bimbStats  = $ctx['bimbinganStats'] ?? ['total' => 0, 'Disetujui' => 0, 'Menunggu Review' => 0, 'Perlu Perbaikan' => 0];
 $prop       = $ctx['proposal'] ?? null;
-$pen        = $ctx['peninjauan'] ?? null;
+$penAdm     = $ctx['penAdm'] ?? null;
+$penSub     = $ctx['penSub'] ?? null;
 $statusProp = $prop['statusProposal'] ?? 'Belum Diajukan';
-$statusSR   = $pen['statusSuratRevisi'] ?? 'Belum Terbit';
+$statusSR   = $prop['statusPengajuanTtd'] ?? 'Belum Diajukan';
 
 $step1Bimb  = ((int) ($bimbStats['total'] ?? 0)) > 0;
-$step2TtdP  = ! empty($pen['ttdPembimbing']);
+$step2TtdP  = ! empty($prop['ttdPembimbing']);
 $step2Rej   = $statusSR === 'Ditolak Pembimbing';
 
 $step3Prop  = ! empty($prop);
-$step4TtdR  = ! empty($pen['ttdPeninjau']);
+$step4TtdR  = ! empty($ctx['bothReviewDone']);
 $step5Final = in_array($statusProp, ['Layak', 'Tidak Layak'], true);
 
 $jalur1Done = ($step1Bimb ? 1 : 0) + ($step2TtdP ? 1 : 0);
@@ -142,17 +143,17 @@ $propBadgeClass = match ($statusProp) {
             <p class="text-[11px] text-slate-600 mt-1.5">
               Pembimbing: <strong class="text-[#112250]"><?= esc($kel['namaPembimbing'] ?? '-') ?></strong>
             </p>
-            <?php if (! empty($pen['tglTtdPembimbing'])): ?>
-              <p class="text-[11px] text-emerald-700 font-bold mt-1">✓ Disahkan pada <?= esc($pen['tglTtdPembimbing']) ?></p>
-            <?php elseif (! empty($pen['catatanPenolakanPembimbing'])): ?>
+            <?php if (! empty($prop['tglTtdPembimbing'])): ?>
+              <p class="text-[11px] text-emerald-700 font-bold mt-1">✓ Disahkan pada <?= esc($prop['tglTtdPembimbing']) ?></p>
+            <?php elseif (! empty($prop['catatanPenolakanPembimbing'])): ?>
               <p class="text-[11px] text-rose-700 font-semibold mt-1.5 p-2 rounded-lg bg-white border border-rose-200">
-                Catatan penolakan: <?= esc($pen['catatanPenolakanPembimbing']) ?>
+                Catatan penolakan: <?= esc($prop['catatanPenolakanPembimbing']) ?>
               </p>
             <?php else: ?>
-              <p class="text-[11px] text-slate-500 mt-1">Diajukan setelah Surat Revisi dari Dosen Peninjau diterbitkan.</p>
+              <p class="text-[11px] text-slate-500 mt-1">Ajukan Surat Pengajuan TTD Pembimbing &amp; lampiran Drive di menu Catatan Bimbingan Tab 2.</p>
             <?php endif; ?>
             <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex justify-end">
-              <a href="<?= base_url('mahasiswa/bimbingan') ?>" class="text-[11px] font-extrabold text-[#3C507D] hover:text-[#112250] hover:underline whitespace-nowrap">
+              <a href="<?= base_url('mahasiswa/bimbingan?tab=pra_final') ?>" class="text-[11px] font-extrabold text-[#3C507D] hover:text-[#112250] hover:underline whitespace-nowrap">
                 Kelola Pengajuan TTD &rarr;
               </a>
             </div>
@@ -199,7 +200,7 @@ $propBadgeClass = match ($statusProp) {
               <?= $prop ? esc($prop['jenisPKM']) . ' · Diunggah ' . esc($prop['tglUnggah']) : 'Belum mengunggah Proposal Awal PKM.' ?>
             </p>
             <p class="text-[11px] text-slate-600 mt-0.5">
-              Dosen Peninjau: <strong class="text-[#112250]"><?= esc($pen['namaPeninjau'] ?? 'Menunggu plotting Admin DKKA') ?></strong>
+              Peninjau Adm: <strong class="text-[#112250]"><?= esc($penAdm['namaPeninjau'] ?? 'Menunggu plotting') ?></strong> · Subst: <strong class="text-[#112250]"><?= esc($penSub['namaPeninjau'] ?? 'Menunggu plotting') ?></strong>
             </p>
             <div class="mt-2.5 pt-2 border-t border-slate-200/60 flex justify-end">
               <a href="<?= base_url('mahasiswa/proposal') ?>" class="text-[11px] font-extrabold text-[#3C507D] hover:text-[#112250] hover:underline whitespace-nowrap">
@@ -216,13 +217,13 @@ $propBadgeClass = match ($statusProp) {
           </span>
           <div class="p-4 rounded-2xl border <?= $step4TtdR ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FAF8F5] border-slate-200/90' ?>">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-extrabold text-[#112250]">Penilaian Administrasi, Substansi &amp; TTD Peninjau</p>
+              <p class="text-xs font-extrabold text-[#112250]">Penilaian Administrasi, Substansi &amp; 2 TTD Peninjau</p>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap <?= $step4TtdR ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200/80 text-slate-600' ?>">
-                <?= $step4TtdR ? 'Selesai & Ber-TTD' : 'Menunggu' ?>
+                <?= $step4TtdR ? 'Keduanya Selesai ✓' : 'Menunggu' ?>
               </span>
             </div>
             <p class="text-[11px] text-slate-600 mt-1.5">
-              <?= $step4TtdR ? 'Selesai ditinjau & surat revisi ber-TTD terbit pada ' . esc($pen['tglSelesaiTinjau']) : 'Sedang menunggu evaluasi dan tanda tangan digital Dosen Peninjau.' ?>
+              <?= $step4TtdR ? 'Kedua Dosen Peninjau (Administrasi & Substansi) telah selesai menilai & membubuhkan TTD.' : 'Menunggu peninjauan & TTD dari Dosen Peninjau Administrasi dan Substansi.' ?>
             </p>
           </div>
         </div>
