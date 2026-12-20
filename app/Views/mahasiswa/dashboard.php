@@ -4,10 +4,12 @@
 <?php
 $kel        = $ctx['kelompok'];
 $prop       = $ctx['proposal'];
-$pen        = $ctx['peninjauan'];
+$penAdm     = $ctx['penAdm'] ?? null;
+$penSub     = $ctx['penSub'] ?? null;
 $bimbStats  = $ctx['bimbinganStats'];
 $isKetua    = $ctx['isKetua'];
 $statusProp = $prop['statusProposal'] ?? 'Belum Diajukan';
+$statusTtd  = $prop['statusPengajuanTtd'] ?? 'Belum Diajukan';
 ?>
 
 <!-- BANNER PENGUMUMAN KELAYAKAN FINAL -->
@@ -39,9 +41,9 @@ $statusProp = $prop['statusProposal'] ?? 'Belum Diajukan';
     <p class="text-[11px] text-slate-500 mt-1"><?= esc($prop['jenisPKM'] ?? 'Belum dipilih') ?></p>
   </div>
   <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-    <p class="text-[11px] font-bold uppercase text-slate-400">Status Surat & TTD</p>
-    <p class="text-base font-extrabold text-[#112250] mt-2"><?= esc($pen['statusSuratRevisi'] ?? 'Belum Terbit') ?></p>
-    <p class="text-[11px] text-slate-500 mt-1"><?= ! empty($pen['ttdPembimbing']) ? 'Ber-TTD Lengkap' : 'Menunggu Pengesahan' ?></p>
+    <p class="text-[11px] font-bold uppercase text-slate-400">Pengajuan TTD Pemb.</p>
+    <p class="text-base font-extrabold text-[#112250] mt-2"><?= esc($statusTtd) ?></p>
+    <p class="text-[11px] text-slate-500 mt-1"><?= ! empty($prop['ttdPembimbing']) ? 'Ber-TTD Pembimbing' : 'Menunggu Pengesahan' ?></p>
   </div>
 </div>
 
@@ -72,12 +74,12 @@ $statusProp = $prop['statusProposal'] ?? 'Belum Diajukan';
     <div class="p-3 rounded-xl bg-[#FAF8F5] border border-slate-200">
       <p class="text-[11px] font-bold text-slate-400">Jalur 1 · Bimbingan & Pembimbing</p>
       <p class="font-extrabold text-[#112250] mt-0.5"><?= (int) $bimbStats['Disetujui'] ?>/<?= (int) $bimbStats['total'] ?> Sesi Disetujui</p>
-      <p class="text-[11px] text-slate-500 mt-0.5">TTD Pembimbing: <?= ! empty($pen['ttdPembimbing']) ? 'Sah' : 'Belum TTD' ?></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">TTD Pembimbing: <?= ! empty($prop['ttdPembimbing']) ? 'Sah' : 'Belum TTD' ?></p>
     </div>
     <div class="p-3 rounded-xl bg-[#FAF8F5] border border-slate-200">
       <p class="text-[11px] font-bold text-slate-400">Jalur 2 · Peninjauan & Kelayakan DKKA</p>
       <p class="font-extrabold text-[#112250] mt-0.5"><?= esc($statusProp) ?></p>
-      <p class="text-[11px] text-slate-500 mt-0.5">Peninjau: <?= esc($pen['namaPeninjau'] ?? 'Belum Di-plotting') ?></p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Adm: <?= esc($penAdm['namaPeninjau'] ?? 'Belum') ?> · Subst: <?= esc($penSub['namaPeninjau'] ?? 'Belum') ?></p>
     </div>
   </div>
   <a href="<?= base_url('mahasiswa/tracking') ?>" class="block text-center py-2.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">Buka Pelacakan 2 Jalur</a>
