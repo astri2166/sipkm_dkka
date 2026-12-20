@@ -94,7 +94,7 @@ class SuperAdminController extends BaseController
     public function tambahAdmin()
     {
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
-        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
 
@@ -141,7 +141,7 @@ class SuperAdminController extends BaseController
         }
 
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
-        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
 
