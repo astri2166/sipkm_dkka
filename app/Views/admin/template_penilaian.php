@@ -3,16 +3,19 @@
 <?= $this->section('content') ?>
 <?php if ($selectedTab !== 'substansi'): ?>
 <!-- PANEL 1: TEMPLATE ADMINISTRASI (TANPA VALIDASI BOBOT 100%) -->
-<form action="<?= base_url($panelPrefix . '/template/simpan-administrasi') ?>" method="post" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+<form id="formAdminTpl" action="<?= base_url($panelPrefix . '/template/simpan-administrasi') ?>" method="post" onsubmit="return validateAdminTpl()" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
   <?= csrf_field() ?>
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
     <div>
       <h2 class="text-base font-extrabold text-[#112250]">Formulir Evaluasi Administrasi PKM (Universitas Budi Luhur)</h2>
       <p class="text-xs text-slate-500 mt-0.5">Tidak menggunakan bobot persentase; seluruh teks aspek tidak boleh kosong.</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2.5">
       <label class="text-xs font-bold text-slate-600">Tahun Berlaku</label>
       <input type="tel" maxlength="4" name="tahunBerlaku" value="<?= esc($adminRecord['tahunBerlaku'] ?? date('Y')) ?>" class="w-20 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-center">
+      <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] shadow-xs whitespace-nowrap">
+        Simpan Template Administrasi
+      </button>
     </div>
   </div>
 
@@ -121,6 +124,21 @@ $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan'
     if (container.children.length <= 1) return alert('Minimal 1 aspek wajib tersedia.');
     btn.closest('.admin-aspek-row').remove();
     container.querySelectorAll('.row-num').forEach((el, i) => { el.textContent = i + 1; });
+  }
+  function validateAdminTpl() {
+    const inputs = document.querySelectorAll('#adminAspekRows input[name="aspek[]"]');
+    if (!inputs.length) {
+      alert('Minimal harus terdapat 1 aspek Administrasi.');
+      return false;
+    }
+    for (let i = 0; i < inputs.length; i++) {
+      if (!inputs[i].value.trim()) {
+        alert('Aspek Administrasi #' + (i + 1) + ' tidak boleh kosong.');
+        inputs[i].focus();
+        return false;
+      }
+    }
+    return true;
   }
 
   function addSubstansiRow() {
