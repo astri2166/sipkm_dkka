@@ -207,11 +207,15 @@ $routes->group('mahasiswa', ['filter' => 'role:Ketua,Member'], static function (
     $routes->post('kelompok/buat', 'MahasiswaController::buatKelompok');
     $routes->post('kelompok/tambah-anggota', 'MahasiswaController::tambahAnggota');
 
-    // Catatan Bimbingan (Logbook + Tab 2 Pengajuan Draft Pra-Final ke Pembimbing)
+    // Catatan Bimbingan (Logbook + Tab 2 Pengajuan TTD Pembimbing & Lampiran Drive)
     $routes->get('bimbingan', 'MahasiswaController::bimbingan');
     $routes->post('bimbingan/tambah', 'MahasiswaController::tambahLogbookBimbingan');
     $routes->post('bimbingan/perbaikan/(:num)', 'MahasiswaController::kirimPerbaikanBimbingan/$1');
     $routes->post('bimbingan/ajukan-pra-final', 'MahasiswaController::ajukanDraftPraFinal');
+    $routes->post('bimbingan/ajukan-ttd', 'MahasiswaController::ajukanSuratTtdPembimbing');
+    $routes->post('bimbingan/tarik-ttd', 'MahasiswaController::tarikSuratTtdPembimbing');
+    $routes->post('bimbingan/simpan-lampiran-drive', 'MahasiswaController::simpanLampiranDrivePembimbing');
+    $routes->get('bimbingan/cetak-surat-ttd', 'MahasiswaController::cetakSuratPengajuanTtd');
 
     // Proposal Awal
     $routes->get('proposal', 'MahasiswaController::proposal');
