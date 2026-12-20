@@ -110,7 +110,7 @@ abstract class BaseController extends Controller
     protected function createDosenOrPembimbing(UserModel $userModel, string $targetRole): array
     {
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
-        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
         $kuota       = $targetRole === 'Pembimbing'
@@ -169,7 +169,7 @@ abstract class BaseController extends Controller
         }
 
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
-        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
         $kuota       = $targetRole === 'Pembimbing'
