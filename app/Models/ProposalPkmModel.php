@@ -21,6 +21,12 @@ class ProposalPkmModel extends Model
         'statusProposal',
         'tglUnggah',
         'tglUnggahRevisi',
+        'rincianRevisiKetua',
+        'tautanDriveLampiran',
+        'statusPengajuanTtd',
+        'catatanPenolakanPembimbing',
+        'ttdPembimbing',
+        'tglTtdPembimbing',
     ];
 
     protected bool $allowEmptyInserts = false;
@@ -28,14 +34,19 @@ class ProposalPkmModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'idKelompok'        => 'required|is_natural_no_zero|is_unique[proposal_pkm.idKelompok,idProposal,{idProposal}]',
-        'judulProposal'     => 'required|max_length[150]',
-        'jenisPKM'          => 'required|max_length[20]',
-        'tautanGoogleDocs'  => 'required|valid_url|max_length[150]',
-        'tautanRevisiFinal' => 'permit_empty|valid_url|max_length[150]',
-        'statusProposal'    => 'required|in_list[Diunggah,Sedang Ditinjau,Revisi,Revisi Final Terkirim,Layak,Tidak Layak]',
-        'tglUnggah'         => 'required|valid_date[Y-m-d]',
-        'tglUnggahRevisi'   => 'permit_empty|valid_date[Y-m-d]',
+        'idKelompok'                 => 'required|is_natural_no_zero|is_unique[proposal_pkm.idKelompok,idProposal,{idProposal}]',
+        'judulProposal'              => 'required|max_length[150]',
+        'jenisPKM'                   => 'required|max_length[20]',
+        'tautanGoogleDocs'           => 'required|valid_url|max_length[150]',
+        'tautanRevisiFinal'          => 'permit_empty|valid_url|max_length[150]',
+        'statusProposal'             => 'required|in_list[Diunggah,Sedang Ditinjau,Revisi,Revisi Final Terkirim,Layak,Tidak Layak]',
+        'tglUnggah'                  => 'required|valid_date[Y-m-d]',
+        'tglUnggahRevisi'            => 'permit_empty|valid_date[Y-m-d]',
+        'rincianRevisiKetua'         => 'permit_empty',
+        'tautanDriveLampiran'        => 'permit_empty|valid_url|max_length[255]',
+        'statusPengajuanTtd'         => 'permit_empty|in_list[Belum Diajukan,Diajukan ke Pembimbing,Ditolak Pembimbing,Disetujui & Ber-TTD]',
+        'catatanPenolakanPembimbing' => 'permit_empty',
+        'tglTtdPembimbing'           => 'permit_empty|valid_date[Y-m-d]',
     ];
 
     public const JENIS_PKM_LIST = [
@@ -49,7 +60,7 @@ class ProposalPkmModel extends Model
     }
 
     /**
-     * Base query lengkap (Kelompok, Ketua, Pembimbing, Peninjauan, Peninjau, jumlah Anggota & Prodi).
+     * Base query lengkap (Kelompok, Ketua, Pembimbing, Peninjauan Administrasi & Substansi, jumlah Anggota).
      */
     private function baseProposalBuilder()
     {
@@ -63,26 +74,64 @@ class ProposalPkmModel extends Model
                               ketua.programStudi AS prodiKetua,
                               pembimbing.namaLengkap AS namaPembimbing,
                               pembimbing.nip AS nipPembimbing,
-                              peninjauan_proposal.idPeninjauan,
-                              peninjauan_proposal.idPeninjau,
-                              peninjauan_proposal.catatanAdministrasi,
-                              peninjauan_proposal.catatanSubstansi,
-                              peninjauan_proposal.statusSuratRevisi,
-                              peninjauan_proposal.catatanPenolakanPembimbing,
-                              peninjauan_proposal.ttdPeninjau,
-                              peninjauan_proposal.ttdPembimbing,
-                              peninjauan_proposal.tglTtdPembimbing,
-                              peninjauan_proposal.statusPenugasan,
-                              peninjauan_proposal.tglPenugasan,
-                              peninjauan_proposal.tglSelesaiTinjau,
-                              peninjau.namaLengkap AS namaPeninjau,
-                              peninjau.nip AS nipPeninjau,
+                              pen_adm.idPeninjauan AS idPeninjauanAdm,
+                              pen_adm.idPeninjau AS idPeninjauAdm,
+                              pen_adm.catatanAdministrasi,
+                              pen_adm.ttdPeninjau AS ttdPeninjauAdm,
+                              pen_adm.statusPenugasan AS statusPenugasanAdm,
+                              pen_adm.tglPenugasan AS tglPenugasanAdm,
+                              pen_adm.tglSelesaiTinjau AS tglSelesaiTinjauAdm,
+                              peninjau_adm.namaLengkap AS namaPeninjauAdm,
+                              peninjau_adm.nip AS nipPeninjauAdm,
+                              pen_sub.idPeninjauan AS idPeninjauanSub,
+                              pen_sub.idPeninjau AS idPeninjauSub,
+                              pen_sub.catatanSubstansi,
+                              pen_sub.ttdPeninjau AS ttdPeninjauSub,
+                              pen_sub.statusPenugasan AS statusPenugasanSub,
+                              pen_sub.tglPenugasan AS tglPenugasanSub,
+                              pen_sub.tglSelesaiTinjau AS tglSelesaiTinjauSub,
+                              peninjau_sub.namaLengkap AS namaPeninjauSub,
+                              peninjau_sub.nip AS nipPeninjauSub,
                               (SELECT COUNT(*) FROM user u WHERE u.idKelompok = proposal_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota")
                     ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
                     ->join('user AS ketua', "ketua.idKelompok = proposal_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
                     ->join('user AS pembimbing', 'pembimbing.idUser = kelompok_pkm.idPembimbing', 'left')
-                    ->join('peninjauan_proposal', 'peninjauan_proposal.idProposal = proposal_pkm.idProposal', 'left')
-                    ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left');
+                    ->join('peninjauan_proposal AS pen_adm', "pen_adm.idProposal = proposal_pkm.idProposal AND pen_adm.jenisTinjauan = 'Administrasi'", 'left')
+                    ->join('user AS peninjau_adm', 'peninjau_adm.idUser = pen_adm.idPeninjau', 'left')
+                    ->join('peninjauan_proposal AS pen_sub', "pen_sub.idProposal = proposal_pkm.idProposal AND pen_sub.jenisTinjauan = 'Substansi'", 'left')
+                    ->join('user AS peninjau_sub', 'peninjau_sub.idUser = pen_sub.idPeninjau', 'left');
+    }
+
+    /**
+     * Ambil 1 proposal lengkap dengan relasi Administrasi, Substansi, Kelompok, dan Pembimbing.
+     */
+    public function findFullById(int $idProposal): ?array
+    {
+        return $this->baseProposalBuilder()
+                    ->where('proposal_pkm.idProposal', $idProposal)
+                    ->first();
+    }
+
+    /**
+     * Daftar pengajuan TTD Surat Pengajuan Pembimbing untuk seorang Dosen Pembimbing (1 baris per proposal).
+     */
+    public function getPengesahanByPembimbing(int $idPembimbing, ?string $jenisPKM = null): array
+    {
+        $builder = $this->baseProposalBuilder()
+                        ->where('kelompok_pkm.idPembimbing', $idPembimbing);
+
+        if ($jenisPKM !== null && $jenisPKM !== '') {
+            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
+        }
+
+        return $builder->orderBy("CASE
+                                    WHEN proposal_pkm.statusPengajuanTtd = 'Diajukan ke Pembimbing' THEN 0
+                                    WHEN proposal_pkm.statusPengajuanTtd = 'Ditolak Pembimbing' THEN 1
+                                    WHEN proposal_pkm.statusPengajuanTtd = 'Belum Diajukan' THEN 2
+                                    ELSE 3
+                                  END", 'ASC', false)
+                       ->orderBy('proposal_pkm.idProposal', 'DESC')
+                       ->findAll();
     }
 
     /**
