@@ -86,8 +86,9 @@
         <input type="tel" inputmode="numeric" maxlength="6" id="dsnNip" name="nip" required oninput="this.value=this.value.replace(/\D/g,'')" placeholder="200103" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap & Gelar</label>
-        <input type="text" id="dsnNama" name="namaLengkap" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
+        <input type="text" id="dsnNama" name="namaLengkap" required maxlength="60" onblur="formatTitleCaseInput(this)" placeholder="Contoh: Dr. Budi Santoso, M.Kom." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        <p class="mt-1 text-[11px] text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
