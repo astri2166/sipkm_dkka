@@ -104,7 +104,9 @@ $lang = SipkmHelper::getLang();
           <label for="regNama" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5"><?= esc(SipkmHelper::t('reg_name_label', $lang)) ?></label>
           <input type="text" id="regNama" name="namaLengkap" value="<?= esc(old('namaLengkap')) ?>" required minlength="3" maxlength="60"
                  placeholder="<?= esc(SipkmHelper::t('reg_name_placeholder', $lang)) ?>"
+                 onblur="formatTitleCaseInput(this)"
                  class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+          <p class="mt-1 text-[11px] font-medium text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
         </div>
 
         <div>
