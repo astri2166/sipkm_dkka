@@ -114,7 +114,7 @@ class AuthController extends BaseController
     public function prosesRegister()
     {
         $nim         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nim')));
-        $namaLengkap = trim((string) $this->request->getPost('namaLengkap'));
+        $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
         $password    = (string) $this->request->getPost('password');
 
