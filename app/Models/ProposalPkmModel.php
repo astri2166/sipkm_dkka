@@ -90,14 +90,13 @@ class ProposalPkmModel extends Model
      */
     public function getTab1ProposalAwal(?string $jenisPKM = null): array
     {
-        $builder = $this->baseProposalBuilder()
-                        ->whereIn('proposal_pkm.statusProposal', ['Diunggah', 'Sedang Ditinjau', 'Revisi']);
+        $builder = $this->baseProposalBuilder();
 
         if ($jenisPKM !== null && $jenisPKM !== '') {
             $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
         }
 
-        return $builder->orderBy("CASE WHEN proposal_pkm.statusProposal = 'Diunggah' THEN 0 WHEN proposal_pkm.statusProposal = 'Sedang Ditinjau' THEN 1 ELSE 2 END", 'ASC', false)
+        return $builder->orderBy("CASE WHEN proposal_pkm.statusProposal = 'Diunggah' THEN 0 WHEN proposal_pkm.statusProposal = 'Sedang Ditinjau' THEN 1 WHEN proposal_pkm.statusProposal = 'Revisi' THEN 2 ELSE 3 END", 'ASC', false)
                        ->orderBy('proposal_pkm.idProposal', 'DESC')
                        ->findAll();
     }
