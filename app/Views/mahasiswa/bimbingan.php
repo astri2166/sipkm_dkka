@@ -2,12 +2,14 @@
 
 <?= $this->section('content') ?>
 <?php
-$isKetua          = $ctx['isKetua'];
-$bimbinganList    = $ctx['bimbingan'];
-$pen              = $ctx['peninjauan'];
-$prop             = $ctx['proposal'];
-$hasTtdPeninjau   = $pen && ! empty($pen['ttdPeninjau']) && $pen['statusSuratRevisi'] !== 'Belum Terbit';
-$hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratRevisi'] === 'Disetujui & Ber-TTD';
+$isKetua            = $ctx['isKetua'];
+$bimbinganList      = $ctx['bimbingan'];
+$kel                = $ctx['kelompok'];
+$anggotaList        = $ctx['anggota'];
+$prop               = $ctx['proposal'];
+$statusPengajuanTtd = (string) ($prop['statusPengajuanTtd'] ?? 'Belum Diajukan');
+$hasTtdPembimbing   = $prop && ! empty($prop['ttdPembimbing']) && $statusPengajuanTtd === 'Disetujui & Ber-TTD';
+$isWaitingPembimbing = $statusPengajuanTtd === 'Diajukan ke Pembimbing';
 ?>
 
 <?php if ($activeTab !== 'pra_final'): ?>
@@ -202,60 +204,208 @@ $hasTtdPembimbing = $pen && ! empty($pen['ttdPembimbing']) && $pen['statusSuratR
   </div>
 
 <?php else: ?>
-  <!-- TAB 2: PENGAJUAN DRAFT PRA-FINAL KE PEMBIMBING (TTD SURAT REVISI) -->
-  <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-    <h2 class="text-base font-extrabold text-[#112250]">Pengajuan Draft Pra-Final untuk Pengesahan TTD Pembimbing</h2>
-
-    <?php if (! $hasTtdPeninjau): ?>
-      <div class="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-200 text-xs text-slate-600 space-y-1">
-        <p class="font-bold text-[#112250]">Menunggu Surat Hasil Revisi dari Dosen Peninjau</p>
-        <p>Pengajuan pengesahan TTD ke Dosen Pembimbing baru aktif setelah proposal Anda ditinjau dan ditandatangani oleh Dosen Peninjau DKKA.</p>
-      </div>
-    <?php elseif ($hasTtdPembimbing): ?>
-      <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-2">
-        <p class="font-extrabold text-sm text-emerald-800">Surat Revisi Sudah Disetujui & Ber-TTD Pembimbing</p>
-        <p>Dosen Pembimbing telah mengesahkan Surat Revisi pada tanggal <?= esc($pen['tglTtdPembimbing']) ?>. Lanjutkan unduh PDF & unggah Folder Drive Final pada menu Surat & Revisi Final.</p>
-        <a href="<?= base_url('mahasiswa/revisi') ?>" class="inline-block mt-1 px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Ke Menu Surat & Revisi Final &rarr;</a>
-      </div>
-    <?php else: ?>
-      <?php if ($pen['statusSuratRevisi'] === 'Ditolak Pembimbing'): ?>
-        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
-          <p class="font-extrabold text-rose-800">Pengajuan TTD Ditolak Pembimbing — Harap Perbaiki Draft Pra-Final</p>
-          <p>Alasan Pembimbing: <strong><?= esc($pen['catatanPenolakanPembimbing']) ?></strong></p>
-        </div>
-      <?php endif; ?>
-
-      <div class="p-4 rounded-2xl bg-[#FAF8F5] border border-slate-200 text-xs">
-        Status Saat Ini: <strong class="text-[#112250]"><?= esc($pen['statusSuratRevisi']) ?></strong>
-      </div>
-
-      <?php if ($isKetua): ?>
-        <form action="<?= base_url('mahasiswa/bimbingan/ajukan-pra-final') ?>" method="post" class="space-y-4">
-          <?= csrf_field() ?>
+  <!-- TAB 2: PENGAJUAN TTD PEMBIMBING (KARTU 1: SURAT PENGAJUAN TTD + KARTU 2: TAUTAN DRIVE LAMPIRAN) -->
+  <?php if (! $prop): ?>
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-8 text-center space-y-2 shadow-xs">
+      <h2 class="text-base font-extrabold text-[#112250]">Proposal Awal Belum Diunggah</h2>
+      <p class="text-xs text-slate-500 max-w-lg mx-auto">Unggah Proposal Awal terlebih dahulu pada menu <strong>Proposal Awal</strong> agar Surat Pengajuan TTD Pembimbing otomatis terisi dengan data tim dan judul proposal Anda.</p>
+    </div>
+  <?php else: ?>
+    <div class="space-y-6">
+      <!-- KARTU 1: SURAT PENGAJUAN TTD PEMBIMBING (FORMAT BAKU OTOMATIS SISTEM, 1 TTD PEMBIMBING) -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tautan Google Drive Draft Pra-Final (Sudah Direvisi sesuai Surat Peninjau)</label>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-extrabold">Kartu 1 · Format Baku Otomatis Sistem</span>
+            <h2 class="text-base font-extrabold text-[#112250] mt-1">Surat Pengajuan TTD Dosen Pembimbing</h2>
+            <p class="text-xs text-slate-500">Identitas kelompok, judul, dosen pembimbing, dan susunan tim ditarik otomatis dari database.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <?php
+            $stTtdBadge = match ($statusPengajuanTtd) {
+              'Disetujui & Ber-TTD'    => 'bg-emerald-100 text-emerald-700',
+              'Diajukan ke Pembimbing' => 'bg-sky-100 text-sky-800',
+              'Ditolak Pembimbing'     => 'bg-rose-100 text-rose-700',
+              default                  => 'bg-slate-100 text-slate-600',
+            };
+            ?>
+            <span class="px-3 py-1.5 rounded-full text-xs font-extrabold <?= $stTtdBadge ?>">
+              <?= esc($statusPengajuanTtd) ?>
+            </span>
+            <a href="<?= base_url('mahasiswa/bimbingan/cetak-surat-ttd') ?>" target="_blank"
+               class="px-4 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] transition whitespace-nowrap">
+              Pratinjau / Unduh PDF
+            </a>
+          </div>
+        </div>
+
+        <?php if ($statusPengajuanTtd === 'Ditolak Pembimbing' && ! empty($prop['catatanPenolakanPembimbing'])): ?>
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+            <p class="font-extrabold text-rose-800">Pengajuan TTD Ditolak Pembimbing — Harap Perbaiki Rincian / Bukti Revisi</p>
+            <p>Catatan Pembimbing: <strong><?= esc($prop['catatanPenolakanPembimbing']) ?></strong></p>
+          </div>
+        <?php endif; ?>
+
+        <!-- PRATINJAU SURAT BAKU INTERAKTIF -->
+        <form id="formAjukanTtdPembimbing" action="<?= base_url('mahasiswa/bimbingan/ajukan-ttd') ?>" method="post" class="space-y-5">
+          <?= csrf_field() ?>
+          <div class="rounded-2xl border border-slate-300 bg-[#FAF8F5]/50 p-5 sm:p-7 space-y-5 text-xs">
+            <!-- KOP MINI -->
+            <div class="flex items-center gap-4 pb-3 border-b-2 border-[#112250]">
+              <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="Logo UBL" class="w-12 h-12 object-contain shrink-0">
+              <div class="flex-1 text-center">
+                <p class="font-bold uppercase text-[11px] text-slate-600">Universitas Budi Luhur</p>
+                <p class="font-extrabold uppercase text-sm text-[#112250]">Surat Pengajuan Tanda Tangan Dosen Pembimbing PKM</p>
+                <p class="text-[11px] text-slate-500">Tahun Periode <?= esc($kel['tahunPeriode'] ?? date('Y')) ?></p>
+              </div>
+            </div>
+
+            <!-- IDENTITAS OTOMATIS -->
+            <div class="grid sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl border border-slate-200">
+              <div><span class="text-slate-400 font-bold block text-[10px] uppercase">Kelompok &amp; Skema</span><strong class="text-[#112250]"><?= esc($kel['namaKelompok'] ?? '-') ?> · <?= esc($prop['jenisPKM']) ?></strong></div>
+              <div><span class="text-slate-400 font-bold block text-[10px] uppercase">Dosen Pembimbing</span><strong class="text-[#112250]"><?= esc($kel['namaPembimbing'] ?? '-') ?></strong> <span class="text-slate-500">(NIP <?= esc($kel['nipPembimbing'] ?? '-') ?>)</span></div>
+              <div class="sm:col-span-2"><span class="text-slate-400 font-bold block text-[10px] uppercase">Judul Proposal</span><strong class="text-[#112250]"><?= esc($prop['judulProposal']) ?></strong></div>
+            </div>
+
+            <!-- TABEL SUSUNAN TIM -->
+            <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                    <th class="py-2 px-3">No</th>
+                    <th class="py-2 px-3">Nama Lengkap</th>
+                    <th class="py-2 px-3">NIM</th>
+                    <th class="py-2 px-3">Program Studi</th>
+                    <th class="py-2 px-3">Peran</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <?php foreach ($anggotaList as $idx => $m): ?>
+                    <tr>
+                      <td class="py-2 px-3"><?= $idx + 1 ?></td>
+                      <td class="py-2 px-3 font-bold text-[#112250]"><?= esc($m['namaLengkap']) ?></td>
+                      <td class="py-2 px-3 font-mono text-slate-600"><?= esc($m['nim']) ?></td>
+                      <td class="py-2 px-3 text-slate-600"><?= esc($m['programStudi']) ?></td>
+                      <td class="py-2 px-3 font-bold"><?= $m['role'] === 'Ketua' ? 'Ketua' : 'Anggota' ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- KOLOM TEKS INTERAKTIF RINCIAN PERBAIKAN KETUA -->
+            <div class="space-y-1.5">
+              <label for="rincianRevisiKetua" class="block text-xs font-extrabold uppercase tracking-wider text-[#112250]">
+                Rincian Perbaikan / Revisi yang Telah Dilakukan Tim
+              </label>
+              <textarea id="rincianRevisiKetua" name="rincianRevisiKetua" rows="5" required
+                        <?= (! $isKetua || $isWaitingPembimbing || $hasTtdPembimbing) ? 'readonly' : '' ?>
+                        placeholder="Tuliskan poin-poin perbaikan Administrasi & Substansi yang telah dilakukan tim sesuai masukan Dosen Peninjau..."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 outline-none focus:ring-2 focus:ring-[#112250] <?= (! $isKetua || $isWaitingPembimbing || $hasTtdPembimbing) ? 'bg-slate-100 cursor-not-allowed' : 'bg-white' ?>"><?= esc(old('rincianRevisiKetua', $prop['rincianRevisiKetua'] ?? '')) ?></textarea>
+            </div>
+
+            <!-- 1 BLOK TTD SAJA: DOSEN PEMBIMBING (TANPA BLOK PERNYATAAN & TANPA TTD MAHASISWA) -->
+            <div class="flex justify-end pt-3 border-t border-slate-200">
+              <div class="w-64 text-center space-y-1.5">
+                <p class="text-[11px] text-slate-500">Jakarta, <?= esc($prop['tglTtdPembimbing'] ?? date('Y-m-d')) ?></p>
+                <p class="font-extrabold text-[#112250]">Dosen Pembimbing PKM</p>
+                <div class="h-20 flex items-center justify-center">
+                  <?php if ($hasTtdPembimbing): ?>
+                    <img src="<?= base_url($prop['ttdPembimbing']) ?>" alt="TTD Pembimbing" class="max-h-16 object-contain">
+                  <?php else: ?>
+                    <span class="px-3 py-1 rounded-lg border border-dashed border-amber-400 bg-amber-50 text-amber-700 text-[11px] font-bold">Menunggu TTD Pembimbing</span>
+                  <?php endif; ?>
+                </div>
+                <p class="font-bold text-[#112250] underline"><?= esc($kel['namaPembimbing'] ?? '-') ?></p>
+                <p class="text-[10px] text-slate-500">NIP <?= esc($kel['nipPembimbing'] ?? '-') ?></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- AKSI TEPAT DI BAWAH SURAT -->
+          <?php if ($hasTtdPembimbing): ?>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs text-emerald-900">
+                <p class="font-extrabold text-emerald-800">✓ Surat Pengajuan TTD Telah Disetujui &amp; Ber-TTD Dosen Pembimbing</p>
+                <p class="text-[11px] mt-0.5">Disahkan pada <?= esc($prop['tglTtdPembimbing']) ?>. Unduh PDF surat ini dan sertakan di Folder Revisi Final DKKA.</p>
+              </div>
+              <a href="<?= base_url('mahasiswa/bimbingan/cetak-surat-ttd') ?>" target="_blank"
+                 class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700 whitespace-nowrap shrink-0">
+                Unduh PDF Ber-TTD &rarr;
+              </a>
+            </div>
+          <?php elseif ($isWaitingPembimbing): ?>
+            <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/80 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs sm:text-sm font-extrabold text-[#112250]">Surat Pengajuan TTD Sedang Menunggu TTD Dosen Pembimbing</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">Dosen Pembimbing kini dapat langsung mempratinjau surat ini dan membubuhkan tanda tangan digital.</p>
+              </div>
+              <?php if ($isKetua): ?>
+                <button type="submit" form="formTarikTtdPembimbing"
+                        class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-[#112250] hover:border-[#112250] transition whitespace-nowrap shrink-0 shadow-xs">
+                  Tarik &amp; Edit Ulang
+                </button>
+              <?php endif; ?>
+            </div>
+          <?php elseif ($isKetua): ?>
+            <div class="flex justify-end">
+              <button type="submit" class="px-6 py-3 rounded-xl bg-[#112250] text-white text-xs sm:text-sm font-extrabold hover:bg-[#3C507D] shadow-md transition">
+                <?= $statusPengajuanTtd === 'Ditolak Pembimbing' ? 'Ajukan Ulang Surat Pengajuan TTD ke Pembimbing' : 'Ajukan Surat Pengajuan TTD ke Pembimbing' ?>
+              </button>
+            </div>
+          <?php endif; ?>
+        </form>
+
+        <?php if ($isKetua && $isWaitingPembimbing): ?>
+          <form id="formTarikTtdPembimbing" action="<?= base_url('mahasiswa/bimbingan/tarik-ttd') ?>" method="post" class="hidden">
+            <?= csrf_field() ?>
+          </form>
+        <?php endif; ?>
+      </div>
+
+      <!-- KARTU 2 (TERPISAH DI BAWAH KARTU 1): TAUTAN FOLDER GOOGLE DRIVE LAMPIRAN BUKTI REVISI -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Kartu 2 · Lampiran Bukti Revisi untuk Pembimbing</span>
+          <h2 class="text-base font-extrabold text-[#112250] mt-1">Tautan Folder Google Drive Lampiran Revisi</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Simpan 1 tautan Folder Google Drive berisi: <strong>(1) Draft Proposal Hasil Revisi</strong> dan <strong>(2) PDF Surat Hasil Peninjauan (2 TTD Peninjau)</strong> agar Dosen Pembimbing dapat memeriksa bukti revisi sebelum membubuhkan TTD.
+          </p>
+        </div>
+
+        <?php if (! empty($prop['tautanDriveLampiran'])): ?>
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-extrabold text-emerald-800">Tautan Folder Google Drive Tersimpan:</p>
+              <a href="<?= esc($prop['tautanDriveLampiran']) ?>" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold hover:underline break-all">
+                <?= esc($prop['tautanDriveLampiran']) ?> &#8599;
+              </a>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold shrink-0">Tampil di Dasbor Pembimbing</span>
+          </div>
+        <?php endif; ?>
+
+        <?php if ($isKetua): ?>
+          <form action="<?= base_url('mahasiswa/bimbingan/simpan-lampiran-drive') ?>" method="post" class="space-y-3">
+            <?= csrf_field() ?>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input type="url" id="praFinalDriveUrl" name="tautanGoogleDocs" value="<?= esc($prop['tautanGoogleDocs'] ?? '') ?>" required
-                     placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
-                     class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
-              <button type="button" onclick="cekDriveLink('praFinalDriveUrl', 'praFinalDriveMsg')"
+              <input type="url" id="lampiranDriveUrl" name="tautanDriveLampiran" value="<?= esc(old('tautanDriveLampiran', $prop['tautanDriveLampiran'] ?? '')) ?>" required
+                     placeholder="https://drive.google.com/drive/folders/..."
+                     class="flex-1 px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+              <button type="button" onclick="cekDriveLink('lampiranDriveUrl', 'lampiranDriveMsg')"
                       class="px-4 py-2.5 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F] whitespace-nowrap">
                 Cek Akses Tautan
               </button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] whitespace-nowrap">
+                Simpan Tautan Drive
+              </button>
             </div>
-            <div class="mt-2 p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
-              <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">!</span>
-              <p>Pastikan tautan <strong>Google Drive</strong> sudah diatur ke <strong>Siapa saja yang memiliki link (Anyone with the link) &rarr; Pelihat (Viewer)</strong> agar dapat dibuka oleh Dosen Pembimbing.</p>
-            </div>
-            <p id="praFinalDriveMsg" class="mt-1.5 text-xs font-semibold text-slate-500"></p>
-          </div>
-          <button type="submit" class="px-6 py-3 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D]">
-            <?= $pen['statusSuratRevisi'] === 'Ditolak Pembimbing' ? 'Ajukan Ulang Pra-Final ke Pembimbing' : 'Ajukan Draft Pra-Final untuk TTD Pembimbing' ?>
-          </button>
-        </form>
-      <?php endif; ?>
-    <?php endif; ?>
-  </div>
+            <p id="lampiranDriveMsg" class="text-xs font-semibold text-slate-500"></p>
+          </form>
+        <?php endif; ?>
+      </div>
+    </div>
+  <?php endif; ?>
 <?php endif; ?>
 <?= $this->endSection() ?>
 
