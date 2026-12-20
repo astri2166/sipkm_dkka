@@ -37,10 +37,10 @@
                    class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 outline-none transition">
           </div>
           <div class="sm:col-span-4">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tahun Periode</label>
-            <input type="tel" maxlength="4" name="tahunPeriode" value="<?= esc(old('tahunPeriode', date('Y'))) ?>" required
-                   oninput="this.value=this.value.replace(/\D/g,'')"
-                   class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-bold text-[#112250] focus:bg-white focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 outline-none transition">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tahun Periode (Otomatis)</label>
+            <input type="text" maxlength="4" name="tahunPeriode" value="<?= date('Y') ?>" readonly tabindex="-1"
+                   class="w-full px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-extrabold text-[#112250] cursor-not-allowed">
+            <p class="mt-1 text-[10px] text-slate-400">Otomatis mengikuti tahun berjalan server.</p>
           </div>
         </div>
 
@@ -151,7 +151,7 @@
     </div>
   </form>
 
-  <!-- PANEL KANAN: VALIDATOR LIVE & DAFTAR MAHASISWA SIAP DIAJAK -->
+  <!-- PANEL KANAN: VALIDATOR KOMPOSISI TIM LIVE (TANPA DAFTAR MAHASISWA POJOK KANAN) -->
   <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
     <!-- KARTU VALIDASI LIVE -->
     <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3.5">
@@ -165,89 +165,27 @@
           <span class="rule-icon mt-0.5 shrink-0">•</span>
           <div class="min-w-0">
             <p class="font-bold leading-snug rule-title">Total Tim: 3–5 Orang</p>
-            <p class="text-[11px] opacity-80 rule-sub">1 Ketua + 2–4 Anggota</p>
+            <p class="text-[11px] opacity-80 rule-sub">Minimal 3 orang (1 Ketua + 2 Anggota) &amp; maksimal 5 orang (1 Ketua + 4 Anggota)</p>
           </div>
         </div>
         <div id="ruleProdi" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
           <span class="rule-icon mt-0.5 shrink-0">•</span>
           <div class="min-w-0">
             <p class="font-bold leading-snug rule-title">Lintas Prodi: Min. 2 Prodi</p>
-            <p class="text-[11px] opacity-80 rule-sub">Minimal 2 Program Studi berbeda</p>
+            <p class="text-[11px] opacity-80 rule-sub">Wajib terdiri dari minimal 2 Program Studi berbeda</p>
           </div>
         </div>
         <div id="ruleAngkatan" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
           <span class="rule-icon mt-0.5 shrink-0">•</span>
           <div class="min-w-0">
-            <p class="font-bold leading-snug rule-title">Batas Angkatan: Maks. 2 Orang</p>
-            <p class="text-[11px] opacity-80 rule-sub">Maksimal 2 orang per tahun masuk</p>
+            <p class="font-bold leading-snug rule-title">Lintas Angkatan: Min. 2 Angkatan</p>
+            <p class="text-[11px] opacity-80 rule-sub">Wajib terdiri dari minimal 2 Angkatan berbeda (2 digit awal NIM)</p>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- KARTU DAFTAR SELURUH MAHASISWA (BEBAS & SUDAH BERKELOMPOK) -->
-    <?php
-    $allStudentList = $allStudents ?? $freeStudents;
-    $takenCount     = max(0, count($allStudentList) - count($freeStudents));
-    ?>
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#112250]">Daftar Mahasiswa Terdaftar</h3>
-          <p class="text-[11px] text-slate-400">Klik <strong class="text-[#112250]">+ Pilih</strong> untuk mahasiswa bebas; yang sudah bertim tampil sebagai info.</p>
-        </div>
-        <div class="flex flex-col items-end gap-1 shrink-0">
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold whitespace-nowrap"><?= count($freeStudents) ?> Bebas</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold whitespace-nowrap"><?= $takenCount ?> Berkelompok</span>
-        </div>
-      </div>
-
-      <input type="text" id="filterFreeStudents" placeholder="Filter nama, NIM, prodi, atau tim..."
-             oninput="filterFreeStudentCards()"
-             class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:border-[#112250] transition">
-
-      <div id="freeStudentList" class="max-h-80 overflow-y-auto space-y-2 pr-1">
-        <?php foreach ($allStudentList as $fs):
-          $parsed   = SipkmHelper::parseNimUbl((string) $fs['nim']);
-          $ang      = $parsed['angkatan'] ?? ('20' . substr((string) $fs['nim'], 0, 2));
-          $parts    = preg_split('/\s+/', trim((string) $fs['namaLengkap']));
-          $init     = strtoupper(substr($parts[0] ?? 'M', 0, 1) . substr($parts[1] ?? '', 0, 1));
-          $isTaken  = ! empty($fs['idKelompok']);
-          $teamName = (string) ($fs['namaKelompok'] ?? '');
-          $label    = $fs['namaLengkap'] . ' (' . $fs['nim'] . ' - ' . ($fs['programStudi'] ?: '-') . ')';
-        ?>
-          <div class="free-student-card p-2.5 rounded-2xl border transition flex items-center justify-between gap-2.5 <?= $isTaken ? 'bg-slate-50/90 border-slate-200/70 opacity-80' : 'bg-[#FAF8F5] border-slate-200/70 hover:border-[#112250]/30' ?>"
-               data-user-id="<?= (int) $fs['idUser'] ?>"
-               data-taken="<?= $isTaken ? '1' : '0' ?>"
-               data-search="<?= esc(strtolower($fs['namaLengkap'] . ' ' . $fs['nim'] . ' ' . $fs['programStudi'] . ' ' . $ang . ' ' . $teamName)) ?>">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl <?= $isTaken ? 'bg-slate-300 text-slate-600' : 'bg-[#112250] text-[#E0C58F]' ?> text-[11px] font-extrabold flex items-center justify-center shrink-0">
-                <?= esc($init) ?>
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs font-bold <?= $isTaken ? 'text-slate-600' : 'text-[#112250]' ?> truncate"><?= esc($fs['namaLengkap']) ?></p>
-                <p class="text-[10px] text-slate-500 truncate">
-                  <span class="font-mono"><?= esc($fs['nim']) ?></span> · <?= esc($fs['programStudi']) ?> · <?= esc($ang) ?>
-                </p>
-                <?php if ($isTaken && $teamName !== ''): ?>
-                  <p class="text-[10px] font-semibold text-slate-400 truncate mt-0.5">Tim: <?= esc($teamName) ?></p>
-                <?php endif; ?>
-              </div>
-            </div>
-            <?php if ($isTaken): ?>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-600 text-[10px] font-bold whitespace-nowrap shrink-0">
-                Sudah Bertim
-              </span>
-            <?php else: ?>
-              <button type="button"
-                      data-pick-btn
-                      onclick="quickAddStudent(<?= (int) $fs['idUser'] ?>, <?= esc(json_encode($label), 'attr') ?>)"
-                      class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[#112250] text-[11px] font-extrabold hover:bg-[#112250] hover:text-white hover:border-[#112250] transition whitespace-nowrap shrink-0">
-                + Pilih
-              </button>
-            <?php endif; ?>
-          </div>
-        <?php endforeach; ?>
+      <div class="p-3 rounded-2xl bg-[#FAF8F5] border border-slate-200/80 text-[11px] text-slate-600 leading-relaxed">
+        Ketik nama atau 10 digit NIM pada kolom <strong>Ketua</strong> &amp; <strong>Anggota</strong> untuk memunculkan saran otomatis (<em>autocomplete</em>) mahasiswa terdaftar yang belum berkelompok.
       </div>
     </div>
   </div>
@@ -460,9 +398,7 @@
     });
 
     const prodiSet = new Set(resolved.map((s) => s.programStudi));
-    const angCounts = {};
-    resolved.forEach((s) => { angCounts[s.angkatan] = (angCounts[s.angkatan] || 0) + 1; });
-    const maxAng = Object.values(angCounts).reduce((a, b) => Math.max(a, b), 0);
+    const angSet = new Set(resolved.map((s) => s.angkatan));
 
     const setRuleCard = (id, ok, title, sub) => {
       const el = document.getElementById(id);
@@ -484,12 +420,12 @@
 
     const okSize = resolved.length >= 3 && resolved.length <= 5;
     const okProdi = prodiSet.size >= 2;
-    const okAng = maxAng <= 2 && resolved.length >= 1;
+    const okAng = angSet.size >= 2;
     const passed = [okSize, okProdi, okAng].filter(Boolean).length;
 
-    setRuleCard('ruleTeamSize', okSize, `Total Tim: ${resolved.length} / 3–5 Orang`, okSize ? 'Jumlah anggota memenuhi syarat' : 'Minimal 1 Ketua + 2 Anggota');
-    setRuleCard('ruleProdi', okProdi, `Lintas Prodi: ${prodiSet.size} Program Studi`, okProdi ? 'Syarat minimal 2 prodi terpenuhi' : 'Pilih minimal 2 prodi berbeda');
-    setRuleCard('ruleAngkatan', okAng, `Maks. Seangkatan: ${maxAng} / 2 Orang`, okAng ? 'Sebaran angkatan sesuai ketentuan' : 'Maksimal 2 orang dari angkatan sama');
+    setRuleCard('ruleTeamSize', okSize, `Total Tim: ${resolved.length} / 3–5 Orang`, okSize ? 'Jumlah anggota memenuhi syarat' : 'Minimal 1 Ketua + 2 Anggota (maks. 5 orang)');
+    setRuleCard('ruleProdi', okProdi, `Lintas Prodi: ${prodiSet.size} Program Studi`, okProdi ? 'Syarat minimal 2 prodi berbeda terpenuhi' : 'Wajib minimal 2 Program Studi berbeda');
+    setRuleCard('ruleAngkatan', okAng, `Lintas Angkatan: ${angSet.size} Angkatan`, okAng ? 'Syarat minimal 2 angkatan berbeda terpenuhi' : 'Wajib minimal 2 Angkatan berbeda (2 digit awal NIM)');
 
     const overall = document.getElementById('overallStatusBadge');
     if (overall) {
