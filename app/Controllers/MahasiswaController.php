@@ -72,6 +72,9 @@ class MahasiswaController extends BaseController
                 'bimbinganStats'    => ['Menunggu Review' => 0, 'Perlu Perbaikan' => 0, 'Disetujui' => 0, 'total' => 0],
                 'proposal'          => null,
                 'peninjauan'        => null,
+                'penAdm'            => null,
+                'penSub'            => null,
+                'bothReviewDone'    => false,
             ];
         }
 
@@ -80,7 +83,8 @@ class MahasiswaController extends BaseController
         $bimbingan      = $this->bimbinganModel->getByKelompok($idKelompok);
         $bimbinganStats = $this->bimbinganModel->getStatistikKelompok($idKelompok);
         $proposal       = $this->proposalModel->findByKelompokId($idKelompok);
-        $peninjauan     = $proposal ? $this->peninjauanModel->findDetailForReview((int) ($this->peninjauanModel->findByProposalId((int) $proposal['idProposal'])['idPeninjauan'] ?? 0)) : null;
+        $penPair        = $proposal ? $this->peninjauanModel->getPairByProposalId((int) $proposal['idProposal']) : ['Administrasi' => null, 'Substansi' => null];
+        $bothReviewDone = $proposal ? $this->peninjauanModel->isBothCompleted((int) $proposal['idProposal']) : false;
 
         return [
             'user'              => $user,
@@ -92,7 +96,10 @@ class MahasiswaController extends BaseController
             'bimbingan'         => $bimbingan,
             'bimbinganStats'    => $bimbinganStats,
             'proposal'          => $proposal,
-            'peninjauan'        => $peninjauan,
+            'peninjauan'        => $penPair['Administrasi'] ?? $penPair['Substansi'],
+            'penAdm'            => $penPair['Administrasi'],
+            'penSub'            => $penPair['Substansi'],
+            'bothReviewDone'    => $bothReviewDone,
         ];
     }
 
@@ -140,12 +147,11 @@ class MahasiswaController extends BaseController
             return view('mahasiswa/kelompok_form', [
                 'title'             => 'Pendaftaran Kelompok PKM | SIPKM-DKKA',
                 'pageHeading'       => 'Daftarkan Kelompok PKM Baru',
-                'pageSubheading'    => 'Lengkapi Ketua (1 orang), 2–4 Anggota lintas min. 2 Program Studi, maks. 2 per Angkatan',
+                'pageSubheading'    => 'Lengkapi Ketua (1 orang), 2–4 Anggota lintas min. 2 Program Studi berbeda & min. 2 Angkatan berbeda',
                 'isEmptyOnboarding' => true,
                 'user'              => $ctx['user'],
                 'daftarPembimbing'  => $this->userModel->getPembimbingWithKuota(true),
                 'freeStudents'      => $this->userModel->getFreeStudents(),
-                'allStudents'       => $this->userModel->getAllStudentsWithTeamStatus(),
             ]);
         }
 
@@ -172,13 +178,13 @@ class MahasiswaController extends BaseController
         }
 
         $namaKelompok = trim((string) $this->request->getPost('namaKelompok'));
-        $tahunPeriode = preg_replace('/\D/', '', trim((string) ($this->request->getPost('tahunPeriode') ?? date('Y'))));
+        $tahunPeriode = date('Y'); // Otomatis mengikuti tahun berjalan server
         $idPembimbing = (int) $this->request->getPost('idPembimbing');
         $ketuaInput   = trim((string) $this->request->getPost('ketua_nim'));
         $anggotaInput = (array) $this->request->getPost('anggota_nim');
 
-        if ($namaKelompok === '' || strlen($tahunPeriode) !== 4 || $idPembimbing <= 0) {
-            return redirect()->back()->withInput()->with('error', 'Nama Kelompok, Tahun Periode (4 digit), dan Dosen Pembimbing wajib diisi.');
+        if ($namaKelompok === '' || $idPembimbing <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Nama Kelompok dan Dosen Pembimbing wajib diisi.');
         }
 
         // Validasi Pembimbing & Sisa Kuota
@@ -440,46 +446,115 @@ class MahasiswaController extends BaseController
     }
 
     /**
-     * Tab 2 Bimbingan: Pengajuan Draft Pra-Final ke Dosen Pembimbing untuk Pengesahan TTD.
+     * Tab 2 Bimbingan (Kartu 1): Ajukan Surat Pengajuan TTD ke Dosen Pembimbing.
      */
-    public function ajukanDraftPraFinal()
+    public function ajukanSuratTtdPembimbing()
     {
         $ctx = $this->loadContext();
         if ($ctx['isEmptyOnboarding'] || ! $ctx['isKetua']) {
-            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengajukan draft pra-final.');
+            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengajukan Surat Pengajuan TTD ke Pembimbing.');
         }
 
-        $peninjauan = $ctx['peninjauan'];
-        if (! $peninjauan || empty($peninjauan['ttdPeninjau']) || $peninjauan['statusSuratRevisi'] === 'Belum Terbit') {
-            return redirect()->back()->with('error', 'Pengajuan ke Dosen Pembimbing baru terbuka setelah Surat Revisi ditandatangani oleh Dosen Peninjau.');
+        $proposal = $ctx['proposal'];
+        if (! $proposal) {
+            return redirect()->back()->with('error', 'Unggah Proposal Awal terlebih dahulu sebelum mengajukan TTD Dosen Pembimbing.');
         }
 
-        if ($peninjauan['statusSuratRevisi'] === 'Disetujui & Ber-TTD') {
-            return redirect()->back()->with('error', 'Surat Revisi sudah Disetujui & Ber-TTD lengkap oleh Dosen Pembimbing.');
+        if (($proposal['statusPengajuanTtd'] ?? '') === 'Disetujui & Ber-TTD') {
+            return redirect()->back()->with('error', 'Surat Pengajuan TTD sudah Disetujui & Ber-TTD oleh Dosen Pembimbing.');
         }
 
-        $tautanPraFinal = trim((string) $this->request->getPost('tautanGoogleDocs'));
-        if (! $this->isValidGoogleUrl($tautanPraFinal, true)) {
-            return redirect()->back()->with('error', 'Masukkan tautan Google Drive (https://drive.google.com/...) draft pra-final yang valid.');
+        $rincian = trim((string) $this->request->getPost('rincianRevisiKetua'));
+        if ($rincian === '') {
+            return redirect()->back()->withInput()->with('error', 'Harap mengisi Rincian Perbaikan / Revisi yang Telah Dilakukan Tim di dalam surat terlebih dahulu.');
         }
 
-        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautanPraFinal);
-        if (! $driveCheck['ok']) {
-            return redirect()->back()->with('error', $driveCheck['message']);
-        }
-
-        // Perbarui tautan Google Drive proposal dengan draft pra-final agar Pembimbing dapat mem-preview langsung
-        $this->proposalModel->skipValidation(true)->update((int) $ctx['proposal']['idProposal'], [
-            'tautanGoogleDocs' => $tautanPraFinal,
-        ]);
-
-        $this->peninjauanModel->skipValidation(true)->update((int) $peninjauan['idPeninjauan'], [
-            'statusSuratRevisi'          => 'Diajukan ke Pembimbing',
+        $this->proposalModel->skipValidation(true)->update((int) $proposal['idProposal'], [
+            'rincianRevisiKetua'         => $rincian,
+            'statusPengajuanTtd'         => 'Diajukan ke Pembimbing',
             'catatanPenolakanPembimbing' => null,
         ]);
 
         return redirect()->to(base_url('mahasiswa/bimbingan?tab=pra_final'))
-                         ->with('success', 'Draft pra-final berhasil diajukan ke Dosen Pembimbing untuk pemeriksaan dan pengesahan TTD Digital.');
+                         ->with('success', 'Surat Pengajuan TTD berhasil dikirim ke dasbor Dosen Pembimbing untuk dipratinjau dan ditandatangani.');
+    }
+
+    /**
+     * Tab 2 Bimbingan (Kartu 1): Tarik kembali pengajuan TTD yang sedang menunggu agar Ketua dapat mengedit ulang.
+     */
+    public function tarikSuratTtdPembimbing()
+    {
+        $ctx = $this->loadContext();
+        if ($ctx['isEmptyOnboarding'] || ! $ctx['isKetua'] || ! $ctx['proposal']) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+
+        $proposal = $ctx['proposal'];
+        if (($proposal['statusPengajuanTtd'] ?? '') !== 'Diajukan ke Pembimbing') {
+            return redirect()->back()->with('error', 'Hanya pengajuan yang berstatus Menunggu TTD Pembimbing yang dapat ditarik ulang.');
+        }
+
+        $this->proposalModel->skipValidation(true)->update((int) $proposal['idProposal'], [
+            'statusPengajuanTtd' => 'Belum Diajukan',
+        ]);
+
+        return redirect()->to(base_url('mahasiswa/bimbingan?tab=pra_final'))
+                         ->with('success', 'Pengajuan Surat TTD ditarik kembali. Silakan ubah rincian revisi lalu ajukan kembali.');
+    }
+
+    /**
+     * Tab 2 Bimbingan (Kartu 2): Simpan 1 tautan Folder Google Drive lampiran bukti revisi untuk Dosen Pembimbing.
+     */
+    public function simpanLampiranDrivePembimbing()
+    {
+        $ctx = $this->loadContext();
+        if ($ctx['isEmptyOnboarding'] || ! $ctx['isKetua'] || ! $ctx['proposal']) {
+            return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat menyimpan tautan Google Drive lampiran.');
+        }
+
+        $tautan = trim((string) $this->request->getPost('tautanDriveLampiran'));
+        if (! $this->isValidGoogleUrl($tautan, true)) {
+            return redirect()->back()->withInput()->with('error', 'Masukkan tautan Folder Google Drive yang valid (diawali https://drive.google.com/...).');
+        }
+
+        $driveCheck = $this->verifyGoogleDrivePublicAccess($tautan);
+        if (! $driveCheck['ok']) {
+            return redirect()->back()->withInput()->with('error', $driveCheck['message']);
+        }
+
+        $this->proposalModel->skipValidation(true)->update((int) $ctx['proposal']['idProposal'], [
+            'tautanDriveLampiran' => $tautan,
+        ]);
+
+        return redirect()->to(base_url('mahasiswa/bimbingan?tab=pra_final'))
+                         ->with('success', 'Tautan Folder Google Drive lampiran revisi berhasil disimpan dan tampil di dasbor Dosen Pembimbing.');
+    }
+
+    /**
+     * Pratinjau / Unduh PDF Surat Pengajuan TTD Pembimbing (1 blok TTD Pembimbing, tanpa TTD mahasiswa).
+     */
+    public function cetakSuratPengajuanTtd()
+    {
+        $ctx = $this->loadContext();
+        if ($ctx['isEmptyOnboarding'] || ! $ctx['proposal']) {
+            return redirect()->to(base_url('mahasiswa/bimbingan?tab=pra_final'))->with('error', 'Proposal belum tersedia untuk mencetak Surat Pengajuan TTD.');
+        }
+
+        $proposalFull = $this->proposalModel->findFullById((int) $ctx['proposal']['idProposal']);
+
+        return view('pdf/surat_pengajuan_ttd', [
+            'title'    => 'Surat Pengajuan TTD Pembimbing — ' . ($ctx['kelompok']['namaKelompok'] ?? ''),
+            'proposal' => $proposalFull,
+            'anggota'  => $ctx['anggota'],
+        ]);
+    }
+
+    /**
+     * Backward-compatible alias jika route lama masih dipanggil.
+     */
+    public function ajukanDraftPraFinal()
+    {
+        return $this->simpanLampiranDrivePembimbing();
     }
 
     // =========================================================================
@@ -663,7 +738,7 @@ class MahasiswaController extends BaseController
     }
 
     // =========================================================================
-    // SURAT & REVISI FINAL (ATURAN 3 TTD: PENINJAU WAJIB + PERINGATAN PEMBIMBING)
+    // SURAT HASIL PENINJAUAN (2 TTD PENINJAU) & REVISI FINAL
     // =========================================================================
     public function revisi()
     {
@@ -671,7 +746,7 @@ class MahasiswaController extends BaseController
         if ($ctx['isEmptyOnboarding']) {
             return view('mahasiswa/empty_onboarding', [
                 'title'             => 'Surat & Revisi Final | SIPKM-DKKA',
-                'pageHeading'       => 'Surat Hasil Revisi & Pengumpulan Final',
+                'pageHeading'       => 'Surat Hasil Peninjauan & Pengumpulan Final',
                 'pageSubheading'    => 'Daftarkan kelompok terlebih dahulu untuk mengakses dokumen hasil peninjauan',
                 'isEmptyOnboarding' => true,
                 'user'              => $ctx['user'],
@@ -679,19 +754,29 @@ class MahasiswaController extends BaseController
             ]);
         }
 
-        $peninjauan = $ctx['peninjauan'];
-        $hasTtdPeninjau   = $peninjauan && ! empty($peninjauan['ttdPeninjau']) && $peninjauan['statusSuratRevisi'] !== 'Belum Terbit';
-        $hasTtdPembimbing = $peninjauan && ! empty($peninjauan['ttdPembimbing']) && $peninjauan['statusSuratRevisi'] === 'Disetujui & Ber-TTD';
+        $proposal         = $ctx['proposal'];
+        $penAdm           = $ctx['penAdm'];
+        $penSub           = $ctx['penSub'];
+        $hasTtdAdm        = $penAdm && ($penAdm['statusPenugasan'] ?? '') === 'Selesai' && ! empty($penAdm['ttdPeninjau']);
+        $hasTtdSub        = $penSub && ($penSub['statusPenugasan'] ?? '') === 'Selesai' && ! empty($penSub['ttdPeninjau']);
+        $bothReviewDone   = $hasTtdAdm && $hasTtdSub;
+        $hasAnyReview     = $hasTtdAdm || $hasTtdSub;
+        $hasTtdPembimbing = $proposal && ! empty($proposal['ttdPembimbing']) && ($proposal['statusPengajuanTtd'] ?? '') === 'Disetujui & Ber-TTD';
 
-        $parsedAdmin = $peninjauan ? PeninjauanProposalModel::parseCatatanAdministrasi($peninjauan['catatanAdministrasi']) : null;
-        $parsedSubst = $peninjauan ? PeninjauanProposalModel::parseCatatanSubstansi($peninjauan['catatanSubstansi']) : null;
+        $parsedAdmin = $hasTtdAdm ? PeninjauanProposalModel::parseCatatanAdministrasi($penAdm['catatanAdministrasi']) : null;
+        $parsedSubst = $hasTtdSub ? PeninjauanProposalModel::parseCatatanSubstansi($penSub['catatanSubstansi']) : null;
 
         return view('mahasiswa/revisi', [
             'title'            => 'Surat & Revisi Final | SIPKM-DKKA',
-            'pageHeading'      => 'Surat Hasil Revisi & Folder Drive Revisi Final',
-            'pageSubheading'   => 'Pratinjau surat resmi, unduh PDF, dan pengiriman tautan Google Drive Revisi Final ke DKKA',
+            'pageHeading'      => 'Surat Hasil Peninjauan & Folder Drive Revisi Final',
+            'pageSubheading'   => 'Gabungan penilaian Administrasi & Substansi (2 TTD Dosen Peninjau) serta pengiriman Revisi Final ke DKKA',
             'ctx'              => $ctx,
-            'hasTtdPeninjau'   => $hasTtdPeninjau,
+            'penAdm'           => $penAdm,
+            'penSub'           => $penSub,
+            'hasTtdAdm'        => $hasTtdAdm,
+            'hasTtdSub'        => $hasTtdSub,
+            'hasAnyReview'     => $hasAnyReview,
+            'bothReviewDone'   => $bothReviewDone,
             'hasTtdPembimbing' => $hasTtdPembimbing,
             'parsedAdmin'      => $parsedAdmin,
             'parsedSubst'      => $parsedSubst,
@@ -705,10 +790,9 @@ class MahasiswaController extends BaseController
             return redirect()->back()->with('error', 'Hanya Ketua Kelompok yang dapat mengirim Folder Drive Revisi Final.');
         }
 
-        $proposal   = $ctx['proposal'];
-        $peninjauan = $ctx['peninjauan'];
-        if (! $proposal || ! $peninjauan || empty($peninjauan['ttdPeninjau']) || $peninjauan['statusSuratRevisi'] === 'Belum Terbit') {
-            return redirect()->back()->with('error', 'Folder Revisi Final baru dapat dikirim setelah Dosen Peninjau menandatangani dan menerbitkan Surat Revisi.');
+        $proposal = $ctx['proposal'];
+        if (! $proposal || ! $ctx['bothReviewDone']) {
+            return redirect()->back()->with('error', 'Folder Revisi Final baru dapat dikirim setelah kedua Dosen Peninjau (Administrasi & Substansi) menyelesaikan evaluasi dan membubuhkan TTD.');
         }
 
         if (in_array($proposal['statusProposal'], ['Layak', 'Tidak Layak'], true)) {
@@ -732,32 +816,41 @@ class MahasiswaController extends BaseController
         ]);
 
         $msg = 'Tautan Google Drive Revisi Final berhasil dikirim ke Admin DKKA.';
-        if (empty($peninjauan['ttdPembimbing'])) {
+        if (empty($proposal['ttdPembimbing'])) {
             return redirect()->to(base_url('mahasiswa/revisi'))
-                             ->with('warning', $msg . ' Peringatan: TTD Dosen Pembimbing belum disahkan — segera selesaikan pengesahan agar proposal tidak berisiko berstatus Tidak Layak.');
+                             ->with('warning', $msg . ' Peringatan: Surat Pengajuan TTD Dosen Pembimbing belum disahkan — segera selesaikan di menu Catatan Bimbingan Tab 2.');
         }
 
         return redirect()->to(base_url('mahasiswa/revisi'))->with('success', $msg);
     }
 
+    /**
+     * Activity Diagram 33: Cetak / Unduh PDF Surat Hasil Peninjauan PKM (wajib kedua peninjau selesai & ber-TTD).
+     */
     public function cetakPdfSuratRevisi()
     {
         $ctx = $this->loadContext();
-        if ($ctx['isEmptyOnboarding'] || ! $ctx['peninjauan']) {
-            return redirect()->to(base_url('mahasiswa/revisi'))->with('error', 'Surat Hasil Revisi belum tersedia untuk tim Anda.');
+        if ($ctx['isEmptyOnboarding'] || ! $ctx['proposal']) {
+            return redirect()->to(base_url('mahasiswa/revisi'))->with('error', 'Surat Hasil Peninjauan belum tersedia untuk tim Anda.');
         }
 
-        $pen = $ctx['peninjauan'];
-        if (empty($pen['ttdPeninjau']) || $pen['statusSuratRevisi'] === 'Belum Terbit') {
-            return redirect()->to(base_url('mahasiswa/revisi'))->with('error', 'Surat Hasil Revisi belum ditandatangani oleh Dosen Peninjau.');
+        if (! $ctx['bothReviewDone']) {
+            return redirect()->to(base_url('mahasiswa/revisi'))
+                             ->with('error', 'Menunggu peninjauan Administrasi & Substansi selesai keduanya (beserta TTD kedua Dosen Peninjau) sebelum mencetak/mengunduh PDF Surat Hasil Peninjauan.');
         }
+
+        $proposalFull = $this->proposalModel->findFullById((int) $ctx['proposal']['idProposal']);
+        $adm          = $ctx['penAdm'];
+        $sub          = $ctx['penSub'];
 
         return view('pdf/surat_revisi', [
-            'title'       => 'Surat Hasil Revisi Proposal PKM — ' . ($ctx['kelompok']['namaKelompok'] ?? ''),
-            'peninjauan'  => $pen,
+            'title'       => 'Surat Hasil Peninjauan Proposal PKM — ' . ($ctx['kelompok']['namaKelompok'] ?? ''),
+            'proposal'    => $proposalFull,
+            'penAdm'      => $adm,
+            'penSub'      => $sub,
             'anggota'     => $ctx['anggota'],
-            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
-            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($adm['catatanAdministrasi'] ?? null),
+            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($sub['catatanSubstansi'] ?? null),
         ]);
     }
 
