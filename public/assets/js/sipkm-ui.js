@@ -7,6 +7,25 @@
   const EYE_OPEN_SVG = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const EYE_SLASH_SVG = `<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
 
+  window.formatTitleCaseInput = function (inputEl) {
+    if (!inputEl || typeof inputEl.value !== 'string') return;
+    const raw = inputEl.value.replace(/\s+/g, ' ').trim();
+    if (!raw) return;
+    inputEl.value = raw.split(' ').map((word) => {
+      if (word.includes('.')) {
+        return word.split('.').map((seg) => {
+          if (!seg) return '';
+          if (/^[A-Z]{2,3}$/.test(seg)) return seg;
+          return seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase();
+        }).join('.');
+      }
+      const hasComma = word.endsWith(',');
+      const core = hasComma ? word.slice(0, -1) : word;
+      if (!core) return hasComma ? ',' : '';
+      return core.charAt(0).toUpperCase() + core.slice(1).toLowerCase() + (hasComma ? ',' : '');
+    }).join(' ');
+  };
+
   window.togglePasswordVisibility = function (inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
@@ -226,7 +245,7 @@
     if (!tbody || !pager) return;
 
     const perPage = config.perPage || 20;
-    const rows = Array.from(tbody.querySelectorAll('tr[data-row]'));
+    const rows = Array.from(tbody.querySelectorAll('[data-row]'));
     let currentPage = 1;
 
     const render = () => {
