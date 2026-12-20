@@ -103,7 +103,7 @@
               <td class="border border-slate-400 p-2 text-center font-bold whitespace-nowrap"><?= esc($row['jenisPKM']) ?></td>
               <td class="border border-slate-400 p-2"><?= esc($row['judulProposal']) ?></td>
               <td class="border border-slate-400 p-2"><?= esc($row['namaPembimbing'] ?? '-') ?></td>
-              <td class="border border-slate-400 p-2"><?= esc($row['namaPeninjau'] ?? '-') ?></td>
+              <td class="border border-slate-400 p-2">Adm: <?= esc($row['namaPeninjauAdm'] ?? '-') ?><br>Subst: <?= esc($row['namaPeninjauSub'] ?? '-') ?></td>
               <td class="border border-slate-400 p-2 font-bold text-center whitespace-nowrap"><?= esc($row['statusProposal']) ?></td>
             </tr>
           <?php endforeach; ?>
