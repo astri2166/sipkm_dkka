@@ -51,7 +51,11 @@
             <td class="py-3 px-4 font-bold text-[#112250]"><?= esc($row['namaKelompok']) ?><br><span class="font-normal text-slate-500"><?= esc($row['namaKetua'] ?? '-') ?> (<?= esc($row['nimKetua'] ?? '-') ?>)</span></td>
             <td class="py-3 px-4 font-bold"><?= esc($row['jenisPKM']) ?></td>
             <td class="py-3 px-4 max-w-xs"><?= esc($row['judulProposal']) ?></td>
-            <td class="py-3 px-4 text-slate-600">Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?><br>Peninjau: <?= esc($row['namaPeninjau'] ?? '-') ?></td>
+            <td class="py-3 px-4 text-slate-600">
+              Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?><br>
+              Peninjau Adm: <?= esc($row['namaPeninjauAdm'] ?? '-') ?><br>
+              Peninjau Subst: <?= esc($row['namaPeninjauSub'] ?? '-') ?>
+            </td>
             <td class="py-3 px-4 font-bold"><?= esc($row['statusProposal']) ?></td>
           </tr>
         <?php endforeach; ?>
