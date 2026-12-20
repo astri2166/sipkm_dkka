@@ -78,7 +78,8 @@
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
-        <input type="text" id="admNama" name="namaLengkap" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        <input type="text" id="admNama" name="namaLengkap" required maxlength="60" onblur="formatTitleCaseInput(this)" placeholder="Contoh: Budi Santoso, S.Kom." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
+        <p class="mt-1 text-[11px] text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
