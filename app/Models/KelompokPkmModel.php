@@ -115,18 +115,15 @@ class KelompokPkmModel extends Model
                               proposal_pkm.statusProposal,
                               proposal_pkm.tautanGoogleDocs,
                               proposal_pkm.tautanRevisiFinal,
-                              peninjauan_proposal.idPeninjauan,
-                              peninjauan_proposal.statusSuratRevisi,
-                              peninjauan_proposal.statusPenugasan,
-                              peninjauan_proposal.ttdPeninjau,
-                              peninjauan_proposal.ttdPembimbing,
+                              proposal_pkm.statusPengajuanTtd,
+                              proposal_pkm.ttdPembimbing,
+                              proposal_pkm.tglTtdPembimbing,
                               (SELECT COUNT(*) FROM user u WHERE u.idKelompok = kelompok_pkm.idKelompok AND u.role IN ('Ketua','Member')) AS jumlahAnggota,
                               (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok) AS totalBimbingan,
                               (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok AND b.statusBimbingan = 'Menunggu Review') AS bimbinganPending,
                               (SELECT COUNT(*) FROM bimbingan b WHERE b.idKelompok = kelompok_pkm.idKelompok AND b.statusBimbingan = 'Disetujui') AS bimbinganDisetujui")
                     ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
                     ->join('proposal_pkm', 'proposal_pkm.idKelompok = kelompok_pkm.idKelompok', 'left')
-                    ->join('peninjauan_proposal', 'peninjauan_proposal.idProposal = proposal_pkm.idProposal', 'left')
                     ->where('kelompok_pkm.idPembimbing', $idPembimbing)
                     ->orderBy('kelompok_pkm.idKelompok', 'DESC')
                     ->findAll();
