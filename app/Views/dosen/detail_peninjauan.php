@@ -3,15 +3,24 @@
 
 <?= $this->section('content') ?>
 <?php
-$hasCard1 = trim((string) $pen['catatanAdministrasi']) !== '';
-$hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
+$jenisTinjauan     = (string) ($jenisTinjauan ?? $pen['jenisTinjauan'] ?? 'Administrasi');
+$isAdminTask       = $jenisTinjauan === 'Administrasi';
+$hasActiveTemplate = $isAdminTask
+    ? (trim((string) $pen['catatanAdministrasi']) !== '')
+    : (trim((string) $pen['catatanSubstansi']) !== '');
+$taskBadgeCls      = $isAdminTask
+    ? 'bg-amber-100 text-amber-800 border-amber-200'
+    : 'bg-indigo-100 text-indigo-800 border-indigo-200';
 ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
   <a href="<?= base_url('dosen/peninjauan') ?>" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#112250] hover:border-[#112250]">&larr; Kembali ke Daftar Tugas</a>
-  <div class="flex items-center gap-2">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="px-3 py-1.5 rounded-full border text-xs font-extrabold <?= $taskBadgeCls ?>">
+      Slot Tugas: Peninjau <?= esc($jenisTinjauan) ?>
+    </span>
     <?php if (! empty($pen['ttdPeninjau'])): ?>
-      <a href="<?= base_url('dosen/peninjauan/cetak-surat/' . (int) $pen['idPeninjauan']) ?>" target="_blank" class="px-4 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F]">Cetak / PDF Surat Revisi</a>
+      <a href="<?= base_url('dosen/peninjauan/cetak-surat/' . (int) $pen['idPeninjauan']) ?>" target="_blank" class="px-4 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-xs font-extrabold hover:bg-[#E0C58F]">Lihat Surat Hasil Peninjauan</a>
     <?php endif; ?>
     <span class="px-3 py-1.5 rounded-full text-xs font-extrabold <?= $isLocked ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' ?>">
       <?= $isLocked ? 'Selesai & Ber-TTD Peninjau' : 'Draft Peninjauan Aktif' ?>
@@ -38,19 +47,20 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
     <?php endif; ?>
   </div>
 
-  <!-- PANEL KANAN: EVALUASI DINAMIS + TTD PENINJAU -->
+  <!-- PANEL KANAN: 1 TEMPLATE SESUAI TUGAS PLOTTING + TTD PENINJAU -->
   <div class="lg:col-span-6 space-y-6">
 
-    <!-- CARD 1: EVALUASI ADMINISTRASI (DINAMIS DARI TEMPLATE_PENILAIAN) -->
+    <?php if ($isAdminTask): ?>
+    <!-- TEMPLATE ADMINISTRASI (DINAMIS DARI TEMPLATE_PENILAIAN) -->
     <form action="<?= base_url('dosen/peninjauan/simpan-administrasi/' . (int) $pen['idPeninjauan']) ?>" method="post" class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
       <?= csrf_field() ?>
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
-          <span class="px-2.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-extrabold">Card 1</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Template Administrasi</span>
           <h2 class="text-sm font-extrabold text-[#112250] mt-1">Penilaian Administrasi (<?= count($aspekAdmin) ?> Aspek)</h2>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $hasCard1 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' ?>">
-          <?= $hasCard1 ? 'Tersimpan' : 'Belum Disimpan' ?>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold <?= $hasActiveTemplate ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' ?>">
+          <?= $hasActiveTemplate ? 'Tersimpan' : 'Belum Disimpan' ?>
         </span>
       </div>
 
@@ -89,18 +99,19 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
       <?php if (! $isLocked): ?>
         <div class="flex justify-end">
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#3C507D] text-white text-xs font-extrabold hover:bg-[#112250]">
-            Simpan Draf Card 1 (Administrasi)
+            Simpan Draf Penilaian Administrasi
           </button>
         </div>
       <?php endif; ?>
     </form>
 
-    <!-- CARD 2: EVALUASI SUBSTANSI SESUAI SKEMA PKM (NILAI = BOBOT X SKOR) -->
+    <?php else: ?>
+    <!-- TEMPLATE SUBSTANSI SESUAI SKEMA PKM (NILAI = BOBOT X SKOR) -->
     <form action="<?= base_url('dosen/peninjauan/simpan-substansi/' . (int) $pen['idPeninjauan']) ?>" method="post" class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
       <?= csrf_field() ?>
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
-          <span class="px-2.5 py-0.5 rounded-full bg-[#E0C58F]/40 text-[#112250] text-[10px] font-extrabold">Card 2 · <?= esc($pen['jenisPKM']) ?></span>
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">Template Substansi · <?= esc($pen['jenisPKM']) ?></span>
           <h2 class="text-sm font-extrabold text-[#112250] mt-1">Penilaian Substansi (Nilai = Bobot x Skor)</h2>
         </div>
         <span id="liveSubstTotalBadge" class="px-3 py-1 rounded-full bg-[#112250] text-[#E0C58F] text-xs font-extrabold">
@@ -143,17 +154,18 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
       <?php if (! $isLocked): ?>
         <div class="flex justify-end">
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#3C507D] text-white text-xs font-extrabold hover:bg-[#112250]">
-            Simpan Draf Card 2 (Substansi)
+            Simpan Draf Penilaian Substansi
           </button>
         </div>
       <?php endif; ?>
     </form>
+    <?php endif; ?>
 
-    <!-- CARD 3: TTD DIGITAL PENINJAU WAJIB & TERBITKAN SURAT REVISI -->
+    <!-- TTD DIGITAL PENINJAU WAJIB -->
     <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
       <?php if ($isLocked): ?>
         <div class="text-center space-y-3">
-          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">TTD Peninjau Sudah Sah & Surat Terkirim ke Mahasiswa</span>
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">TTD Peninjau <?= esc($jenisTinjauan) ?> Sudah Sah &amp; Tersimpan</span>
           <img src="<?= base_url($pen['ttdPeninjau']) ?>" alt="TTD Peninjau" class="h-24 mx-auto object-contain border border-slate-100 rounded-xl p-2 bg-[#FAF8F5]">
           <p class="text-xs text-slate-500">Selesai ditinjau pada tanggal <?= esc($pen['tglSelesaiTinjau']) ?></p>
         </div>
@@ -161,13 +173,13 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
         <form id="formKirimSuratRevisi" action="<?= base_url('dosen/peninjauan/kirim-ke-mahasiswa/' . (int) $pen['idPeninjauan']) ?>" method="post" onsubmit="return validatePeninjauSubmit()" class="space-y-4">
           <?= csrf_field() ?>
           <div>
-            <h3 class="text-sm font-extrabold text-[#112250]">Tanda Tangan Digital Dosen Peninjau (Wajib)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Surat Revisi baru dapat diterbitkan ke Mahasiswa & Pembimbing setelah Card 1, Card 2 tersimpan dan Anda menandatangani kanvas berikut.</p>
+            <h3 class="text-sm font-extrabold text-[#112250]">Tanda Tangan Digital Dosen Peninjau <?= esc($jenisTinjauan) ?> (Wajib)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Simpan draf Penilaian <?= esc($jenisTinjauan) ?> di atas terlebih dahulu, lalu bubuhkan tanda tangan Anda untuk mengesahkan hasil evaluasi.</p>
           </div>
 
-          <?php if (! $hasCard1 || ! $hasCard2): ?>
+          <?php if (! $hasActiveTemplate): ?>
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
-              Status Draf: Card 1 (<?= $hasCard1 ? 'Siap' : 'Belum Disimpan' ?>) · Card 2 (<?= $hasCard2 ? 'Siap' : 'Belum Disimpan' ?>)
+              Status Draf Penilaian <?= esc($jenisTinjauan) ?>: <strong>Belum Disimpan</strong>. Klik tombol Simpan Draf di atas terlebih dahulu.
             </div>
           <?php endif; ?>
 
@@ -178,9 +190,9 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <button type="button" id="btnClearTtdPeninjau" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200">Bersihkan Kanvas</button>
-            <button type="submit" <?= (! $hasCard1 || ! $hasCard2) ? 'disabled' : '' ?>
+            <button type="submit" <?= ! $hasActiveTemplate ? 'disabled' : '' ?>
                     class="px-6 py-3 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
-              Kirim Surat Revisi Ber-TTD ke Mahasiswa
+              Sahkan &amp; Kirim Hasil <?= esc($jenisTinjauan) ?> Ber-TTD
             </button>
           </div>
         </form>
@@ -194,7 +206,7 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
 <?= $this->section('scripts') ?>
 <script>
   const sigPen = initSignatureCanvas('canvasTtdPeninjau', 'inputTtdPeninjau', 'btnClearTtdPeninjau');
-  const HAS_BOTH_CARDS = <?= ($hasCard1 && $hasCard2) ? 'true' : 'false' ?>;
+  const HAS_TEMPLATE_SAVED = <?= $hasActiveTemplate ? 'true' : 'false' ?>;
 
   function recalcSubstansiTotal() {
     let total = 0;
@@ -212,16 +224,16 @@ $hasCard2 = trim((string) $pen['catatanSubstansi']) !== '';
   }
 
   function validatePeninjauSubmit() {
-    if (!HAS_BOTH_CARDS) {
-      alert('Harap simpan Card 1 (Administrasi) dan Card 2 (Substansi) terlebih dahulu.');
+    if (!HAS_TEMPLATE_SAVED) {
+      alert('Harap simpan draf Penilaian <?= esc($jenisTinjauan) ?> terlebih dahulu.');
       return false;
     }
     if (!sigPen || sigPen.isEmpty()) {
-      alert('Tanda Tangan Digital Peninjau wajib diisi pada area kanvas sebelum mengirim Surat Revisi.');
+      alert('Tanda Tangan Digital Peninjau wajib diisi pada area kanvas sebelum mengesahkan hasil.');
       return false;
     }
     document.getElementById('inputTtdPeninjau').value = sigPen.exportPng();
-    return confirm('Terbitkan Surat Hasil Revisi resmi ke Mahasiswa sekarang? Hasil penilaian akan terkunci permanen.');
+    return confirm('Sahkan hasil Penilaian <?= esc($jenisTinjauan) ?> dengan TTD digital sekarang? Hasil akan terkunci permanen.');
   }
 </script>
 <?= $this->endSection() ?>
