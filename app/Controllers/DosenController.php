@@ -41,11 +41,11 @@ class DosenController extends BaseController
             'tugasList'     => $tugasList,
             'rightSummary'  => [
                 'title'    => 'Beban Peninjauan Anda',
-                'subtitle' => 'Surat Revisi resmi baru terbit ke Mahasiswa setelah Card 1 (Administrasi), Card 2 (Substansi), dan TTD Peninjau dilengkapi.',
+                'subtitle' => 'Setiap tugas menampilkan 1 template sesuai slot plotting (Administrasi atau Substansi) beserta TTD Digital Peninjau.',
                 'items'    => [
-                    ['label' => 'Total Plotting', 'value' => count($tugasList) . ' Proposal'],
-                    ['label' => 'Menunggu Evaluasi', 'value' => $belum . ' Proposal'],
-                    ['label' => 'Selesai & Terbit Surat', 'value' => $sudah . ' Proposal'],
+                    ['label' => 'Total Plotting', 'value' => count($tugasList) . ' Tugas'],
+                    ['label' => 'Menunggu Evaluasi', 'value' => $belum . ' Tugas'],
+                    ['label' => 'Selesai & Ber-TTD', 'value' => $sudah . ' Tugas'],
                 ],
             ],
         ]);
@@ -94,10 +94,11 @@ class DosenController extends BaseController
         $isLocked       = ($pen['statusPenugasan'] === 'Selesai' && ! empty($pen['ttdPeninjau']));
 
         return view('dosen/detail_peninjauan', [
-            'title'          => 'Evaluasi Proposal (Split-Screen) | SIPKM-DKKA',
-            'pageHeading'    => 'Evaluasi Proposal PKM (' . $pen['jenisPKM'] . ')',
+            'title'          => 'Evaluasi Proposal ' . ($pen['jenisTinjauan'] ?? '') . ' | SIPKM-DKKA',
+            'pageHeading'    => 'Evaluasi ' . ($pen['jenisTinjauan'] ?? 'Proposal') . ' (' . $pen['jenisPKM'] . ')',
             'pageSubheading' => $pen['namaKelompok'] . ' · Ketua: ' . ($pen['namaKetua'] ?? '-'),
             'pen'            => $pen,
+            'jenisTinjauan'  => (string) ($pen['jenisTinjauan'] ?? 'Administrasi'),
             'preview'        => $this->convertGoogleDocsPreviewUrl($pen['tautanGoogleDocs']),
             'aspekAdmin'     => $aspekAdmin,
             'rubrikSubst'    => $rubrikSubst,
@@ -115,6 +116,9 @@ class DosenController extends BaseController
 
         if (! $pen || (int) $pen['idPeninjau'] !== $idPeninjau) {
             return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+        if (($pen['jenisTinjauan'] ?? '') !== 'Administrasi') {
+            return redirect()->back()->with('error', 'Tugas Anda pada proposal ini adalah Peninjauan Substansi, bukan Administrasi.');
         }
         if ($pen['statusPenugasan'] === 'Selesai') {
             return redirect()->back()->with('error', 'Peninjauan sudah dikirim dan ber-TTD sehingga tidak dapat diubah lagi.');
@@ -148,6 +152,9 @@ class DosenController extends BaseController
 
         if (! $pen || (int) $pen['idPeninjau'] !== $idPeninjau) {
             return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+        if (($pen['jenisTinjauan'] ?? '') !== 'Substansi') {
+            return redirect()->back()->with('error', 'Tugas Anda pada proposal ini adalah Peninjauan Administrasi, bukan Substansi.');
         }
         if ($pen['statusPenugasan'] === 'Selesai') {
             return redirect()->back()->with('error', 'Peninjauan sudah dikirim dan ber-TTD.');
@@ -187,7 +194,7 @@ class DosenController extends BaseController
     }
 
     /**
-     * Aturan Wajib TTD 5(a): Wajib ada Card 1 + Card 2 + Canvas TTD Peninjau sebelum mengirim Surat Revisi ke Mahasiswa.
+     * Finalisasi & TTD Digital Peninjau (sesuai 1 template tugas: Administrasi ATAU Substansi).
      */
     public function kirimKeMahasiswa(int $idPeninjauan)
     {
@@ -198,38 +205,46 @@ class DosenController extends BaseController
             return redirect()->back()->with('error', 'Akses ditolak.');
         }
         if ($pen['statusPenugasan'] === 'Selesai') {
-            return redirect()->back()->with('error', 'Surat Revisi untuk proposal ini sudah diterbitkan sebelumnya.');
+            return redirect()->back()->with('error', 'Hasil peninjauan untuk tugas ini sudah disahkan sebelumnya.');
         }
 
-        if (trim((string) $pen['catatanAdministrasi']) === '' || trim((string) $pen['catatanSubstansi']) === '') {
-            return redirect()->back()->with('error', 'Wajib menyimpan Card 1 (Administrasi) dan Card 2 (Substansi) terlebih dahulu sebelum menerbitkan Surat Revisi.');
+        $jenis = (string) ($pen['jenisTinjauan'] ?? 'Administrasi');
+        if ($jenis === 'Administrasi' && trim((string) $pen['catatanAdministrasi']) === '') {
+            return redirect()->back()->with('error', 'Wajib menyimpan draf Penilaian Administrasi terlebih dahulu sebelum membubuhkan TTD.');
+        }
+        if ($jenis === 'Substansi' && trim((string) $pen['catatanSubstansi']) === '') {
+            return redirect()->back()->with('error', 'Wajib menyimpan draf Penilaian Substansi terlebih dahulu sebelum membubuhkan TTD.');
         }
 
         $signatureData = trim((string) $this->request->getPost('ttd_canvas'));
         $savedPath     = SipkmHelper::saveCanvasSignature($signatureData, 'ttd_peninjau_' . $idPeninjauan);
 
         if (! $savedPath) {
-            return redirect()->back()->with('error', 'Tanda Tangan Digital Peninjau wajib dibubuhkan pada Canvas TTD sebelum mengirim Surat Revisi ke Mahasiswa.');
+            return redirect()->back()->with('error', 'Tanda Tangan Digital Peninjau wajib dibubuhkan pada Canvas TTD sebelum mengesahkan hasil peninjauan.');
         }
 
         $db = db_connect();
         $db->transBegin();
 
         $this->peninjauanModel->skipValidation(true)->update($idPeninjauan, [
-            'ttdPeninjau'       => $savedPath,
-            'statusSuratRevisi' => 'Terkirim ke Mahasiswa',
-            'statusPenugasan'   => 'Selesai',
-            'tglSelesaiTinjau'  => date('Y-m-d'),
+            'ttdPeninjau'      => $savedPath,
+            'statusPenugasan'  => 'Selesai',
+            'tglSelesaiTinjau' => date('Y-m-d'),
         ]);
 
-        $this->proposalModel->skipValidation(true)->update((int) $pen['idProposal'], [
-            'statusProposal' => 'Revisi',
-        ]);
+        // Jika kedua peninjau (Administrasi & Substansi) sudah selesai & ber-TTD, ubah statusProposal menjadi 'Revisi'
+        if ($this->peninjauanModel->isBothCompleted((int) $pen['idProposal'])) {
+            if (in_array((string) $pen['statusProposal'], ['Diunggah', 'Sedang Ditinjau'], true)) {
+                $this->proposalModel->skipValidation(true)->update((int) $pen['idProposal'], [
+                    'statusProposal' => 'Revisi',
+                ]);
+            }
+        }
 
         $db->transCommit();
 
         return redirect()->to(base_url('dosen/peninjauan/detail/' . $idPeninjauan))
-                         ->with('success', 'TTD Peninjau tersimpan! Surat Hasil Revisi resmi kini terbit dan dapat dilihat oleh Mahasiswa serta Dosen Pembimbing.');
+                         ->with('success', "TTD Peninjau {$jenis} tersimpan! Hasil penilaian Anda otomatis tergabung dalam Surat Hasil Peninjauan Mahasiswa.");
     }
 
     public function cetakPdfSuratRevisi(int $idPeninjauan)
@@ -238,15 +253,22 @@ class DosenController extends BaseController
         $pen        = $this->peninjauanModel->findDetailForReview($idPeninjauan);
 
         if (! $pen || (int) $pen['idPeninjau'] !== $idPeninjau || empty($pen['ttdPeninjau'])) {
-            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Surat Revisi belum ditandatangani.');
+            return redirect()->to(base_url('dosen/peninjauan'))->with('error', 'Hasil peninjauan belum ditandatangani.');
         }
 
+        $proposal = $this->proposalModel->findFullById((int) $pen['idProposal']);
+        $pair     = $this->peninjauanModel->getPairByProposalId((int) $pen['idProposal']);
+        $adm      = $pair['Administrasi'];
+        $sub      = $pair['Substansi'];
+
         return view('pdf/surat_revisi', [
-            'title'       => 'Surat Hasil Revisi Proposal PKM — ' . ($pen['namaKelompok'] ?? ''),
-            'peninjauan'  => $pen,
+            'title'       => 'Surat Hasil Peninjauan Proposal PKM — ' . ($pen['namaKelompok'] ?? ''),
+            'proposal'    => $proposal,
+            'penAdm'      => $adm,
+            'penSub'      => $sub,
             'anggota'     => $this->userModel->getAnggotaByKelompok((int) $pen['idKelompok']),
-            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($pen['catatanAdministrasi']),
-            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($pen['catatanSubstansi']),
+            'parsedAdmin' => PeninjauanProposalModel::parseCatatanAdministrasi($adm['catatanAdministrasi'] ?? null),
+            'parsedSubst' => PeninjauanProposalModel::parseCatatanSubstansi($sub['catatanSubstansi'] ?? null),
         ]);
     }
 }
