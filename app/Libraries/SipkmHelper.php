@@ -97,10 +97,56 @@ class SipkmHelper
     }
 
     /**
+     * Standarisasi penulisan Nama Lengkap (Title Case) dengan tetap menjaga gelar akademik bertitik (S.Kom., M.T.I., Dr., dll.).
+     */
+    public static function toTitleCaseName(string $name): string
+    {
+        $clean = preg_replace('/\s+/', ' ', trim($name));
+        if ($clean === '') {
+            return '';
+        }
+
+        $tokens = explode(' ', $clean);
+        $formatted = array_map(static function (string $word): string {
+            // Jika mengandung titik (gelar seperti S.Kom., M.T.I., Ph.D., Dr.)
+            if (str_contains($word, '.')) {
+                $parts = explode('.', $word);
+                $parts = array_map(static function (string $seg): string {
+                    if ($seg === '') {
+                        return '';
+                    }
+                    // Pertahankan singkatan huruf kapital murni 2-3 huruf seperti TI, SI, SE, MT, MM
+                    if (preg_match('/^[A-Z]{2,3}$/', $seg)) {
+                        return $seg;
+                    }
+                    return mb_strtoupper(mb_substr($seg, 0, 1, 'UTF-8'), 'UTF-8')
+                         . mb_strtolower(mb_substr($seg, 1, null, 'UTF-8'), 'UTF-8');
+                }, $parts);
+                return implode('.', $parts);
+            }
+
+            // Jika dipisahkan tanda koma di akhir (mis. "Santoso,")
+            $suffix = '';
+            if (str_ends_with($word, ',')) {
+                $suffix = ',';
+                $word   = substr($word, 0, -1);
+            }
+            if ($word === '') {
+                return $suffix;
+            }
+            $titled = mb_strtoupper(mb_substr($word, 0, 1, 'UTF-8'), 'UTF-8')
+                    . mb_strtolower(mb_substr($word, 1, null, 'UTF-8'), 'UTF-8');
+            return $titled . $suffix;
+        }, $tokens);
+
+        return implode(' ', $formatted);
+    }
+
+    /**
      * Validasi ketat komposisi Kelompok PKM (termasuk Ketua + Anggota):
      * (a) Total tim minimal 3 orang (1 Ketua + 2 Anggota) dan maksimal 5 orang (1 Ketua + 4 Anggota).
-     * (b) Minimal 2 Program Studi berbeda dalam 1 kelompok.
-     * (c) Maksimal 2 orang dari Angkatan yang sama (2 digit awal NIM).
+     * (b) Wajib terdiri dari minimal 2 Program Studi berbeda.
+     * (c) Wajib terdiri dari minimal 2 Angkatan berbeda (diperiksa otomatis dari 2 digit awal NIM).
      *
      * @param array<int, array<string, mixed>> $membersBaris Daftar lengkap baris user (1 Ketua + N Anggota).
      * @return array{valid: bool, errors: string[], prodiList: string[], angkatanCounts: array<string, int>}
@@ -139,13 +185,12 @@ class SipkmHelper
 
         $prodiCount = count($prodiSet);
         if ($prodiCount < 2) {
-            $errors[] = "Kelompok wajib memiliki minimal 2 Program Studi yang berbeda. Saat ini baru {$prodiCount} Program Studi.";
+            $errors[] = "Kelompok wajib terdiri dari minimal 2 Program Studi yang berbeda. Saat ini baru {$prodiCount} Program Studi.";
         }
 
-        foreach ($angkatanCounts as $ang => $cnt) {
-            if ($cnt > 2) {
-                $errors[] = "Maksimal 2 orang berasal dari Angkatan yang sama. Angkatan {$ang} berjumlah {$cnt} orang.";
-            }
+        $angkatanCount = count($angkatanCounts);
+        if ($angkatanCount < 2) {
+            $errors[] = "Kelompok wajib terdiri dari minimal 2 Angkatan berbeda (berdasarkan 2 digit awal NIM). Saat ini baru {$angkatanCount} Angkatan.";
         }
 
         return [
@@ -442,7 +487,7 @@ class SipkmHelper
                 'register_team'          => 'Daftarkan Kelompok Sekarang',
                 'right_welcome'          => 'Selamat datang! Daftarkan kelompok PKM untuk mengaktifkan seluruh fitur pengajuan & pelacakan progres.',
                 'onboarding_status'      => 'Status Akun: Mahasiswa (Belum Berkelompok)',
-                'onboarding_desc'        => 'Akun Anda saat ini berstatus <strong>Mahasiswa</strong> dan belum tergabung ke dalam Kelompok PKM. Daftarkan kelompok Anda (3–5 orang lintas minimal 2 Program Studi, maks. 2 dari Angkatan yang sama) atau tunggu Ketua tim Anda mendaftarkan NIM Anda.',
+                'onboarding_desc'        => 'Akun Anda saat ini berstatus <strong>Mahasiswa</strong> dan belum tergabung ke dalam Kelompok PKM. Daftarkan kelompok Anda (3–5 orang lintas minimal 2 Program Studi berbeda dan minimal 2 Angkatan berbeda) atau tunggu Ketua tim Anda mendaftarkan NIM Anda.',
             ],
             'en' => [
                 'dashboard'              => 'Dashboard',
@@ -573,7 +618,7 @@ class SipkmHelper
                 'register_team'          => 'Register Team Now',
                 'right_welcome'          => 'Welcome! Register your PKM team first to unlock proposal submission and 2-track progress tracking.',
                 'onboarding_status'      => 'Account Status: Student (No Team Yet)',
-                'onboarding_desc'        => 'Your account is currently registered as a <strong>Student</strong> without a PKM Team. Register your team (3–5 members across at least 2 Study Programs, max 2 from the same Cohort Year) or wait for your Team Leader to add your NIM.',
+                'onboarding_desc'        => 'Your account is currently registered as a <strong>Student</strong> without a PKM Team. Register your team (3–5 members across at least 2 different Study Programs and at least 2 different Cohort Years) or wait for your Team Leader to add your NIM.',
             ],
         ];
 
