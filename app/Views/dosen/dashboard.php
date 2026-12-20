@@ -32,10 +32,16 @@
       <p class="text-xs text-slate-500 py-8 text-center">Belum ada proposal yang di-plotting kepada Anda.</p>
     <?php else: ?>
       <div class="space-y-2.5">
-        <?php foreach (array_slice($tugasList, 0, 5) as $t): ?>
+        <?php foreach (array_slice($tugasList, 0, 5) as $t):
+          $jt = (string) ($t['jenisTinjauan'] ?? 'Administrasi');
+          $jtCls = $jt === 'Substansi' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800';
+        ?>
           <a href="<?= base_url('dosen/peninjauan/detail/' . (int) $t['idPeninjauan']) ?>" class="block p-3.5 rounded-2xl bg-[#FAF8F5] border border-slate-200 hover:border-[#112250] transition">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-bold"><?= esc($t['jenisPKM']) ?></span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] text-[10px] font-bold"><?= esc($t['jenisPKM']) ?></span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold <?= $jtCls ?>"><?= esc($jt) ?></span>
+              </div>
               <span class="text-[10px] font-extrabold <?= $t['statusPenugasan'] === 'Selesai' ? 'text-emerald-600' : 'text-amber-600' ?>"><?= esc($t['statusPenugasan']) ?></span>
             </div>
             <p class="text-xs font-extrabold text-[#112250] mt-1 line-clamp-1"><?= esc($t['judulProposal']) ?></p>
