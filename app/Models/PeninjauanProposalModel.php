@@ -15,13 +15,10 @@ class PeninjauanProposalModel extends Model
     protected $allowedFields    = [
         'idProposal',
         'idPeninjau',
+        'jenisTinjauan',
         'catatanAdministrasi',
         'catatanSubstansi',
-        'statusSuratRevisi',
-        'catatanPenolakanPembimbing',
         'ttdPeninjau',
-        'ttdPembimbing',
-        'tglTtdPembimbing',
         'statusPenugasan',
         'tglPenugasan',
         'tglSelesaiTinjau',
@@ -32,13 +29,12 @@ class PeninjauanProposalModel extends Model
     protected $useTimestamps          = false;
 
     protected $validationRules = [
-        'idProposal'        => 'required|is_natural_no_zero|is_unique[peninjauan_proposal.idProposal,idPeninjauan,{idPeninjauan}]',
-        'idPeninjau'        => 'required|is_natural_no_zero',
-        'statusSuratRevisi' => 'required|in_list[Belum Terbit,Terkirim ke Mahasiswa,Diajukan ke Pembimbing,Ditolak Pembimbing,Disetujui & Ber-TTD]',
-        'statusPenugasan'   => 'required|in_list[Belum Ditinjau,Selesai]',
-        'tglPenugasan'      => 'required|valid_date[Y-m-d]',
-        'tglSelesaiTinjau'  => 'permit_empty|valid_date[Y-m-d]',
-        'tglTtdPembimbing'  => 'permit_empty|valid_date[Y-m-d]',
+        'idProposal'       => 'required|is_natural_no_zero',
+        'idPeninjau'       => 'required|is_natural_no_zero',
+        'jenisTinjauan'    => 'required|in_list[Administrasi,Substansi]',
+        'statusPenugasan'  => 'required|in_list[Belum Ditinjau,Selesai]',
+        'tglPenugasan'     => 'required|valid_date[Y-m-d]',
+        'tglSelesaiTinjau' => 'permit_empty|valid_date[Y-m-d]',
     ];
 
     public const SKOR_SUBSTANSI = [
@@ -348,6 +344,55 @@ class PeninjauanProposalModel extends Model
         return $this->where('idProposal', $idProposal)->first();
     }
 
+    public function findByProposalAndJenis(int $idProposal, string $jenisTinjauan): ?array
+    {
+        return $this->where('idProposal', $idProposal)
+                    ->where('jenisTinjauan', $jenisTinjauan)
+                    ->first();
+    }
+
+    /**
+     * Ambil pasangan peninjauan Administrasi & Substansi untuk 1 proposal beserta identitas Peninjau.
+     *
+     * @return array{Administrasi: ?array, Substansi: ?array}
+     */
+    public function getPairByProposalId(int $idProposal): array
+    {
+        $rows = $this->select('peninjauan_proposal.*, peninjau.namaLengkap AS namaPeninjau, peninjau.nip AS nipPeninjau')
+                     ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left')
+                     ->where('peninjauan_proposal.idProposal', $idProposal)
+                     ->findAll();
+
+        $pair = [
+            'Administrasi' => null,
+            'Substansi'    => null,
+        ];
+        foreach ($rows as $r) {
+            $j = (string) ($r['jenisTinjauan'] ?? '');
+            if (array_key_exists($j, $pair)) {
+                $pair[$j] = $r;
+            }
+        }
+        return $pair;
+    }
+
+    /**
+     * Cek apakah peninjauan Administrasi & Substansi untuk 1 proposal sudah selesai dan ber-TTD keduanya.
+     */
+    public function isBothCompleted(int $idProposal): bool
+    {
+        $pair = $this->getPairByProposalId($idProposal);
+        $adm  = $pair['Administrasi'];
+        $sub  = $pair['Substansi'];
+
+        return $adm !== null
+            && $sub !== null
+            && ($adm['statusPenugasan'] ?? '') === 'Selesai'
+            && ($sub['statusPenugasan'] ?? '') === 'Selesai'
+            && ! empty($adm['ttdPeninjau'])
+            && ! empty($sub['ttdPeninjau']);
+    }
+
     /**
      * Daftar proposal yang di-plotting ke seorang Dosen Peninjau.
      */
@@ -416,40 +461,10 @@ class PeninjauanProposalModel extends Model
     }
 
     /**
-     * Pengesahan TTD Surat Revisi oleh Dosen Pembimbing (filter idPembimbing).
+     * Pengesahan TTD Surat Pengajuan oleh Dosen Pembimbing (delegasi ke ProposalPkmModel — 1 baris per proposal).
      */
     public function getPengesahanByPembimbing(int $idPembimbing, ?string $jenisPKM = null): array
     {
-        $builder = $this->select("peninjauan_proposal.*,
-                                  proposal_pkm.idKelompok,
-                                  proposal_pkm.judulProposal,
-                                  proposal_pkm.jenisPKM,
-                                  proposal_pkm.tautanGoogleDocs,
-                                  proposal_pkm.tautanRevisiFinal,
-                                  proposal_pkm.statusProposal,
-                                  kelompok_pkm.namaKelompok,
-                                  kelompok_pkm.tahunPeriode,
-                                  ketua.namaLengkap AS namaKetua,
-                                  ketua.nim AS nimKetua,
-                                  peninjau.namaLengkap AS namaPeninjau")
-                        ->join('proposal_pkm', 'proposal_pkm.idProposal = peninjauan_proposal.idProposal')
-                        ->join('kelompok_pkm', 'kelompok_pkm.idKelompok = proposal_pkm.idKelompok')
-                        ->join('user AS ketua', "ketua.idKelompok = kelompok_pkm.idKelompok AND ketua.role = 'Ketua'", 'left')
-                        ->join('user AS peninjau', 'peninjau.idUser = peninjauan_proposal.idPeninjau', 'left')
-                        ->where('kelompok_pkm.idPembimbing', $idPembimbing)
-                        ->where('peninjauan_proposal.ttdPeninjau IS NOT NULL', null, false);
-
-        if ($jenisPKM !== null && $jenisPKM !== '') {
-            $builder->where('proposal_pkm.jenisPKM', $jenisPKM);
-        }
-
-        return $builder->orderBy("CASE
-                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Diajukan ke Pembimbing' THEN 0
-                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Terkirim ke Mahasiswa' THEN 1
-                                    WHEN peninjauan_proposal.statusSuratRevisi = 'Ditolak Pembimbing' THEN 2
-                                    ELSE 3
-                                  END", 'ASC', false)
-                       ->orderBy('peninjauan_proposal.idPeninjauan', 'DESC')
-                       ->findAll();
+        return (new ProposalPkmModel())->getPengesahanByPembimbing($idPembimbing, $jenisPKM);
     }
 }
