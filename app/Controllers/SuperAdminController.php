@@ -143,17 +143,9 @@ class SuperAdminController extends BaseController
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
         $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
-        $password    = (string) $this->request->getPost('password');
 
         if (! preg_match('/^\d{6}$/', $nip)) {
             return redirect()->back()->with('error', 'NIP Admin wajib tepat 6 digit angka.');
-        }
-
-        if ($password !== '') {
-            $pwCheck = SipkmHelper::validatePasswordStrength($password);
-            if (! $pwCheck['valid']) {
-                return redirect()->back()->with('error', implode(' ', $pwCheck['errors']));
-            }
         }
 
         $validation = \Config\Services::validation();
@@ -171,9 +163,6 @@ class SuperAdminController extends BaseController
             'namaLengkap' => $namaLengkap,
             'email'       => $email,
         ];
-        if ($password !== '') {
-            $update['password'] = password_hash($password, PASSWORD_BCRYPT);
-        }
 
         $this->userModel->skipValidation(true)->update($idUser, $update);
         return redirect()->to(base_url('superadmin/kelola-admin'))
