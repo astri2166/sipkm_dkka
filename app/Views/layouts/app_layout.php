@@ -120,7 +120,7 @@ $menuItems = match ($role) {
                     'tab'   => 'logbook',
                 ],
                 [
-                    'label' => $lang === 'en' ? 'Pre-Final Draft (TTD)' : 'Pengajuan Draft Pra-Final',
+                    'label' => $lang === 'en' ? 'Advisor TTD Request' : 'Pengajuan TTD Pembimbing',
                     'url'   => 'mahasiswa/bimbingan?tab=pra_final',
                     'tab'   => 'pra_final',
                 ],
@@ -128,7 +128,6 @@ $menuItems = match ($role) {
         ],
         ['label' => SipkmHelper::t('menu_proposal_awal', $lang), 'url' => 'mahasiswa/proposal', 'icon' => 'file-text'],
         ['label' => SipkmHelper::t('menu_surat_revisi', $lang), 'url' => 'mahasiswa/revisi', 'icon' => 'file-check'],
-        ['label' => SipkmHelper::t('menu_tracking', $lang), 'url' => 'mahasiswa/tracking', 'icon' => 'activity'],
     ],
 };
 
@@ -374,31 +373,35 @@ function renderSidebarIcon(string $name): string
         <?= $this->renderSection('content') ?>
       </main>
 
-      <!-- ZONA 3: PANEL RINGKASAN KANAN (Disembunyikan saat Split-Screen Penuh; Kosong saat Empty Onboarding) -->
+      <!-- ZONA 3: PANEL RINGKASAN KANAN (Ramping agar tidak memakan ruang konten utama) -->
       <?php if (! $isSplitScreen): ?>
-        <aside class="no-print w-full xl:w-80 shrink-0 border-t xl:border-t-0 xl:border-l border-slate-200/80 bg-[#F3EFEA]/65 p-5 space-y-5">
+        <aside class="no-print w-full xl:w-64 shrink-0 border-t xl:border-t-0 xl:border-l border-slate-200/80 bg-[#F3EFEA]/65 p-4 space-y-4">
           <?php if ($isEmptyOnboarding): ?>
             <!-- Aturan Prompt 4: Panel kanan hanya menampilkan judul "Pelacakan Progres Tim" dengan isi kosong -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs min-h-[220px]">
-              <h2 class="text-sm font-extrabold text-[#112250] pb-3 border-b border-slate-100"><?= esc(SipkmHelper::t('team_tracking', $lang)) ?></h2>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs min-h-[200px]">
+              <h2 class="text-xs font-extrabold text-[#112250] pb-2.5 border-b border-slate-100"><?= esc(SipkmHelper::t('team_tracking', $lang)) ?></h2>
             </div>
           <?php else: ?>
             <?= $this->renderSection('right_panel') ?>
             <?php if (empty($this->sections['right_panel'])): ?>
-              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-                <h2 class="text-sm font-extrabold text-[#112250]"><?= esc($rightSummary['title'] ?? 'Ringkasan Portal DKKA') ?></h2>
-                <p class="text-xs text-slate-500 leading-relaxed"><?= esc($rightSummary['subtitle'] ?? 'Seluruh perubahan status proposal, bimbingan, dan tanda tangan digital tercatat secara real-time di SIPKM-DKKA.') ?></p>
-                <?php if (! empty($rightSummary['items']) && is_array($rightSummary['items'])): ?>
-                  <div class="space-y-2.5 pt-2 border-t border-slate-100">
-                    <?php foreach ($rightSummary['items'] as $rs): ?>
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-500"><?= esc($rs['label'] ?? '') ?></span>
-                        <span class="font-bold text-[#112250]"><?= esc($rs['value'] ?? '') ?></span>
-                      </div>
-                    <?php endforeach; ?>
-                  </div>
-                <?php endif; ?>
-              </div>
+              <?php if (in_array($role, ['Ketua', 'Member'], true)): ?>
+                <?= view('mahasiswa/_right_tracking', ['ctx' => $ctx ?? null]) ?>
+              <?php else: ?>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3.5">
+                  <h2 class="text-xs font-extrabold text-[#112250]"><?= esc($rightSummary['title'] ?? 'Ringkasan Portal DKKA') ?></h2>
+                  <p class="text-[11px] text-slate-500 leading-relaxed"><?= esc($rightSummary['subtitle'] ?? 'Seluruh perubahan status proposal, bimbingan, dan tanda tangan digital tercatat secara real-time di SIPKM-DKKA.') ?></p>
+                  <?php if (! empty($rightSummary['items']) && is_array($rightSummary['items'])): ?>
+                    <div class="space-y-2 pt-2 border-t border-slate-100">
+                      <?php foreach ($rightSummary['items'] as $rs): ?>
+                        <div class="flex items-center justify-between text-[11px] gap-2">
+                          <span class="text-slate-500 truncate"><?= esc($rs['label'] ?? '') ?></span>
+                          <span class="font-bold text-[#112250] whitespace-nowrap"><?= esc($rs['value'] ?? '') ?></span>
+                        </div>
+                      <?php endforeach; ?>
+                    </div>
+                  <?php endif; ?>
+                </div>
+              <?php endif; ?>
             <?php endif; ?>
           <?php endif; ?>
         </aside>
