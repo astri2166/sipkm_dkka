@@ -67,25 +67,6 @@ $statusTtd  = $prop['statusPengajuanTtd'] ?? 'Belum Diajukan';
 </div>
 <?= $this->endSection() ?>
 
-<?= $this->section('right_panel') ?>
-<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-  <h2 class="text-sm font-extrabold text-[#112250]">Pelacakan Progres Tim</h2>
-  <div class="space-y-3 text-xs">
-    <div class="p-3 rounded-xl bg-[#FAF8F5] border border-slate-200">
-      <p class="text-[11px] font-bold text-slate-400">Jalur 1 · Bimbingan & Pembimbing</p>
-      <p class="font-extrabold text-[#112250] mt-0.5"><?= (int) $bimbStats['Disetujui'] ?>/<?= (int) $bimbStats['total'] ?> Sesi Disetujui</p>
-      <p class="text-[11px] text-slate-500 mt-0.5">TTD Pembimbing: <?= ! empty($prop['ttdPembimbing']) ? 'Sah' : 'Belum TTD' ?></p>
-    </div>
-    <div class="p-3 rounded-xl bg-[#FAF8F5] border border-slate-200">
-      <p class="text-[11px] font-bold text-slate-400">Jalur 2 · Peninjauan & Kelayakan DKKA</p>
-      <p class="font-extrabold text-[#112250] mt-0.5"><?= esc($statusProp) ?></p>
-      <p class="text-[11px] text-slate-500 mt-0.5">Adm: <?= esc($penAdm['namaPeninjau'] ?? 'Belum') ?> · Subst: <?= esc($penSub['namaPeninjau'] ?? 'Belum') ?></p>
-    </div>
-  </div>
-  <a href="<?= base_url('mahasiswa/tracking') ?>" class="block text-center py-2.5 rounded-xl bg-[#112250] text-white text-xs font-bold hover:bg-[#3C507D]">Buka Pelacakan 2 Jalur</a>
-</div>
-<?= $this->endSection() ?>
-
 <?= $this->section('scripts') ?>
 <script>
   renderSipkmDoughnut(
