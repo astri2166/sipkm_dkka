@@ -64,12 +64,8 @@ $taskBadgeCls      = $isAdminTask
         </span>
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">Bidang Ilmu Pengusul</label>
-          <input type="text" name="bidang_ilmu" value="<?= esc($parsedAdmin['bidang_ilmu'] ?? '') ?>" <?= $isLocked ? 'readonly' : '' ?> placeholder="Contoh: Teknologi Informasi" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-        </div>
-        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 cursor-pointer self-end">
+      <div class="text-xs">
+        <label class="flex items-center gap-2 p-3 rounded-xl bg-[#FAF8F5] border border-slate-200 cursor-pointer">
           <input type="checkbox" name="semua_sesuai" value="1" <?= ! empty($parsedAdmin['semua_sesuai']) ? 'checked' : '' ?> <?= $isLocked ? 'disabled' : '' ?>>
           <span class="font-bold text-[#112250]">Semua Aspek Sesuai (0 Kesalahan)</span>
         </label>
