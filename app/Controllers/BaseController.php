@@ -171,20 +171,12 @@ abstract class BaseController extends Controller
         $nip         = preg_replace('/\D/', '', trim((string) $this->request->getPost('nip')));
         $namaLengkap = SipkmHelper::toTitleCaseName((string) $this->request->getPost('namaLengkap'));
         $email       = trim((string) $this->request->getPost('email'));
-        $password    = (string) $this->request->getPost('password');
         $kuota       = $targetRole === 'Pembimbing'
             ? max(1, min(10, (int) ($this->request->getPost('kuotaBimbingan') ?? $existing['kuotaBimbingan'] ?? 2)))
             : null;
 
         if (! preg_match('/^\d{6}$/', $nip)) {
             return ['ok' => false, 'message' => 'NIP wajib tepat 6 digit angka.'];
-        }
-
-        if ($password !== '') {
-            $pwCheck = SipkmHelper::validatePasswordStrength($password);
-            if (! $pwCheck['valid']) {
-                return ['ok' => false, 'message' => implode(' ', $pwCheck['errors'])];
-            }
         }
 
         $validation = \Config\Services::validation();
@@ -211,10 +203,6 @@ abstract class BaseController extends Controller
             'nip'            => $nip,
             'kuotaBimbingan' => $kuota,
         ];
-
-        if ($password !== '') {
-            $updateData['password'] = password_hash($password, PASSWORD_BCRYPT);
-        }
 
         if (! $userModel->skipValidation(true)->update($idUser, $updateData)) {
             return ['ok' => false, 'message' => 'Gagal memperbarui data akun.'];
