@@ -122,7 +122,7 @@ $actionBase = ($panelPrefix === 'superadmin') ? 'superadmin/pembimbing' : 'admin
         <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
         <input type="email" id="pembEmail" name="email" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
       </div>
-      <div>
+      <div id="pembPwWrap">
         <label id="pembPwLabel" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
         <div class="relative">
           <input type="password" id="pembPw" name="password" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
@@ -159,7 +159,9 @@ $actionBase = ($panelPrefix === 'superadmin') ? 'superadmin/pembimbing' : 'admin
     document.getElementById('pembEmail').value = '';
     document.getElementById('pembKuota').value = '2';
     document.getElementById('pembPw').value = '';
+    document.getElementById('pembPw').disabled = false;
     document.getElementById('pembPw').required = true;
+    document.getElementById('pembPwWrap').classList.remove('hidden');
     document.getElementById('pembPwLabel').textContent = 'Kata Sandi (Wajib)';
     document.getElementById('modalPemb').classList.remove('hidden');
   }
@@ -173,7 +175,8 @@ $actionBase = ($panelPrefix === 'superadmin') ? 'superadmin/pembimbing' : 'admin
     document.getElementById('pembKuota').value = d.kuotaBimbingan;
     document.getElementById('pembPw').value = '';
     document.getElementById('pembPw').required = false;
-    document.getElementById('pembPwLabel').textContent = 'Kata Sandi Baru (Opsional)';
+    document.getElementById('pembPw').disabled = true;
+    document.getElementById('pembPwWrap').classList.add('hidden');
     document.getElementById('modalPemb').classList.remove('hidden');
   }
 </script>
