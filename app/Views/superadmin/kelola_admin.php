@@ -85,7 +85,7 @@
         <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
         <input type="email" id="admEmail" name="email" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
       </div>
-      <div>
+      <div id="admPwWrap">
         <label id="admPwLabel" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
         <div class="relative">
           <input type="password" id="admPw" name="password" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
@@ -121,7 +121,9 @@
     document.getElementById('admNama').value = '';
     document.getElementById('admEmail').value = '';
     document.getElementById('admPw').value = '';
+    document.getElementById('admPw').disabled = false;
     document.getElementById('admPw').required = true;
+    document.getElementById('admPwWrap').classList.remove('hidden');
     document.getElementById('admPwLabel').textContent = 'Kata Sandi (Wajib)';
     document.getElementById('modalAdmin').classList.remove('hidden');
   }
@@ -134,7 +136,8 @@
     document.getElementById('admEmail').value = d.email;
     document.getElementById('admPw').value = '';
     document.getElementById('admPw').required = false;
-    document.getElementById('admPwLabel').textContent = 'Kata Sandi Baru (Kosongkan jika tetap)';
+    document.getElementById('admPw').disabled = true;
+    document.getElementById('admPwWrap').classList.add('hidden');
     document.getElementById('modalAdmin').classList.remove('hidden');
   }
 </script>
