@@ -99,25 +99,10 @@ $plottingStats = $plottingStats ?? [];
         </span>
       </div>
 
-      <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <input type="text" id="searchTab1" placeholder="Cari kelompok, ketua, atau judul proposal..."
-               class="w-full lg:w-80 px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
-
-        <form id="bulkPlotForm" action="<?= base_url($panelPrefix . '/proposal/bulk-plotting') ?>" method="post" class="flex flex-wrap items-center gap-2">
-          <?= csrf_field() ?>
-          <input type="hidden" name="selectedPkm" value="<?= esc($selectedPkm) ?>">
-          <select name="jenisTinjauan" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-[#112250] outline-none focus:ring-2 focus:ring-[#112250]">
-            <option value="Administrasi">Slot: Administrasi</option>
-            <option value="Substansi">Slot: Substansi</option>
-          </select>
-          <select name="idPeninjau" required class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
-            <option value="">-- Plotting Massal ke Peninjau --</option>
-            <?php foreach ($daftarPeninjau as $dp): ?>
-              <option value="<?= (int) $dp['idUser'] ?>"><?= esc($dp['namaLengkap']) ?> (NIP <?= esc($dp['nip']) ?>)</option>
-            <?php endforeach; ?>
-          </select>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D]">Terapkan Massal</button>
-        </form>
+               class="w-full sm:w-96 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+        <p class="text-[11px] font-semibold text-slate-400">Setiap proposal wajib di-plotting ke 2 peninjau berbeda (Administrasi &amp; Substansi).</p>
       </div>
 
       <?php if (empty($tab1List)): ?>
@@ -147,19 +132,16 @@ $plottingStats = $plottingStats ?? [];
           ?>
             <div data-row class="p-5 hover:bg-slate-50/60 transition space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <input type="checkbox" form="bulkPlotForm" name="proposal_ids[]" value="<?= (int) $row['idProposal'] ?>" class="chk-bulk mt-1 rounded border-slate-300">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#112250] text-white text-[10px] font-extrabold"><?= esc($row['jenisPKM']) ?></span>
-                      <span class="text-xs font-extrabold text-[#112250]"><?= esc($row['namaKelompok']) ?></span>
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold <?= $stBadge ?>"><?= esc($row['statusProposal']) ?></span>
-                    </div>
-                    <h3 class="text-sm font-extrabold text-[#112250] leading-snug"><?= esc($row['judulProposal']) ?></h3>
-                    <p class="text-[11px] text-slate-500 mt-1">
-                      Diunggah: <?= esc($row['tglUnggah']) ?> · Ketua: <strong class="text-slate-600"><?= esc($row['namaKetua'] ?? '-') ?></strong> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?> · <span class="text-[#112250] font-semibold">Wajib 2 peninjau berbeda (Administrasi &amp; Substansi)</span>
-                    </p>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#112250] text-white text-[10px] font-extrabold"><?= esc($row['jenisPKM']) ?></span>
+                    <span class="text-xs font-extrabold text-[#112250]"><?= esc($row['namaKelompok']) ?></span>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold <?= $stBadge ?>"><?= esc($row['statusProposal']) ?></span>
                   </div>
+                  <h3 class="text-sm font-extrabold text-[#112250] leading-snug"><?= esc($row['judulProposal']) ?></h3>
+                  <p class="text-[11px] text-slate-500 mt-1">
+                    Diunggah: <?= esc($row['tglUnggah']) ?> · Ketua: <strong class="text-slate-600"><?= esc($row['namaKetua'] ?? '-') ?></strong> · Pembimbing: <?= esc($row['namaPembimbing'] ?? '-') ?>
+                  </p>
                 </div>
                 <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[11px] font-bold text-[#3C507D] hover:border-[#112250] hover:text-[#112250] transition whitespace-nowrap shrink-0">
@@ -169,7 +151,7 @@ $plottingStats = $plottingStats ?? [];
               </div>
 
               <!-- 2 SLOT PLOTTING TERPISAH: ADMINISTRASI vs SUBSTANSI -->
-              <div class="grid md:grid-cols-2 gap-3.5 pl-0 sm:pl-7">
+              <div class="grid md:grid-cols-2 gap-3.5">
                 <!-- SLOT 1: PENINJAU ADMINISTRASI -->
                 <div class="p-4 rounded-2xl border <?= $doneAdm ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FAF8F5] border-slate-200/90' ?> space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
