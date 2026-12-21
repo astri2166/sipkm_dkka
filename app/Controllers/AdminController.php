@@ -331,9 +331,17 @@ class AdminController extends BaseController
         }
 
         $nimOrId = trim((string) $this->request->getPost('member_identity'));
-        $mhs     = is_numeric($nimOrId) && strlen($nimOrId) === 10
-            ? $this->userModel->findByNim($nimOrId)
-            : $this->userModel->findByUserId((int) $nimOrId);
+        $mhs     = null;
+        if (preg_match('/\b(\d{10})\b/', $nimOrId, $m)) {
+            $mhs = $this->userModel->findByNim($m[1]);
+        } elseif (ctype_digit($nimOrId) && (int) $nimOrId > 0) {
+            $mhs = $this->userModel->findByUserId((int) $nimOrId);
+        } elseif ($nimOrId !== '') {
+            $mhs = $this->userModel->whereIn('role', ['Member', 'Ketua'])
+                                   ->where('statusAkun', 'Aktif')
+                                   ->where('namaLengkap', $nimOrId)
+                                   ->first();
+        }
 
         if (! $mhs || ! in_array($mhs['role'], ['Member', 'Ketua'], true)) {
             return redirect()->back()->with('error', 'Mahasiswa tidak ditemukan atau belum memiliki akun.');
