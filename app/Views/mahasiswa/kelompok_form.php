@@ -37,10 +37,9 @@
                    class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15 outline-none transition">
           </div>
           <div class="sm:col-span-4">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tahun Periode (Otomatis)</label>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 whitespace-nowrap">Tahun Periode</label>
             <input type="text" maxlength="4" name="tahunPeriode" value="<?= date('Y') ?>" readonly tabindex="-1"
                    class="w-full px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-extrabold text-[#112250] cursor-not-allowed">
-            <p class="mt-1 text-[10px] text-slate-400">Otomatis mengikuti tahun berjalan server.</p>
           </div>
         </div>
 
