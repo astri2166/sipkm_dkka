@@ -94,7 +94,7 @@
         <label class="block text-xs font-bold text-slate-700 mb-1">Surel (Email)</label>
         <input type="email" id="dsnEmail" name="email" required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
       </div>
-      <div>
+      <div id="dsnPwWrap">
         <label id="dsnPwLabel" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
         <div class="relative">
           <input type="password" id="dsnPw" name="password" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-[#112250]">
@@ -130,7 +130,9 @@
     document.getElementById('dsnNama').value = '';
     document.getElementById('dsnEmail').value = '';
     document.getElementById('dsnPw').value = '';
+    document.getElementById('dsnPw').disabled = false;
     document.getElementById('dsnPw').required = true;
+    document.getElementById('dsnPwWrap').classList.remove('hidden');
     document.getElementById('dsnPwLabel').textContent = 'Kata Sandi (Wajib)';
     document.getElementById('modalDosen').classList.remove('hidden');
   }
@@ -143,7 +145,8 @@
     document.getElementById('dsnEmail').value = d.email;
     document.getElementById('dsnPw').value = '';
     document.getElementById('dsnPw').required = false;
-    document.getElementById('dsnPwLabel').textContent = 'Kata Sandi Baru (Opsional)';
+    document.getElementById('dsnPw').disabled = true;
+    document.getElementById('dsnPwWrap').classList.add('hidden');
     document.getElementById('modalDosen').classList.remove('hidden');
   }
 </script>
