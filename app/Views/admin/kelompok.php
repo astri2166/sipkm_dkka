@@ -156,19 +156,21 @@
       <div id="kelMemberListContainer" class="space-y-2"></div>
     </div>
 
-    <!-- Form 2: Tambah Anggota Bebas -->
+    <!-- Form 2: Tambah Anggota Bebas (Ketik Manual + Autocomplete) -->
     <form id="formAddMemberKel" method="post" class="pt-4 border-t border-slate-100 space-y-3">
       <?= csrf_field() ?>
       <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Tambah Mahasiswa Belum Berkelompok</h4>
       <div class="flex flex-col sm:flex-row gap-2">
-        <select name="member_identity" required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#112250]">
-          <option value="">-- Pilih Mahasiswa Bebas --</option>
-          <?php foreach ($mahasiswaBebas as $fm): ?>
-            <option value="<?= esc($fm['nim']) ?>"><?= esc($fm['namaLengkap']) ?> (<?= esc($fm['nim']) ?> · <?= esc($fm['programStudi']) ?>)</option>
-          <?php endforeach; ?>
-        </select>
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">+ Tambah Anggota</button>
+        <div class="relative flex-1" id="adminFreeMhsWrap">
+          <input type="text" id="adminFreeMhsInput" name="member_identity" required autocomplete="off"
+                 placeholder="Ketik Nama atau 10 digit NIM mahasiswa belum berkelompok..."
+                 oninput="handleAdminFreeMhsSearch(this.value)"
+                 class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs font-semibold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+          <div id="adminFreeMhsSuggestions" class="hidden absolute z-40 left-0 right-0 bottom-full mb-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-52 overflow-y-auto"></div>
+        </div>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 whitespace-nowrap shrink-0">+ Tambah Anggota</button>
       </div>
+      <p class="text-[11px] text-slate-400">Ketik minimal 1 huruf nama atau angka NIM untuk memunculkan daftar saran otomatis mahasiswa yang belum berkelompok.</p>
     </form>
   </div>
 </div>
@@ -179,6 +181,66 @@
   initTablePagination({ tbodyId: 'tbodyKelompok', pagerId: 'pagerKelompok', searchId: 'searchKelompokTbl', perPage: 20 });
   const CSRF_NAME = '<?= csrf_token() ?>';
   const CSRF_HASH = '<?= csrf_hash() ?>';
+  const ADMIN_FREE_STUDENTS = <?= json_encode(array_map(static function ($s) {
+    $nim = (string) ($s['nim'] ?? '');
+    return [
+      'idUser'       => (int) $s['idUser'],
+      'nim'          => $nim,
+      'namaLengkap'  => (string) $s['namaLengkap'],
+      'programStudi' => (string) ($s['programStudi'] ?: '-'),
+      'angkatan'     => strlen($nim) >= 2 ? ('20' . substr($nim, 0, 2)) : '-',
+    ];
+  }, $mahasiswaBebas)) ?>;
+
+  function handleAdminFreeMhsSearch(rawVal) {
+    const box = document.getElementById('adminFreeMhsSuggestions');
+    if (!box) return;
+    const q = (rawVal || '').trim().toLowerCase();
+    if (q.length < 1) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    const matches = ADMIN_FREE_STUDENTS.filter((s) =>
+      s.namaLengkap.toLowerCase().includes(q) || s.nim.includes(q) || s.programStudi.toLowerCase().includes(q)
+    ).slice(0, 8);
+
+    if (matches.length === 0) {
+      box.innerHTML = '<div class="p-3 text-[11px] font-semibold text-rose-600">Tidak ada mahasiswa bebas yang cocok.</div>';
+      box.classList.remove('hidden');
+      return;
+    }
+
+    box.innerHTML = matches.map((s) => {
+      const safeName = s.namaLengkap.replace(/'/g, '');
+      const safeProdi = s.programStudi.replace(/'/g, '');
+      const label = `${safeName} (${s.nim} - ${safeProdi})`;
+      return `
+        <button type="button" onclick="pickAdminFreeMhs('${label}')"
+                class="w-full text-left px-3.5 py-2.5 hover:bg-[#FAF8F5] border-b border-slate-100 last:border-0 text-xs transition">
+          <span class="font-bold text-[#112250]">${s.namaLengkap}</span>
+          <span class="text-slate-500 font-mono"> · ${s.nim}</span>
+          <span class="block text-[10px] text-[#3C507D] mt-0.5">${s.programStudi} · Angkatan ${s.angkatan}</span>
+        </button>
+      `;
+    }).join('');
+    box.classList.remove('hidden');
+  }
+
+  function pickAdminFreeMhs(label) {
+    const inp = document.getElementById('adminFreeMhsInput');
+    const box = document.getElementById('adminFreeMhsSuggestions');
+    if (inp) inp.value = label;
+    if (box) box.classList.add('hidden');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#adminFreeMhsWrap')) {
+      const box = document.getElementById('adminFreeMhsSuggestions');
+      if (box) box.classList.add('hidden');
+    }
+  });
 
   function openKelompokEditModal(d) {
     document.getElementById('kelModalHeading').textContent = `Kelola Tim: ${d.namaKelompok}`;
@@ -187,6 +249,10 @@
     document.getElementById('kelEditNama').value = d.namaKelompok;
     document.getElementById('kelEditTahun').value = d.tahunPeriode;
     document.getElementById('kelEditPembimbing').value = d.idPembimbing;
+    const freeInp = document.getElementById('adminFreeMhsInput');
+    const freeBox = document.getElementById('adminFreeMhsSuggestions');
+    if (freeInp) freeInp.value = '';
+    if (freeBox) { freeBox.classList.add('hidden'); freeBox.innerHTML = ''; }
 
     const listEl = document.getElementById('kelMemberListContainer');
     listEl.innerHTML = '';
