@@ -17,17 +17,22 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="<?= base_url('assets/css/sipkm-ui.css') ?>">
   <style>
-    /* Sliding Auth Split-Screen (50/50 sejajar dengan transisi mulus) */
+    /* Full-Bleed Desktop Split-Screen (50/50 penuh layar tanpa kotak mengambang) */
     .auth-shell {
       position: relative;
-      min-height: 670px;
+      width: 100%;
     }
     @media (min-width: 1024px) {
+      .auth-shell {
+        height: 100vh;
+        min-height: 600px;
+      }
       .auth-form-pane {
-        position: absolute;
+        position: absolute !important;
         top: 0;
         bottom: 0;
         width: 50%;
+        overflow-y: auto;
         transition: opacity 0.55s cubic-bezier(0.65, 0, 0.35, 1),
                     transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
       }
@@ -60,11 +65,12 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
 
       /* Panel Biru Overlay yang meluncur Kanan <-> Kiri */
       .auth-overlay-panel {
-        position: absolute;
+        position: absolute !important;
         top: 0;
         bottom: 0;
         left: 0;
         width: 50%;
+        height: 100%;
         z-index: 20;
         transform: translateX(100%);
         transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
@@ -76,7 +82,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
 
       /* Cross-fade teks di dalam panel biru */
       .overlay-copy {
-        position: absolute;
+        position: absolute !important;
         inset: 0;
         transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
       }
@@ -106,28 +112,34 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
       .auth-shell {
         min-height: auto;
       }
+      .auth-overlay-panel {
+        position: relative;
+      }
+      .overlay-copy {
+        position: relative;
+      }
       .auth-form-register,
       .overlay-copy-register {
-        display: none;
+        display: none !important;
       }
       .auth-shell.is-register .auth-form-login,
       .auth-shell.is-register .overlay-copy-login {
-        display: none;
+        display: none !important;
       }
       .auth-shell.is-register .auth-form-register,
       .auth-shell.is-register .overlay-copy-register {
-        display: flex;
+        display: flex !important;
       }
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-4 sm:p-6">
-  <div id="authShell" class="auth-shell <?= $isRegInit ? 'is-register' : '' ?> max-w-5xl w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col lg:block">
+<body class="m-0 p-0 min-h-screen lg:h-screen bg-white lg:overflow-hidden">
+  <div id="authShell" class="auth-shell <?= $isRegInit ? 'is-register' : '' ?> w-full min-h-screen lg:h-screen bg-white overflow-hidden flex flex-col lg:block">
 
     <!-- =================================================================== -->
     <!-- PANEL BIRU OVERLAY (MELUNCUR KANAN <-> KIRI SEJAJAR 50/50)          -->
     <!-- =================================================================== -->
-    <div class="auth-overlay-panel relative bg-[#112250] text-white overflow-hidden min-h-[260px] lg:min-h-0">
+    <div class="auth-overlay-panel bg-[#112250] text-white overflow-hidden">
       <img id="overlayBgImg"
            src="<?= base_url($isRegInit ? 'assets/img/hero-students.jpg' : 'assets/img/ubl-gate.jpg') ?>"
            data-login-src="<?= base_url('assets/img/ubl-gate.jpg') ?>"
@@ -137,7 +149,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
       <div class="absolute inset-0 bg-gradient-to-br from-[#0D1B42]/95 via-[#112250]/90 to-[#2B4378]/95"></div>
 
       <!-- KONTEN OVERLAY: MODE LOGIN (Tampil saat panel di kanan) -->
-      <div class="overlay-copy overlay-copy-login p-8 sm:p-10 flex flex-col justify-between h-full">
+      <div class="overlay-copy overlay-copy-login px-8 py-8 sm:px-14 sm:py-10 flex flex-col justify-between h-full">
         <div class="space-y-6">
           <div>
             <a href="<?= base_url('/') ?>"
@@ -179,7 +191,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
       </div>
 
       <!-- KONTEN OVERLAY: MODE REGISTER (Tampil saat panel meluncur ke kiri) -->
-      <div class="overlay-copy overlay-copy-register p-8 sm:p-10 flex flex-col justify-between h-full">
+      <div class="overlay-copy overlay-copy-register px-8 py-8 sm:px-14 sm:py-10 flex flex-col justify-between h-full">
         <div class="space-y-6">
           <div>
             <a href="<?= base_url('/') ?>"
@@ -226,23 +238,23 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
     </div>
 
     <!-- =================================================================== -->
-    <!-- FORM 1: MASUK (POSISI KIRI 50%, SEJAJAR DENGAN PANEL BIRU KANAN)    -->
+    <!-- FORM 1: MASUK (POSISI KIRI 50%, PENUH LAYAR DESKTOP)                -->
     <!-- =================================================================== -->
-    <div class="auth-form-pane auth-form-login bg-white p-8 sm:p-10 flex flex-col justify-between overflow-y-auto">
-      <div class="flex items-center justify-between gap-3 mb-5">
-        <span class="px-3 py-1 rounded-full bg-[#FAF8F5] border border-slate-200 text-[11px] font-bold text-[#112250]">
+    <div class="auth-form-pane auth-form-login bg-white px-8 py-8 sm:px-14 sm:py-10 flex flex-col justify-between">
+      <div class="max-w-lg w-full mx-auto flex items-center justify-between gap-3">
+        <span class="px-3 py-1 rounded-full bg-[#FAF8F5] border border-slate-200 text-xs font-bold text-[#112250]">
           SIPKM-DKKA · UBL
         </span>
-        <div class="inline-flex items-center gap-1 bg-[#FAF8F5] border border-slate-200 p-0.5 rounded-full text-[11px]">
+        <div class="inline-flex items-center gap-1 bg-[#FAF8F5] border border-slate-200 p-0.5 rounded-full text-xs">
           <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-0.5 rounded-full font-extrabold transition <?= $lang === 'id' ? 'bg-[#112250] text-white' : 'text-slate-500 hover:text-[#112250]' ?>">ID</a>
           <a href="<?= base_url('lang/en') ?>" class="px-2.5 py-0.5 rounded-full font-extrabold transition <?= $lang === 'en' ? 'bg-[#112250] text-white' : 'text-slate-500 hover:text-[#112250]' ?>">EN</a>
         </div>
       </div>
 
-      <div class="my-auto space-y-5">
+      <div class="max-w-lg w-full mx-auto my-auto space-y-5 py-4">
         <div>
-          <h2 class="text-2xl font-extrabold text-[#112250]"><?= esc(SipkmHelper::t('login_form_title', $lang)) ?></h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1"><?= esc(SipkmHelper::t('login_form_sub', $lang)) ?></p>
+          <h2 class="text-2xl sm:text-[28px] font-extrabold text-[#112250] leading-tight"><?= esc(SipkmHelper::t('login_form_title', $lang)) ?></h2>
+          <p class="text-sm text-slate-500 mt-1"><?= esc(SipkmHelper::t('login_form_sub', $lang)) ?></p>
         </div>
 
         <?php if (! $isRegInit && session()->getFlashdata('success')): ?>
@@ -298,8 +310,8 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
         </form>
       </div>
 
-      <div class="mt-6 pt-5 border-t border-slate-100 text-center">
-        <p class="text-xs text-slate-500">
+      <div class="max-w-lg w-full mx-auto mt-4 pt-5 border-t border-slate-100 text-center">
+        <p class="text-xs sm:text-sm text-slate-500">
           <?= esc(SipkmHelper::t('login_no_account', $lang)) ?>
           <a href="<?= base_url('register') ?>" onclick="event.preventDefault(); switchAuthMode('register');"
              class="font-extrabold text-[#112250] hover:underline ml-1 cursor-pointer">
@@ -310,27 +322,27 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
     </div>
 
     <!-- =================================================================== -->
-    <!-- FORM 2: DAFTAR MAHASISWA (POSISI KANAN 50%, SEJAJAR PANEL BIRU KIRI)-->
+    <!-- FORM 2: DAFTAR MAHASISWA (POSISI KANAN 50%, PENUH LAYAR DESKTOP)    -->
     <!-- =================================================================== -->
-    <div class="auth-form-pane auth-form-register bg-white p-7 sm:p-9 flex flex-col justify-between overflow-y-auto">
-      <div class="flex items-center justify-between gap-3 mb-4">
-        <span class="px-3 py-1 rounded-full bg-[#FAF8F5] border border-slate-200 text-[11px] font-bold text-[#112250]">
+    <div class="auth-form-pane auth-form-register bg-white px-8 py-6 sm:px-14 sm:py-8 flex flex-col justify-between">
+      <div class="max-w-lg w-full mx-auto flex items-center justify-between gap-3">
+        <span class="px-3 py-1 rounded-full bg-[#FAF8F5] border border-slate-200 text-xs font-bold text-[#112250]">
           Registrasi Mandiri
         </span>
-        <div class="inline-flex items-center gap-1 bg-[#FAF8F5] border border-slate-200 p-0.5 rounded-full text-[11px]">
+        <div class="inline-flex items-center gap-1 bg-[#FAF8F5] border border-slate-200 p-0.5 rounded-full text-xs">
           <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-0.5 rounded-full font-extrabold transition <?= $lang === 'id' ? 'bg-[#112250] text-white' : 'text-slate-500 hover:text-[#112250]' ?>">ID</a>
           <a href="<?= base_url('lang/en') ?>" class="px-2.5 py-0.5 rounded-full font-extrabold transition <?= $lang === 'en' ? 'bg-[#112250] text-white' : 'text-slate-500 hover:text-[#112250]' ?>">EN</a>
         </div>
       </div>
 
-      <div class="my-auto space-y-3.5">
+      <div class="max-w-lg w-full mx-auto my-auto space-y-3.5 py-2">
         <div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-[#112250]"><?= esc(SipkmHelper::t('reg_form_title', $lang)) ?></h2>
-          <p class="text-xs text-slate-500 mt-0.5"><?= esc(SipkmHelper::t('reg_form_sub', $lang)) ?></p>
+          <h2 class="text-2xl sm:text-[26px] font-extrabold text-[#112250] leading-tight"><?= esc(SipkmHelper::t('reg_form_title', $lang)) ?></h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1"><?= esc(SipkmHelper::t('reg_form_sub', $lang)) ?></p>
         </div>
 
         <?php if ($isRegInit && session()->getFlashdata('error')): ?>
-          <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
             <?= session()->getFlashdata('error') ?>
           </div>
         <?php endif; ?>
@@ -339,57 +351,57 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
           <?= csrf_field() ?>
 
           <div class="grid sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-6">
-              <label for="regNim" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('reg_nim_label', $lang)) ?></label>
+            <div class="sm:col-span-5">
+              <label for="regNim" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">NIM (10 Digit)</label>
               <input type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10"
                      id="regNim" name="nim" value="<?= esc(old('nim')) ?>" required
                      placeholder="2412500401"
                      oninput="this.value = this.value.replace(/\D/g, ''); handleNimParse(this.value)"
-                     class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs sm:text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+                     class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
             </div>
-            <div class="sm:col-span-4">
-              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Program Studi</label>
-              <input type="text" id="regProdi" readonly tabindex="-1" placeholder="Otomatis..."
-                     class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-[#112250] cursor-not-allowed">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Program Studi</label>
+              <input type="text" id="regProdi" readonly tabindex="-1" placeholder="Otomatis dari NIM..."
+                     class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-[#112250] cursor-not-allowed">
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Angk.</label>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Angk.</label>
               <input type="text" id="regAngkatan" readonly tabindex="-1" placeholder="20XX"
-                     class="w-full px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-center text-[#112250] cursor-not-allowed">
+                     class="w-full px-2 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-center text-[#112250] cursor-not-allowed">
             </div>
           </div>
-          <p id="nimFeedback" class="-mt-1.5 text-[11px] font-semibold text-slate-400"><?= esc(SipkmHelper::t('reg_nim_hint', $lang)) ?></p>
+          <p id="nimFeedback" class="-mt-1 text-[11px] font-semibold text-slate-400"><?= esc(SipkmHelper::t('reg_nim_hint', $lang)) ?></p>
 
           <div>
-            <label for="regNama" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('reg_name_label', $lang)) ?></label>
+            <label for="regNama" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('reg_name_label', $lang)) ?></label>
             <input type="text" id="regNama" name="namaLengkap" value="<?= esc(old('namaLengkap')) ?>" required minlength="3" maxlength="60"
                    placeholder="<?= esc(SipkmHelper::t('reg_name_placeholder', $lang)) ?>"
                    onblur="formatTitleCaseInput(this)"
-                   class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs sm:text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
-            <p class="mt-0.5 text-[10px] font-medium text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+            <p class="mt-1 text-[11px] font-medium text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
           </div>
 
           <div>
-            <label for="regEmail" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('reg_email_label', $lang)) ?></label>
+            <label for="regEmail" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('reg_email_label', $lang)) ?></label>
             <input type="email" id="regEmail" name="email" value="<?= esc(old('email')) ?>" required maxlength="60"
                    placeholder="2412500401@student.budiluhur.ac.id"
                    oninput="handleEmailCheck(this.value)"
-                   class="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs sm:text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
-            <p id="emailFeedback" class="mt-0.5 text-[10px] font-semibold text-slate-500"><?= esc(SipkmHelper::t('reg_email_hint', $lang)) ?></p>
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+            <p id="emailFeedback" class="mt-1 text-[11px] font-semibold text-slate-500 truncate">Format wajib: &lt;NIM&gt;@student.budiluhur.ac.id (otomatis dari NIM).</p>
           </div>
 
           <div>
-            <label for="regPassword" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('password_label', $lang)) ?></label>
+            <label for="regPassword" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= esc(SipkmHelper::t('password_label', $lang)) ?></label>
             <div class="relative">
               <input type="password" id="regPassword" name="password" required
                      placeholder="<?= esc(SipkmHelper::t('reg_pw_placeholder', $lang)) ?>"
-                     class="w-full px-3.5 py-2 pr-11 rounded-xl bg-[#FAF8F5] border border-slate-200 text-xs sm:text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
+                     class="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
               <button type="button" onclick="togglePasswordVisibility('regPassword', this)"
-                      class="absolute right-3 top-2 text-slate-400 hover:text-[#112250]">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      class="absolute right-3.5 top-2.5 text-slate-400 hover:text-[#112250]">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
-            <div class="mt-1.5 grid grid-cols-2 gap-1 text-[10px] text-slate-400">
+            <div class="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-400">
               <span id="regpw-len"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_len', $lang)) ?></span>
               <span id="regpw-upper"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_upper', $lang)) ?></span>
               <span id="regpw-num"><span data-dot>○</span> <?= esc(SipkmHelper::t('pw_rule_num', $lang)) ?></span>
@@ -398,14 +410,14 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
           </div>
 
           <button id="btnRegisterSubmit" type="submit"
-                  class="w-full py-3 rounded-xl bg-[#112250] text-white text-sm font-extrabold hover:bg-[#3C507D] transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                  class="w-full py-3 rounded-xl bg-[#112250] text-white text-sm font-extrabold hover:bg-[#3C507D] transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
             <?= esc(SipkmHelper::t('register_student_cta', $lang)) ?>
           </button>
         </form>
       </div>
 
-      <div class="mt-4 pt-3.5 border-t border-slate-100 text-center">
-        <p class="text-xs text-slate-500">
+      <div class="max-w-lg w-full mx-auto pt-3 border-t border-slate-100 text-center">
+        <p class="text-xs sm:text-sm text-slate-500">
           <?= esc(SipkmHelper::t('reg_has_account', $lang)) ?>?
           <a href="<?= base_url('login') ?>" onclick="event.preventDefault(); switchAuthMode('login');"
              class="font-extrabold text-[#112250] hover:underline ml-1 cursor-pointer">
