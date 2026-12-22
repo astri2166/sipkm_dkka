@@ -55,11 +55,11 @@ $jalur2Done = ($step3Prop ? 1 : 0) + ($step4TtdR ? 1 : 0) + ($step5Final ? 1 : 0
       <!-- Step 1.1: Logbook -->
       <div class="p-2.5 rounded-xl border <?= $step1Bimb ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FAF8F5] border-slate-200/80' ?> space-y-1.5">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-extrabold text-[#112250] flex items-center gap-1.5">
+          <span class="font-extrabold text-[#112250] flex items-center gap-1.5 min-w-0 truncate">
             <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 <?= $step1Bimb ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600' ?>"><?= $step1Bimb ? '✓' : '1' ?></span>
-            Logbook Rutin
+            <span class="truncate">Logbook Rutin</span>
           </span>
-          <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full <?= $step1Bimb ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' ?>">
+          <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 <?= $step1Bimb ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' ?>">
             <?= $step1Bimb ? 'Berjalan' : 'Belum' ?>
           </span>
         </div>
@@ -111,12 +111,12 @@ $jalur2Done = ($step3Prop ? 1 : 0) + ($step4TtdR ? 1 : 0) + ($step5Final ? 1 : 0
       <!-- Step 2.1: Proposal Awal & Plotting -->
       <div class="p-2.5 rounded-xl border <?= $step3Prop ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FAF8F5] border-slate-200/80' ?> space-y-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-extrabold text-[#112250] flex items-center gap-1.5">
+          <span class="font-extrabold text-[#112250] flex items-center gap-1.5 min-w-0 truncate">
             <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 <?= $step3Prop ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600' ?>"><?= $step3Prop ? '✓' : '1' ?></span>
-            Proposal &amp; Plotting
+            <span class="truncate">Proposal &amp; Plotting</span>
           </span>
           <?php if (! empty($trProp['jenisPKM'])): ?>
-            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#112250]/10 text-[#112250]"><?= esc($trProp['jenisPKM']) ?></span>
+            <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-[#112250]/10 text-[#112250] whitespace-nowrap shrink-0"><?= esc($trProp['jenisPKM']) ?></span>
           <?php endif; ?>
         </div>
         <p class="text-[10px] text-slate-600 truncate">Adm: <strong><?= esc($trPenAdm['namaPeninjau'] ?? 'Menunggu') ?></strong></p>
@@ -127,11 +127,11 @@ $jalur2Done = ($step3Prop ? 1 : 0) + ($step4TtdR ? 1 : 0) + ($step5Final ? 1 : 0
       <!-- Step 2.2: Penilaian & 2 TTD Peninjau -->
       <div class="p-2.5 rounded-xl border <?= $step4TtdR ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FAF8F5] border-slate-200/80' ?> space-y-1">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-extrabold text-[#112250] flex items-center gap-1.5">
+          <span class="font-extrabold text-[#112250] flex items-center gap-1.5 min-w-0 truncate">
             <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 <?= $step4TtdR ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600' ?>"><?= $step4TtdR ? '✓' : '2' ?></span>
-            2 TTD Peninjau
+            <span class="truncate">2 TTD Peninjau</span>
           </span>
-          <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full <?= $step4TtdR ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' ?>">
+          <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 <?= $step4TtdR ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' ?>">
             <?= $step4TtdR ? 'Lengkap' : 'Proses' ?>
           </span>
         </div>
