@@ -353,30 +353,30 @@ $plottingStats = $plottingStats ?? [];
 
                   <div class="md:col-span-5 p-3.5 rounded-2xl bg-white border border-slate-200/80 flex flex-col justify-between space-y-2.5">
                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dokumen Terverifikasi</span>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       <?php if ($hasTtdAdm || $hasTtdSub): ?>
                         <a href="<?= base_url($panelPrefix . '/proposal/surat-revisi/' . (int) $row['idProposal']) ?>" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-[#112250] text-[#E0C58F] text-[11px] font-extrabold hover:bg-[#3C507D] transition whitespace-nowrap shadow-xs">
+                           class="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#112250] text-[#E0C58F] text-[11px] font-extrabold hover:bg-[#3C507D] transition whitespace-nowrap shadow-xs">
                           <span>Surat Peninjau</span>
                           <span>&#8599;</span>
                         </a>
                       <?php endif; ?>
                       <?php if (! empty($row['tautanDriveLampiran'])): ?>
                         <a href="<?= esc($row['tautanDriveLampiran']) ?>" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] transition whitespace-nowrap">
+                           class="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] transition whitespace-nowrap">
                           <span>Drive Pemb.</span>
                           <span>&#8599;</span>
                         </a>
                       <?php elseif (! empty($row['tautanGoogleDocs'])): ?>
                         <a href="<?= esc($row['tautanGoogleDocs']) ?>" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] transition whitespace-nowrap">
+                           class="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] transition whitespace-nowrap">
                           <span>Draft Awal</span>
                           <span>&#8599;</span>
                         </a>
                       <?php endif; ?>
                       <?php if (! empty($row['tautanRevisiFinal'])): ?>
                         <a href="<?= esc($row['tautanRevisiFinal']) ?>" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold hover:border-emerald-500 transition whitespace-nowrap">
+                           class="flex-1 min-w-fit inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold hover:border-emerald-500 transition whitespace-nowrap">
                           <span>Folder Final</span>
                           <span>&#8599;</span>
                         </a>
