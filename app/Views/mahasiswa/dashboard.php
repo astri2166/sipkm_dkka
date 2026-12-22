@@ -2,6 +2,7 @@
 
 <?= $this->section('content') ?>
 <?php
+$isEn       = \App\Libraries\SipkmHelper::getLang() === 'en';
 $kel        = $ctx['kelompok'];
 $prop       = $ctx['proposal'];
 $penAdm     = $ctx['penAdm'] ?? null;
@@ -41,9 +42,9 @@ $statusTtd  = $prop['statusPengajuanTtd'] ?? 'Belum Diajukan';
     <p class="text-[11px] text-slate-500 mt-1"><?= esc($prop['jenisPKM'] ?? 'Belum dipilih') ?></p>
   </div>
   <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-    <p class="text-[11px] font-bold uppercase text-slate-400">Pengajuan TTD Pemb.</p>
+    <p class="text-[11px] font-bold uppercase text-slate-400"><?= $isEn ? 'Advisor Signature' : 'Pengajuan TTD Pemb.' ?></p>
     <p class="text-base font-extrabold text-[#112250] mt-2"><?= esc($statusTtd) ?></p>
-    <p class="text-[11px] text-slate-500 mt-1"><?= ! empty($prop['ttdPembimbing']) ? 'Ber-TTD Pembimbing' : 'Menunggu Pengesahan' ?></p>
+    <p class="text-[11px] text-slate-500 mt-1"><?= ! empty($prop['ttdPembimbing']) ? ($isEn ? 'Signed by Advisor' : 'Ber-TTD Pembimbing') : ($isEn ? 'Awaiting Approval' : 'Menunggu Pengesahan') ?></p>
   </div>
 </div>
 
