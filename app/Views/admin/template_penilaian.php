@@ -51,10 +51,6 @@ $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan'
       <p class="text-xs text-slate-500 mt-0.5">Jumlah total bobot seluruh kriteria wajib tepat <strong>100%</strong> agar dapat disimpan.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2.5">
-      <button type="button" onclick="document.getElementById('modalNewPkmScheme').classList.remove('hidden')"
-              class="px-3 py-1.5 rounded-xl border border-dashed border-[#3C507D]/50 bg-[#FAF8F5] text-[#112250] text-xs font-extrabold hover:border-[#112250] whitespace-nowrap">
-        + Tambah Skema PKM
-      </button>
       <span id="totalBobotBadge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700 whitespace-nowrap">Total Bobot: 100%</span>
       <input type="tel" maxlength="4" name="tahunBerlaku" value="<?= esc($curData['tahunBerlaku'] ?? date('Y')) ?>" class="w-20 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-center">
     </div>
@@ -85,19 +81,6 @@ $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan'
     </button>
   </div>
 </form>
-
-<!-- MODAL TAMBAH SKEMA PKM BARU -->
-<div id="modalNewPkmScheme" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 p-4 flex">
-  <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-    <h3 class="text-sm font-extrabold text-[#112250]">Tambah Kartu Skema PKM Baru</h3>
-    <p class="text-xs text-slate-500">Masukkan kode jenis PKM (misal: PKM-KTI) untuk langsung menyiapkan rubrik substansinya.</p>
-    <input type="text" id="newPkmCodeInput" placeholder="PKM-XXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase font-bold outline-none focus:ring-2 focus:ring-[#112250]">
-    <div class="flex justify-end gap-2">
-      <button type="button" onclick="document.getElementById('modalNewPkmScheme').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Batal</button>
-      <button type="button" onclick="goNewPkmScheme()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#112250] text-white">Buat Rubrik</button>
-    </div>
-  </div>
-</div>
 <?php endif; ?>
 <?= $this->endSection() ?>
 
@@ -177,11 +160,6 @@ $curItems = $curData['items'] ?? [['kriteria' => 'Kreativitas & Inovasi Gagasan'
       ? 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700'
       : 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700';
     saveBtn.disabled = !ok;
-  }
-  function goNewPkmScheme() {
-    const code = (document.getElementById('newPkmCodeInput').value || '').trim().toUpperCase();
-    if (!code) return alert('Masukkan kode jenis PKM.');
-    window.location.href = `<?= base_url($panelPrefix . '/template?tab=substansi&pkm=') ?>${encodeURIComponent(code)}`;
   }
   recalcSubstansiBobot();
 </script>
