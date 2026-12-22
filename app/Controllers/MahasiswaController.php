@@ -666,15 +666,22 @@ class MahasiswaController extends BaseController
      */
     private function verifyGoogleDrivePublicAccess(string $url): array
     {
+        $isEn = SipkmHelper::getLang() === 'en';
+
         if (! $this->isValidGoogleUrl($url, true)) {
             return [
                 'ok'      => false,
-                'message' => 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.',
+                'message' => $isEn
+                    ? 'URL must be a valid Google Drive link starting with https://drive.google.com/.'
+                    : 'Format URL harus berupa tautan Google Drive yang diawali https://drive.google.com/.',
             ];
         }
 
         if (! function_exists('curl_init')) {
-            return ['ok' => true, 'message' => 'Format tautan Google Drive valid.'];
+            return [
+                'ok'      => true,
+                'message' => $isEn ? 'Google Drive link format is valid.' : 'Format tautan Google Drive valid.',
+            ];
         }
 
         $ch = curl_init($url);
@@ -695,7 +702,9 @@ class MahasiswaController extends BaseController
         if ($code === 0) {
             return [
                 'ok'      => true,
-                'message' => 'Format tautan Google Drive valid (koneksi pengecekan luar tidak terjangkau dari jaringan lokal).',
+                'message' => $isEn
+                    ? 'Google Drive link format is valid (external access check unreachable from local network).'
+                    : 'Format tautan Google Drive valid (koneksi pengecekan luar tidak terjangkau dari jaringan lokal).',
             ];
         }
 
@@ -705,14 +714,18 @@ class MahasiswaController extends BaseController
         if ($redirectedToLogin || $titleIsLogin || $code === 401 || $code === 403) {
             return [
                 'ok'      => false,
-                'message' => 'Peringatan: Tautan Google Drive masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
+                'message' => $isEn
+                    ? 'Warning: Google Drive link is still restricted/Private! Change Share settings to "Anyone with the link -> Viewer".'
+                    : 'Peringatan: Tautan Google Drive masih terkunci/Privat! Ubah izin Berbagi menjadi "Siapa saja yang memiliki link -> Pelihat (Viewer)".',
             ];
         }
 
         if ($code === 404) {
             return [
                 'ok'      => false,
-                'message' => 'File atau folder Google Drive tidak ditemukan (404). Pastikan tautan yang disalin sudah benar.',
+                'message' => $isEn
+                    ? 'Google Drive file or folder not found (404). Please verify the copied link.'
+                    : 'File atau folder Google Drive tidak ditemukan (404). Pastikan tautan yang disalin sudah benar.',
             ];
         }
 
@@ -727,7 +740,9 @@ class MahasiswaController extends BaseController
 
         return [
             'ok'      => true,
-            'message' => '✓ Tautan Google Drive terbuka untuk publik / semua orang' . $docTitle . '.',
+            'message' => $isEn
+                ? '✓ Google Drive link is publicly accessible' . $docTitle . '.'
+                : '✓ Tautan Google Drive terbuka untuk publik / semua orang' . $docTitle . '.',
         ];
     }
 
