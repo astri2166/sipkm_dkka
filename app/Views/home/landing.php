@@ -145,15 +145,15 @@ $dashboardUrl = $isLoggedIn ? RoleFilter::dashboardUrlByRole((string) session()-
     </form>
   </div>
 
-  <!-- Strip Filter Kategori -->
-  <div class="flex flex-wrap items-center gap-2 mb-7">
+  <!-- Strip Filter Kategori (Horizontal Scroll) -->
+  <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-5">
     <a href="<?= base_url('/') ?>#papan-lomba"
-       class="px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === '' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+       class="shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === '' ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
       <?= esc(SipkmHelper::t('all_categories', $lang)) ?>
     </a>
     <?php foreach ($daftarKategori as $kat): ?>
       <a href="<?= base_url('/?kategori=' . urlencode($kat) . ($keyword !== '' ? '&search=' . urlencode($keyword) : '')) ?>#papan-lomba"
-         class="px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === $kat ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
+         class="shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition <?= $kategoriAktif === $kat ? 'bg-[#112250] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#112250]' ?>">
         <?= esc($kat) ?>
       </a>
     <?php endforeach; ?>
