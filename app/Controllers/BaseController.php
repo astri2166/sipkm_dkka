@@ -121,6 +121,25 @@ abstract class BaseController extends Controller
             return ['ok' => false, 'message' => 'NIP wajib tepat 6 digit angka.'];
         }
 
+        // Aturan Pemisahan Peran: Dosen Pembimbing tidak bisa menjadi Dosen Peninjau dan sebaliknya
+        $oppositeRole  = $targetRole === 'Pembimbing' ? 'Dosen' : 'Pembimbing';
+        $oppositeLabel = $oppositeRole === 'Pembimbing' ? 'Dosen Pembimbing' : 'Dosen Peninjau';
+        $targetLabel   = $targetRole === 'Pembimbing' ? 'Dosen Pembimbing' : 'Dosen Peninjau';
+
+        $conflict = $userModel->where('role', $oppositeRole)
+                              ->groupStart()
+                                  ->where('nip', $nip)
+                                  ->orWhere('LOWER(email)', strtolower($email))
+                                  ->orWhere('LOWER(namaLengkap)', strtolower($namaLengkap))
+                              ->groupEnd()
+                              ->first();
+        if ($conflict) {
+            return [
+                'ok'      => false,
+                'message' => "Akun atas nama {$conflict['namaLengkap']} (NIP {$conflict['nip']}) sudah terdaftar sebagai {$oppositeLabel}. Setiap {$oppositeLabel} tidak dapat didaftarkan menjadi {$targetLabel}.",
+            ];
+        }
+
         $pwCheck = SipkmHelper::validatePasswordStrength($password);
         if (! $pwCheck['valid']) {
             return ['ok' => false, 'message' => implode(' ', $pwCheck['errors'])];
@@ -177,6 +196,26 @@ abstract class BaseController extends Controller
 
         if (! preg_match('/^\d{6}$/', $nip)) {
             return ['ok' => false, 'message' => 'NIP wajib tepat 6 digit angka.'];
+        }
+
+        // Aturan Pemisahan Peran saat edit: tidak boleh sama dengan akun peran seberangnya
+        $oppositeRole  = $targetRole === 'Pembimbing' ? 'Dosen' : 'Pembimbing';
+        $oppositeLabel = $oppositeRole === 'Pembimbing' ? 'Dosen Pembimbing' : 'Dosen Peninjau';
+        $targetLabel   = $targetRole === 'Pembimbing' ? 'Dosen Pembimbing' : 'Dosen Peninjau';
+
+        $conflict = $userModel->where('role', $oppositeRole)
+                              ->where('idUser !=', $idUser)
+                              ->groupStart()
+                                  ->where('nip', $nip)
+                                  ->orWhere('LOWER(email)', strtolower($email))
+                                  ->orWhere('LOWER(namaLengkap)', strtolower($namaLengkap))
+                              ->groupEnd()
+                              ->first();
+        if ($conflict) {
+            return [
+                'ok'      => false,
+                'message' => "Akun atas nama {$conflict['namaLengkap']} (NIP {$conflict['nip']}) sudah terdaftar sebagai {$oppositeLabel}. Setiap {$oppositeLabel} tidak dapat menjadi {$targetLabel}.",
+            ];
         }
 
         $validation = \Config\Services::validation();
