@@ -56,47 +56,79 @@ $stBadgeCls = match ($stTtd) {
     </div>
   </div>
 
-  <!-- RINCIAN PERBAIKAN KETUA -->
-  <div class="p-4 rounded-2xl bg-[#FAF8F5]/70 border border-slate-200 space-y-1.5 text-xs">
-    <p class="font-extrabold text-[#112250]">Rincian Perbaikan / Revisi yang Telah Dilakukan Tim (Dari Surat Pengajuan):</p>
-    <div class="text-slate-700 whitespace-pre-line leading-relaxed">
-      <?= trim((string) ($prop['rincianRevisiKetua'] ?? '')) !== '' ? esc($prop['rincianRevisiKetua']) : '<span class="text-slate-400 italic">Ketua tim belum mengisi rincian perbaikan.</span>' ?>
-    </div>
-  </div>
-
-  <!-- 2 RINGKASAN PENINJAUAN BERDAMPINGAN (ADMINISTRASI & SUBSTANSI) -->
-  <div class="grid md:grid-cols-2 gap-4 text-xs">
-    <div class="p-4 rounded-2xl bg-[#FAF8F5] border border-slate-200 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <p class="font-extrabold text-[#112250]">Peninjau Administrasi</p>
-        <span class="text-[10px] font-bold text-slate-500"><?= esc($prop['namaPeninjauAdm'] ?? 'Belum Di-plotting') ?></span>
+  <!-- PRATINJAU SURAT PENGAJUAN TTD DOSEN PEMBIMBING (MENGGANTIKAN KARTU 1 & KARTU 2 PENINJAU) -->
+  <div class="rounded-2xl border border-slate-300 bg-[#FAF8F5]/50 p-5 sm:p-7 space-y-5 text-xs">
+    <div class="flex items-center gap-4 pb-3 border-b-2 border-[#112250]">
+      <img src="<?= base_url('assets/img/logo-budiluhur.png') ?>" alt="Logo UBL" class="w-12 h-12 object-contain shrink-0">
+      <div class="flex-1 text-center">
+        <p class="font-bold uppercase text-[11px] text-slate-600">Universitas Budi Luhur</p>
+        <p class="font-extrabold uppercase text-sm text-[#112250]">Surat Pengajuan Tanda Tangan Dosen Pembimbing PKM</p>
+        <p class="text-[11px] text-slate-500">Tahun Periode <?= esc($prop['tahunPeriode'] ?? date('Y')) ?></p>
       </div>
-      <?php if (($prop['statusPenugasanAdm'] ?? '') !== 'Selesai'): ?>
-        <p class="text-amber-700 font-semibold">Peninjauan Administrasi belum selesai.</p>
-      <?php elseif (! empty($parsedAdmin['semua_sesuai']) || empty($parsedAdmin['items'])): ?>
-        <p class="text-emerald-700 font-semibold">Seluruh aspek administrasi dinyatakan sesuai.</p>
-      <?php else: ?>
-        <ul class="space-y-1 text-slate-600 max-h-36 overflow-y-auto pr-1">
-          <?php foreach ($parsedAdmin['items'] as $it): ?>
-            <li><strong>#<?= (int) $it['no'] ?>.</strong> <?= esc($it['aspek']) ?><?= $it['note'] !== '' ? ' — <span class="text-rose-700">' . esc($it['note']) . '</span>' : '' ?></li>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl border border-slate-200">
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Kelompok &amp; Skema</span>
+        <strong class="text-[#112250]"><?= esc($prop['namaKelompok'] ?? '-') ?> · <?= esc($prop['jenisPKM']) ?></strong>
+      </div>
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Dosen Pembimbing</span>
+        <strong class="text-[#112250]"><?= esc($prop['namaPembimbing'] ?? '-') ?></strong>
+        <span class="text-slate-500">(NIP <?= esc($prop['nipPembimbing'] ?? '-') ?>)</span>
+      </div>
+      <div class="sm:col-span-2">
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Judul Proposal</span>
+        <strong class="text-[#112250]"><?= esc($prop['judulProposal']) ?></strong>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            <th class="py-2 px-3">No</th>
+            <th class="py-2 px-3">Nama Lengkap</th>
+            <th class="py-2 px-3">NIM</th>
+            <th class="py-2 px-3">Program Studi</th>
+            <th class="py-2 px-3">Peran</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <?php foreach ($anggota as $idx => $m): ?>
+            <tr>
+              <td class="py-2 px-3"><?= $idx + 1 ?></td>
+              <td class="py-2 px-3 font-bold text-[#112250]"><?= esc($m['namaLengkap']) ?></td>
+              <td class="py-2 px-3 font-mono text-slate-600"><?= esc($m['nim']) ?></td>
+              <td class="py-2 px-3 text-slate-600"><?= esc($m['programStudi']) ?></td>
+              <td class="py-2 px-3 font-bold"><?= $m['role'] === 'Ketua' ? 'Ketua' : 'Anggota' ?></td>
+            </tr>
           <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
+        </tbody>
+      </table>
     </div>
 
-    <div class="p-4 rounded-2xl bg-[#FAF8F5] border border-slate-200 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <p class="font-extrabold text-[#112250]">Peninjau Substansi (<?= esc($prop['jenisPKM']) ?>)</p>
-        <span class="text-[10px] font-bold text-slate-500"><?= esc($prop['namaPeninjauSub'] ?? 'Belum Di-plotting') ?></span>
+    <div class="space-y-1.5">
+      <p class="font-extrabold uppercase tracking-wider text-[#112250] text-[11px]">Rincian Perbaikan / Revisi yang Telah Dilakukan Tim</p>
+      <div class="p-4 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-pre-line leading-relaxed min-h-[72px]">
+        <?= trim((string) ($prop['rincianRevisiKetua'] ?? '')) !== '' ? esc($prop['rincianRevisiKetua']) : '<span class="text-slate-400 italic">Ketua tim belum mengisi rincian perbaikan.</span>' ?>
       </div>
-      <?php if (($prop['statusPenugasanSub'] ?? '') !== 'Selesai'): ?>
-        <p class="text-amber-700 font-semibold">Peninjauan Substansi belum selesai.</p>
-      <?php else: ?>
-        <p class="font-extrabold text-[#112250]">Total Nilai Substansi: <?= (int) ($parsedSubst['total_nilai'] ?? 0) ?> / 700</p>
-        <?php if (! empty($parsedSubst['komentar'])): ?>
-          <p class="text-slate-600"><strong>Komentar:</strong> <?= esc($parsedSubst['komentar']) ?></p>
-        <?php endif; ?>
-      <?php endif; ?>
+    </div>
+
+    <div class="flex justify-end pt-3 border-t border-slate-200">
+      <div class="w-64 text-center space-y-1.5">
+        <p class="text-[11px] text-slate-500">Jakarta, <?= esc($prop['tglTtdPembimbing'] ?? date('Y-m-d')) ?></p>
+        <p class="font-extrabold text-[#112250]">Dosen Pembimbing PKM</p>
+        <div class="h-20 flex items-center justify-center">
+          <?php if ($isSigned): ?>
+            <img src="<?= base_url($prop['ttdPembimbing']) ?>" alt="TTD Pembimbing" class="max-h-16 object-contain">
+          <?php else: ?>
+            <span class="px-3 py-1 rounded-lg border border-dashed border-amber-400 bg-amber-50 text-amber-700 text-[11px] font-bold">Menunggu TTD Pembimbing</span>
+          <?php endif; ?>
+        </div>
+        <p class="font-bold text-[#112250] underline"><?= esc($prop['namaPembimbing'] ?? '-') ?></p>
+        <p class="text-[10px] text-slate-500">NIP <?= esc($prop['nipPembimbing'] ?? '-') ?></p>
+      </div>
     </div>
   </div>
 
