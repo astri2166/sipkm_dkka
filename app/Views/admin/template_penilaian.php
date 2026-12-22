@@ -10,12 +10,9 @@
       <h2 class="text-base font-extrabold text-[#112250]">Formulir Evaluasi Administrasi PKM (Universitas Budi Luhur)</h2>
       <p class="text-xs text-slate-500 mt-0.5">Tidak menggunakan bobot persentase; seluruh teks aspek tidak boleh kosong.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-2.5">
+    <div class="flex items-center gap-2">
       <label class="text-xs font-bold text-slate-600">Tahun Berlaku</label>
       <input type="tel" maxlength="4" name="tahunBerlaku" value="<?= esc($adminRecord['tahunBerlaku'] ?? date('Y')) ?>" class="w-20 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-center">
-      <button type="submit" class="px-4 py-2 rounded-xl bg-[#112250] text-white text-xs font-extrabold hover:bg-[#3C507D] shadow-xs whitespace-nowrap">
-        Simpan Template Administrasi
-      </button>
     </div>
   </div>
 
