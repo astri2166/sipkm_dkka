@@ -43,11 +43,12 @@ $buildTemplateMenu = static function (string $prefix, string $lang, array $pkmSc
                 'tab'   => 'administrasi',
             ],
             [
-                'label'    => $lang === 'en' ? 'Substance Template' : 'Template Substansi',
-                'url'      => $prefix . '/template?tab=substansi',
-                'tab'      => 'substansi',
-                'id'       => 'sub-' . $prefix . '-substansi',
-                'children' => $subChildren,
+                'label'          => $lang === 'en' ? 'Substance Template' : 'Template Substansi',
+                'url'            => $prefix . '/template?tab=substansi',
+                'tab'            => 'substansi',
+                'id'             => 'sub-' . $prefix . '-substansi',
+                'allowAddScheme' => true,
+                'children'       => $subChildren,
             ],
         ],
     ];
@@ -235,7 +236,7 @@ function renderSidebarIcon(string $name): string
             <div id="<?= esc($subId) ?>" class="<?= $isActive ? '' : 'hidden' ?> pl-4 space-y-1">
               <?php foreach ($item['children'] as $child):
                 $childActive     = $isActive && ($currentTabQuery === ($child['tab'] ?? ''));
-                $hasGrandKids    = ! empty($child['children']) && is_array($child['children']);
+                $hasGrandKids    = (! empty($child['children']) && is_array($child['children'])) || ! empty($child['allowAddScheme']);
                 $childCls        = $childActive
                   ? 'bg-white/15 text-[#E0C58F] font-bold'
                   : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium';
@@ -255,7 +256,13 @@ function renderSidebarIcon(string $name): string
                       </svg>
                     </button>
                     <div id="<?= esc($grandId) ?>" class="<?= $childActive ? '' : 'hidden' ?> pl-5 space-y-0.5 border-l border-white/15 ml-3">
-                      <?php foreach ($child['children'] as $gk):
+                      <?php if (! empty($child['allowAddScheme'])): ?>
+                        <button type="button" onclick="openGlobalTambahSkemaModal()"
+                                class="w-full text-left px-3 py-1.5 mb-1 rounded-lg text-[11px] font-extrabold border border-dashed border-[#E0C58F]/60 text-[#E0C58F] hover:bg-[#E0C58F] hover:text-[#112250] transition">
+                          <?= $lang === 'en' ? '+ Add PKM Scheme' : '+ Tambah Skema PKM' ?>
+                        </button>
+                      <?php endif; ?>
+                      <?php foreach (($child['children'] ?? []) as $gk):
                         $gkActive = $childActive && ($currentPkmQuery === ($gk['pkm'] ?? ''));
                         $gkCls    = $gkActive
                           ? 'bg-[#E0C58F] text-[#112250] font-extrabold shadow-xs'
@@ -410,6 +417,64 @@ function renderSidebarIcon(string $name): string
     </div>
   </div>
 </div>
+
+<!-- MODAL UBAH KATA SANDI PENGGUNA AKTIF -->
+<?php if (in_array($role, ['SuperAdmin', 'Admin'], true)):
+  $skemaPrefix = $role === 'SuperAdmin' ? 'superadmin' : 'admin';
+?>
+<!-- MODAL GLOBAL TAMBAH SKEMA PKM BARU (DARI DROPDOWN TEMPLATE SUBSTANSI SIDEBAR) -->
+<div id="modalGlobalTambahSkemaPkm" onclick="if(event.target === this) this.classList.add('hidden')"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 backdrop-blur-xs p-4 flex">
+  <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="px-6 py-4 bg-gradient-to-r from-[#112250] to-[#1E356E] text-white flex items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm sm:text-base font-extrabold"><?= $lang === 'en' ? 'Add New PKM Scheme' : 'Tambah Skema PKM Baru' ?></h3>
+        <p class="text-[11px] text-slate-200/90 mt-0.5"><?= $lang === 'en' ? 'Automatically added to Substance Templates, Plotting & Student Portal' : 'Otomatis terdaftar di Template Substansi, Plotting & Mahasiswa' ?></p>
+      </div>
+      <button type="button" onclick="document.getElementById('modalGlobalTambahSkemaPkm').classList.add('hidden')"
+              class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">&times;</button>
+    </div>
+    <form action="<?= base_url($skemaPrefix . '/proposal/tambah-skema') ?>" method="post" class="p-6 space-y-4">
+      <?= csrf_field() ?>
+      <input type="hidden" name="redirectTo" value="template">
+      <div>
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5"><?= $lang === 'en' ? 'PKM Scheme Code' : 'Kode Skema PKM' ?></label>
+        <input type="text" id="globalNewPkmCode" name="jenisPKM" required maxlength="20"
+               placeholder="Cth. PKM-V atau PKM-KTI"
+               oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9\-]/g, '')"
+               class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-extrabold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+        <p class="mt-1 text-[11px] text-slate-500"><?= $lang === 'en' ? 'Uppercase letters, numbers, and hyphens only (no spaces).' : 'Gunakan huruf kapital, angka, dan tanda hubung (tanpa spasi).' ?></p>
+      </div>
+      <div>
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5"><?= $lang === 'en' ? 'Effective Year' : 'Tahun Berlaku' ?></label>
+        <input type="tel" name="tahunBerlaku" value="<?= date('Y') ?>" maxlength="4" required
+               oninput="this.value = this.value.replace(/\D/g, '')"
+               class="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-bold text-[#112250] outline-none focus:bg-white focus:ring-2 focus:ring-[#112250]">
+      </div>
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+        <?= $lang === 'en'
+          ? 'An initial Substance Rubric (total weight <strong>100%</strong>) will be created automatically and opened for editing.'
+          : 'Rubrik Substansi awal (total bobot <strong>100%</strong>) otomatis dibuatkan dan langsung dibuka untuk Anda sesuaikan.' ?>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="document.getElementById('modalGlobalTambahSkemaPkm').classList.add('hidden')"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200"><?= $lang === 'en' ? 'Cancel' : 'Batal' ?></button>
+        <button type="submit"
+                class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#112250] text-white hover:bg-[#3C507D] shadow-sm"><?= $lang === 'en' ? 'Create PKM Scheme' : 'Simpan & Buat Rubrik' ?></button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  function openGlobalTambahSkemaModal() {
+    const m = document.getElementById('modalGlobalTambahSkemaPkm');
+    if (m) {
+      m.classList.remove('hidden');
+      setTimeout(() => document.getElementById('globalNewPkmCode')?.focus(), 50);
+    }
+  }
+</script>
+<?php endif; ?>
 
 <!-- MODAL UBAH KATA SANDI PENGGUNA AKTIF -->
 <div id="modalUbahSandi" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#112250]/60 backdrop-blur-xs p-4 flex">
