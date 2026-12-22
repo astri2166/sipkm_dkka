@@ -58,10 +58,10 @@ $statusTtd  = $prop['statusPengajuanTtd'] ?? 'Belum Diajukan';
   <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
     <h2 class="text-sm font-extrabold text-[#112250]">Status Bimbingan & Tindak Lanjut</h2>
     <div class="h-44"><canvas id="chartDashBimbingan"></canvas></div>
-    <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <a href="<?= base_url('mahasiswa/bimbingan') ?>" class="px-2.5 py-2 rounded-xl bg-[#112250] text-white text-[11px] font-bold hover:bg-[#3C507D] text-center whitespace-nowrap transition">Logbook Bimbingan</a>
-      <a href="<?= base_url('mahasiswa/proposal') ?>" class="px-2.5 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] text-center whitespace-nowrap transition">Proposal Awal</a>
-      <a href="<?= base_url('mahasiswa/revisi') ?>" class="px-2.5 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-[11px] font-bold hover:bg-[#E0C58F] text-center whitespace-nowrap transition">Surat &amp; Revisi Final</a>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+      <a href="<?= base_url('mahasiswa/bimbingan') ?>" class="flex-1 min-w-fit px-3 py-2 rounded-xl bg-[#112250] text-white text-[11px] font-bold hover:bg-[#3C507D] text-center whitespace-nowrap transition">Logbook Bimbingan</a>
+      <a href="<?= base_url('mahasiswa/proposal') ?>" class="flex-1 min-w-fit px-3 py-2 rounded-xl bg-[#FAF8F5] border border-slate-200 text-[#112250] text-[11px] font-bold hover:border-[#112250] text-center whitespace-nowrap transition">Proposal Awal</a>
+      <a href="<?= base_url('mahasiswa/revisi') ?>" class="flex-1 min-w-fit px-3 py-2 rounded-xl bg-[#E0C58F]/40 text-[#112250] text-[11px] font-bold hover:bg-[#E0C58F] text-center whitespace-nowrap transition">Surat &amp; Revisi Final</a>
     </div>
   </div>
 </div>
