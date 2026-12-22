@@ -1,12 +1,12 @@
 <?= $this->extend('layouts/app_layout') ?>
 
 <?= $this->section('content') ?>
-<!-- KARTU FILTER JENIS PKM -->
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+<!-- KARTU FILTER JENIS PKM (HORIZONTAL SCROLL) -->
+<div class="flex items-stretch gap-2.5 overflow-x-auto pb-1.5">
   <a href="<?= base_url('dosen/peninjauan') ?>"
-     class="p-3 rounded-2xl border transition <?= $selectedPkm === '' ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
-    <p class="text-xs font-extrabold">Semua PKM</p>
-    <p class="text-[11px] <?= $selectedPkm === '' ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= (int) $totalAll ?> Proposal</p>
+     class="shrink-0 min-w-[130px] p-3 rounded-2xl border transition <?= $selectedPkm === '' ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+    <p class="text-xs font-extrabold whitespace-nowrap">Semua PKM</p>
+    <p class="text-[11px] whitespace-nowrap <?= $selectedPkm === '' ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= (int) $totalAll ?> Proposal</p>
   </a>
   <?php foreach ($pkmList as $pkm):
     $cnt = (int) ($pkmCounts[$pkm] ?? 0);
@@ -14,9 +14,9 @@
     $sel = $selectedPkm === $pkm;
   ?>
     <a href="<?= base_url('dosen/peninjauan?pkm=' . urlencode($pkm)) ?>"
-       class="p-3 rounded-2xl border transition <?= $sel ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
-      <p class="text-xs font-extrabold"><?= esc($pkm) ?></p>
-      <p class="text-[11px] <?= $sel ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $cnt ?> Proposal</p>
+       class="shrink-0 min-w-[130px] p-3 rounded-2xl border transition <?= $sel ? 'bg-[#112250] text-white border-[#112250]' : 'bg-white border-slate-200 text-slate-700 hover:border-[#112250]' ?>">
+      <p class="text-xs font-extrabold whitespace-nowrap"><?= esc($pkm) ?></p>
+      <p class="text-[11px] whitespace-nowrap <?= $sel ? 'text-[#E0C58F]' : 'text-slate-400' ?>"><?= $cnt ?> Proposal</p>
     </a>
   <?php endforeach; ?>
 </div>
