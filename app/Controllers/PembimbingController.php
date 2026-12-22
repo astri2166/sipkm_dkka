@@ -232,6 +232,10 @@ class PembimbingController extends BaseController
             return redirect()->back()->with('error', 'Akses pengesahan ditolak.');
         }
 
+        if (($prop['statusPengajuanTtd'] ?? '') !== 'Diajukan ke Pembimbing') {
+            return redirect()->back()->with('error', 'TTD hanya dapat dibubuhkan saat status pengajuan adalah Diajukan ke Pembimbing (menunggu pengajuan ulang bila sebelumnya ditolak).');
+        }
+
         $signatureData = trim((string) $this->request->getPost('ttd_canvas'));
         $savedPath     = SipkmHelper::saveCanvasSignature($signatureData, 'ttd_pemb_' . $idProposal);
         if (! $savedPath) {
