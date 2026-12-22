@@ -801,15 +801,20 @@ class AdminController extends BaseController
         $tahun       = strlen($tahun) === 4 ? $tahun : date('Y');
         $activeTab   = (string) ($this->request->getPost('activeTab') ?? 'tab1');
         $activeTab   = $activeTab === 'tab2' ? 'tab2' : 'tab1';
+        $redirectTo  = trim((string) ($this->request->getPost('redirectTo') ?? 'proposal'));
 
         if ($jenisPkm === '' || strlen($jenisPkm) < 3 || strlen($jenisPkm) > 20) {
             return redirect()->back()->with('error', 'Kode Skema PKM wajib diisi (3–20 karakter huruf/angka/tanda hubung, cth. PKM-V).');
         }
 
+        $targetUrl = $redirectTo === 'template'
+            ? base_url($prefix . '/template?tab=substansi&pkm=' . urlencode($jenisPkm))
+            : base_url($prefix . '/proposal?tab=' . $activeTab . '&pkm=' . urlencode($jenisPkm));
+
         $existing = $this->templateModel->getActiveSubstansi($jenisPkm);
         if ($existing) {
-            return redirect()->to(base_url($prefix . '/proposal?tab=' . $activeTab . '&pkm=' . urlencode($jenisPkm)))
-                             ->with('error', "Card skema {$jenisPkm} sudah terdaftar sebelumnya.");
+            return redirect()->to($targetUrl)
+                             ->with('error', "Skema {$jenisPkm} sudah terdaftar sebelumnya.");
         }
 
         $defaultRubrik = [
@@ -826,8 +831,8 @@ class AdminController extends BaseController
             'tahunBerlaku'  => $tahun,
         ]);
 
-        return redirect()->to(base_url($prefix . '/proposal?tab=' . $activeTab . '&pkm=' . urlencode($jenisPkm)))
-                         ->with('success', "Card skema {$jenisPkm} berhasil ditambahkan dan langsung aktif di Plotting Proposal, Template Substansi, & Pengajuan Mahasiswa.");
+        return redirect()->to($targetUrl)
+                         ->with('success', "Skema {$jenisPkm} berhasil ditambahkan dan langsung aktif di Template Substansi, Plotting Proposal, & Pengajuan Mahasiswa.");
     }
 
     // =========================================================================
