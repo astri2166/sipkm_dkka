@@ -327,7 +327,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
     <div class="auth-form-pane auth-form-register bg-white px-8 py-6 sm:px-14 sm:py-8 flex flex-col justify-between">
       <div class="max-w-lg w-full mx-auto flex items-center justify-between gap-3">
         <span class="px-3 py-1 rounded-full bg-[#FAF8F5] border border-slate-200 text-xs font-bold text-[#112250]">
-          Registrasi Mandiri
+          <?= $lang === 'en' ? 'Self-Registration' : 'Registrasi Mandiri' ?>
         </span>
         <div class="inline-flex items-center gap-1 bg-[#FAF8F5] border border-slate-200 p-0.5 rounded-full text-xs">
           <a href="<?= base_url('lang/id') ?>" class="px-2.5 py-0.5 rounded-full font-extrabold transition <?= $lang === 'id' ? 'bg-[#112250] text-white' : 'text-slate-500 hover:text-[#112250]' ?>">ID</a>
@@ -352,7 +352,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
 
           <div class="grid sm:grid-cols-12 gap-2.5">
             <div class="sm:col-span-5">
-              <label for="regNim" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">NIM (10 Digit)</label>
+              <label for="regNim" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= $lang === 'en' ? 'NIM (10 Digits)' : 'NIM (10 Digit)' ?></label>
               <input type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10"
                      id="regNim" name="nim" value="<?= esc(old('nim')) ?>" required
                      placeholder="2412500401"
@@ -360,12 +360,12 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
                      class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
             </div>
             <div class="sm:col-span-5">
-              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Program Studi</label>
-              <input type="text" id="regProdi" readonly tabindex="-1" placeholder="Otomatis dari NIM..."
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= $lang === 'en' ? 'Study Program' : 'Program Studi' ?></label>
+              <input type="text" id="regProdi" readonly tabindex="-1" placeholder="<?= esc($lang === 'en' ? 'Auto-detected...' : 'Otomatis dari NIM...') ?>"
                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-[#112250] cursor-not-allowed">
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1">Angk.</label>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1"><?= $lang === 'en' ? 'Cohort' : 'Angk.' ?></label>
               <input type="text" id="regAngkatan" readonly tabindex="-1" placeholder="20XX"
                      class="w-full px-2 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-center text-[#112250] cursor-not-allowed">
             </div>
@@ -378,7 +378,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
                    placeholder="<?= esc(SipkmHelper::t('reg_name_placeholder', $lang)) ?>"
                    onblur="formatTitleCaseInput(this)"
                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
-            <p class="mt-1 text-[11px] font-medium text-slate-500">Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).</p>
+            <p class="mt-1 text-[11px] font-medium text-slate-500"><?= $lang === 'en' ? 'Capitalize the first letter of each word (e.g., Budi Santoso).' : 'Gunakan huruf kapital di awal setiap kata (contoh: Budi Santoso).' ?></p>
           </div>
 
           <div>
@@ -387,7 +387,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
                    placeholder="2412500401@student.budiluhur.ac.id"
                    oninput="handleEmailCheck(this.value)"
                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-slate-200 text-sm font-semibold text-[#112250] focus:bg-white focus:ring-2 focus:ring-[#112250] outline-none">
-            <p id="emailFeedback" class="mt-1 text-[11px] font-semibold text-slate-500 truncate">Format wajib: &lt;NIM&gt;@student.budiluhur.ac.id (otomatis dari NIM).</p>
+            <p id="emailFeedback" class="mt-1 text-[11px] font-semibold text-slate-500 truncate"><?= $lang === 'en' ? 'Required format: &lt;NIM&gt;@student.budiluhur.ac.id (auto-filled from NIM).' : 'Format wajib: &lt;NIM&gt;@student.budiluhur.ac.id (otomatis dari NIM).' ?></p>
           </div>
 
           <div>
@@ -421,7 +421,7 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
           <?= esc(SipkmHelper::t('reg_has_account', $lang)) ?>?
           <a href="<?= base_url('login') ?>" onclick="event.preventDefault(); switchAuthMode('login');"
              class="font-extrabold text-[#112250] hover:underline ml-1 cursor-pointer">
-            <?= esc(SipkmHelper::t('login', $lang)) ?> di sini
+            <?= esc(SipkmHelper::t('login', $lang)) ?> <?= $lang === 'en' ? 'here' : 'di sini' ?>
           </a>
         </p>
       </div>
