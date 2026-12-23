@@ -141,12 +141,10 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
     <!-- =================================================================== -->
     <div class="auth-overlay-panel bg-[#112250] text-white overflow-hidden">
       <img id="overlayBgImg"
-           src="<?= base_url($isRegInit ? 'assets/img/hero-students.jpg' : 'assets/img/ubl-gate.jpg') ?>"
-           data-login-src="<?= base_url('assets/img/ubl-gate.jpg') ?>"
-           data-reg-src="<?= base_url('assets/img/hero-students.jpg') ?>"
-           alt="Universitas Budi Luhur"
-           class="absolute inset-0 w-full h-full object-cover opacity-20 transition-opacity duration-500">
-      <div class="absolute inset-0 bg-gradient-to-br from-[#0D1B42]/95 via-[#112250]/90 to-[#2B4378]/95"></div>
+           src="<?= base_url('assets/img/ubl-gate.jpg') ?>"
+           alt="Gerbang Universitas Budi Luhur"
+           class="absolute inset-0 w-full h-full object-cover object-center opacity-45">
+      <div class="absolute inset-0 bg-gradient-to-b from-[#112250]/82 via-[#112250]/70 to-[#112250]/86"></div>
 
       <!-- KONTEN OVERLAY: MODE LOGIN (Tampil saat panel di kanan) -->
       <div class="overlay-copy overlay-copy-login px-8 py-8 sm:px-14 sm:py-10 flex flex-col justify-between h-full">
@@ -442,14 +440,10 @@ $pageTitle   = $isRegInit ? SipkmHelper::t('reg_page_title', $lang) : SipkmHelpe
 
   function switchAuthMode(mode) {
     const shell = document.getElementById('authShell');
-    const bgImg = document.getElementById('overlayBgImg');
     if (!shell) return;
     const isReg = mode === 'register';
     shell.classList.toggle('is-register', isReg);
     document.title = isReg ? AUTH_TITLES.register : AUTH_TITLES.login;
-    if (bgImg) {
-      bgImg.src = isReg ? bgImg.dataset.regSrc : bgImg.dataset.loginSrc;
-    }
     if (window.history && window.history.replaceState) {
       window.history.replaceState({ mode }, '', isReg ? AUTH_URLS.register : AUTH_URLS.login);
     }
